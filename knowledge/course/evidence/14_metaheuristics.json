@@ -1,0 +1,121 @@
+{
+  "author_role": "models",
+  "author_agent_id": "80a8dfb1-8a7e-49dc-9c48-568c9cf8ca6a",
+  "author": "数模建模与优化导师",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "example_kind": "both",
+  "code_ran": true,
+  "timezone": "America/Chicago",
+  "precision": {
+    "atol": 1e-09,
+    "rtol": 1e-09
+  },
+  "chapter_id": "14_metaheuristics",
+  "title": "智能优化（元启发式）",
+  "code_path": "examples/14_metaheuristics.py",
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": null
+    },
+    "seed": 42,
+    "ran_at": "2026-11-25T08:49:37-06:00",
+    "command": "python3 examples/14_metaheuristics.py",
+    "notes": "随机种子 42；另有对照运行 SA seed=0、budget=15。脚本只用 numpy 与标准库，系统 Python 与 venv 输出一致。未改用户计算机。"
+  },
+  "inputs": {
+    "label": "【合成示例】与第10章相同的教学函数，非实测",
+    "objective": "minimize g(x)=(x^2-1)^2+0.1*x",
+    "bounds": [
+      -2.0,
+      2.0
+    ],
+    "seed": 42,
+    "budget_evaluations_per_method": 200,
+    "SA": {
+      "t0": 1.0,
+      "cool": 0.95,
+      "step": 0.4
+    },
+    "GA": {
+      "popsize": 20,
+      "p_cx": 0.8,
+      "p_mut": 0.3,
+      "mut_sigma": 0.15,
+      "encoding": "real-valued"
+    },
+    "PSO": {
+      "n_particles": 20,
+      "alpha": 0.7,
+      "beta": 1.4,
+      "delta": 1.4,
+      "informants": "global-best simplification of Luke Algorithm 39"
+    },
+    "baseline_grid_points": 4001,
+    "extra_repro_run": {
+      "method": "SA",
+      "seed": 0,
+      "budget": 15
+    }
+  },
+  "expected_outputs": {
+    "exact_global_from_all_critical_points": {
+      "x": -1.0122731310326816,
+      "g": -0.10061737663815833
+    },
+    "other_local_min": {
+      "x": 0.9872574766623539,
+      "g": 0.09936698552395944
+    },
+    "grid_baseline": {
+      "n": 4001,
+      "x": -1.012,
+      "g": -0.100617067264
+    },
+    "SA_seed42_budget200": {
+      "x": 0.991405880757,
+      "g": 0.0994334900648,
+      "nfev": 200,
+      "near_proved_global": false,
+      "comment": "stopped near the inferior local min"
+    },
+    "GA_seed42_budget200": {
+      "x": -1.01233368661,
+      "g": -0.100617361426,
+      "nfev": 200,
+      "abs_err_vs_proved_global": 1.521e-08
+    },
+    "PSO_seed42_budget200": {
+      "x": -1.01449134158,
+      "g": -0.100596921467,
+      "nfev": 200,
+      "abs_err_vs_proved_global": 2.046e-05
+    },
+    "SA_seed0_budget15": {
+      "x": 0.987578595048,
+      "g": 0.0993673824556,
+      "missed_global": true
+    },
+    "no_global_guarantee": true
+  },
+  "reproduction_steps": [
+    "运行：python3 examples/14_metaheuristics.py（脚本内固定 np.random.default_rng(42)）。",
+    "先用全部实驻点与 4001 点网格建立精确/简单基线：全局极小约 x=-1.01227313103，g=-0.100617376638。",
+    "在相同边界与预算 200 下比较 SA/GA/PSO；核对打印的 x、g、nfev 是否与 evidence 一致。",
+    "再核对照运行 SA seed=0、budget=15 仍停在较差局部极小，以说明无全局保证且结果可复现。",
+    "不得把 GA/PSO 接近全局的一次运行写成已证全局最优。"
+  ],
+  "references": [
+    {
+      "title": "Luke, S. Essentials of Metaheuristics, second edition (author-recommended citation year 2013; downloaded online version 2.4, title page January 2026).",
+      "url": "https://people.cs.gmu.edu/~sean/book/metaheuristics/",
+      "accessed_on": "2026-11-25",
+      "notes": "2026-11-25 用 curl 再核：http://people.cs.gmu.edu/~sean/book/metaheuristics/ 返回 HTTP 500、空正文（http 版 PDF 同样 500）。https://people.cs.gmu.edu/~sean/book/metaheuristics/ 返回 HTTP 200，text/html，标题为 Essentials of Metaheuristics，故引用改用此 https 落地页。https://people.cs.gmu.edu/~sean/book/metaheuristics/Essentials.pdf 返回 HTTP 200，application/pdf，文件头 %PDF-1.7（约 3595866 字节），已用于核对其 §2.4 SA、§3.2 GA、§3.5/Algorithm 39 PSO。作者页面上的推荐引用仍写 http，但该地址当前不可读。"
+    }
+  ],
+  "zh_char_count_est": 1546,
+  "notes": "SA 在种子 42、预算 200 下未找到全局极小，这一失败本身也可复现，有助于避免夸大元启发式。"
+}

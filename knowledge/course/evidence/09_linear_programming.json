@@ -1,0 +1,144 @@
+{
+  "author_role": "models",
+  "author_agent_id": "80a8dfb1-8a7e-49dc-9c48-568c9cf8ca6a",
+  "author": "数模建模与优化导师",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "example_kind": "both",
+  "code_ran": true,
+  "timezone": "America/Chicago",
+  "precision": {
+    "atol": 1e-09,
+    "rtol": 1e-09
+  },
+  "chapter_id": "09_linear_programming",
+  "title": "线性规划",
+  "code_path": "examples/09_linear_programming.py",
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": null
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:49:37-06:00",
+    "command": "python3 examples/09_linear_programming.py",
+    "notes": "系统 Python 未预装 SciPy。主核验命令使用系统 python3 + numpy。SciPy 1.18.1 仅在本机箱隔离虚拟环境 /tmp/mm-venv 中安装并对照，未在用户计算机安装任何软件包。",
+    "secondary_command": "/tmp/mm-venv/bin/python examples/09_linear_programming.py",
+    "secondary_packages": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    }
+  },
+  "inputs": {
+    "label": "【合成示例】工坊两种饮料（教学假设，非实测）",
+    "objective": "maximize z=40*x+30*y (yuan)",
+    "variables": {
+      "x": "product A, pieces",
+      "y": "product B, pieces"
+    },
+    "constraints": [
+      "x+2y <= 8 (labor, hours)",
+      "2x+y <= 10 (material, kg)",
+      "x>=0",
+      "y>=0"
+    ],
+    "infeasible_demo": {
+      "c": [
+        1,
+        1
+      ],
+      "constraints": [
+        "x+y<=1",
+        "x+y>=3",
+        "x,y>=0"
+      ]
+    },
+    "unbounded_demo": {
+      "c": [
+        1,
+        1
+      ],
+      "constraints": [
+        "x-y<=1",
+        "x,y>=0"
+      ]
+    },
+    "shadow_price_perturbation": 0.0001,
+    "tolerance": 1e-09
+  },
+  "expected_outputs": {
+    "vertices_and_objectives": {
+      "(0,0)": 0,
+      "(5,0)": 200,
+      "(0,4)": 120,
+      "(4,2)": 220
+    },
+    "optimal": {
+      "x": 4.0,
+      "y": 2.0,
+      "z": 220.0,
+      "status": "optimal"
+    },
+    "slacks": {
+      "labor": 0.0,
+      "material": 0.0
+    },
+    "shadow_prices_for_max_profit": {
+      "labor_yuan_per_hour": 6.666666666666667,
+      "material_yuan_per_kg": 16.666666666666668
+    },
+    "finite_difference_shadow_prices": {
+      "labor": 6.6666666666,
+      "material": 16.6666666664
+    },
+    "infeasible_demo": "empty feasible region (contradictory inequalities); SciPy linprog status=2 when available",
+    "unbounded_demo": "unbounded ray from (1,0) along (0,1); SciPy linprog status=3 when available",
+    "scipy_linprog_main_when_available": {
+      "success": true,
+      "status": 0,
+      "x": [
+        4.0,
+        2.0
+      ],
+      "fun": -220.0,
+      "profit": 220.0,
+      "marginals_for_minimized_negative_profit": [
+        -6.666666666666667,
+        -16.666666666666668
+      ]
+    },
+    "cross_check": "vertex enumeration matches linprog; dual shadow prices match finite differences",
+    "system_python_ran_without_scipy": true
+  },
+  "reproduction_steps": [
+    "在课程目录运行：python3 examples/09_linear_programming.py",
+    "用手算求两资源约束交点：由 x=8-2y 代入 2x+y=10 得 y=2、x=4、z=220，并比较其余三个可行顶点。",
+    "解对偶 u+2v=40、2u+v=30，得 u=20/3、v=50/3，与脚本差商对照。",
+    "确认不可行例 x+y<=1 与 x+y>=3 矛盾；无界例沿 (0,1) 方向目标可任意增大。",
+    "若已安装 SciPy，脚本会额外调用 linprog(method='highs')，应看到 status 0/2/3 及与顶点一致的主问题解。解释边际值时注意 linprog 最小化的是 -z。"
+  ],
+  "references": [
+    {
+      "title": "SciPy linprog reference (documentation pages labelled v1.18.0; runtime used SciPy 1.18.1).",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linprog.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch 阅读官方 HTML：标准形、默认 bounds、status 0/2/3、marginals 示例。"
+    },
+    {
+      "title": "Boyd, S. and Vandenberghe, L. Convex Optimization. Cambridge University Press, 2004.",
+      "url": "https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf",
+      "accessed_on": "2026-11-25",
+      "notes": "curl 下载得到 %PDF-1.7，714 页；用 pdftotext 阅读第 1、4.2、4.7 节。标题页署 CUP 2004。"
+    },
+    {
+      "title": "MIT OCW 15.053 Spring 2013, Lecture 3: Geometry and visualizations of linear programs (Orlin).",
+      "url": "https://ocw.mit.edu/courses/15-053-optimization-methods-in-management-science-spring-2013/56f54ffad5796b9459b260c5138930c5_MIT15_053S13_lec3.pdf",
+      "accessed_on": "2026-11-25",
+      "notes": "curl 下载为合法 PDF（48 页），pdftotext 核对角点最优、不可行与无界讨论。讲义目录页：https://ocw.mit.edu/courses/15-053-optimization-methods-in-management-science-spring-2013/pages/lecture-notes/"
+    }
+  ],
+  "zh_char_count_est": 1688,
+  "notes": "主结果来自系统 Python 顶点枚举（已实跑）。SciPy 对照在箱内 venv 实跑，未改用户机。影子价格按最大化利润解释为正的 20/3 与 50/3。"
+}

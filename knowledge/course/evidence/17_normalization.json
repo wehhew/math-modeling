@@ -1,0 +1,392 @@
+{
+  "chapter_id": "17_normalization",
+  "author": "数模统计与预测导师",
+  "created_at": "2026-11-25T08:33:57.945572-06:00",
+  "data_kind": "全为明确构造的合成教学数据，非实测、非文献实验",
+  "sources": [
+    {
+      "title": "scikit-learn预处理官方文档",
+      "url": "https://scikit-learn.org/stable/modules/preprocessing.html",
+      "verification": "本轮WebFetch成功读取",
+      "verified_scope": "核对训练拟合并复用变换、标准化与MinMax"
+    }
+  ],
+  "inputs": {
+    "train": [
+      [
+        1.0,
+        10.0,
+        7.0
+      ],
+      [
+        3.0,
+        20.0,
+        7.0
+      ],
+      [
+        5.0,
+        30.0,
+        7.0
+      ]
+    ],
+    "test": [
+      [
+        7.0,
+        40.0,
+        9.0
+      ]
+    ]
+  },
+  "outputs": {
+    "synthetic": true,
+    "train": [
+      [
+        1.0,
+        10.0,
+        7.0
+      ],
+      [
+        3.0,
+        20.0,
+        7.0
+      ],
+      [
+        5.0,
+        30.0,
+        7.0
+      ]
+    ],
+    "test": [
+      [
+        7.0,
+        40.0,
+        9.0
+      ]
+    ],
+    "train_min": [
+      1.0,
+      10.0,
+      7.0
+    ],
+    "train_max": [
+      5.0,
+      30.0,
+      7.0
+    ],
+    "train_mean": [
+      3.0,
+      20.0,
+      7.0
+    ],
+    "train_std_ddof0": [
+      1.632993161855452,
+      8.16496580927726,
+      0.0
+    ],
+    "safe_minmax_denominator": [
+      4.0,
+      20.0,
+      1.0
+    ],
+    "safe_standard_denominator": [
+      1.632993161855452,
+      8.16496580927726,
+      1.0
+    ],
+    "minmax_train": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.5,
+        0.5,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "minmax_test": [
+      [
+        1.5,
+        1.5,
+        2.0
+      ]
+    ],
+    "standard_train": [
+      [
+        -1.224744871391589,
+        -1.224744871391589,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.224744871391589,
+        1.224744871391589,
+        0.0
+      ]
+    ],
+    "standard_test": [
+      [
+        2.449489742783178,
+        2.449489742783178,
+        2.0
+      ]
+    ],
+    "test_constant_column_shift": true
+  },
+  "execution": {
+    "method": "实际运行独立Python脚本，内置assert断言通过；文档另有可跟算推导",
+    "command": "python3 examples/17_normalization.py",
+    "resolved_interpreter": "/usr/bin/python3",
+    "returncode": 0,
+    "stdout": "{\"synthetic\": true, \"train\": [[1.0, 10.0, 7.0], [3.0, 20.0, 7.0], [5.0, 30.0, 7.0]], \"test\": [[7.0, 40.0, 9.0]], \"train_min\": [1.0, 10.0, 7.0], \"train_max\": [5.0, 30.0, 7.0], \"train_mean\": [3.0, 20.0, 7.0], \"train_std_ddof0\": [1.632993161855452, 8.16496580927726, 0.0], \"safe_minmax_denominator\": [4.0, 20.0, 1.0], \"safe_standard_denominator\": [1.632993161855452, 8.16496580927726, 1.0], \"minmax_train\": [[0.0, 0.0, 0.0], [0.5, 0.5, 0.0], [1.0, 1.0, 0.0]], \"minmax_test\": [[1.5, 1.5, 2.0]], \"standard_train\": [[-1.224744871391589, -1.224744871391589, 0.0], [0.0, 0.0, 0.0], [1.224744871391589, 1.224744871391589, 0.0]], \"standard_test\": [[2.449489742783178, 2.449489742783178, 2.0]], \"test_constant_column_shift\": true}",
+    "stderr": "",
+    "dependencies": {
+      "python": "3.13.5",
+      "numpy": "2.5.5"
+    },
+    "installation_note": "python命令不存在；python3可用。scipy缺失，pip --user受PEP668环境管理限制，未强行安装或更改系统。改用现有NumPy实现，非伪装为sklearn/statsmodels运行。"
+  },
+  "verification_status": "已实跑且独立重跑一致；正文关键数值核验通过；当前统一evidence schema校验通过（自写完整关键词校验器）",
+  "risks_and_not_run": [
+    "常数列分母置1是明确实现约定，未来偏离不会自动变为0",
+    "未执行RobustScaler、稀疏矩阵及下游预测比较"
+  ],
+  "title": "归一化（含标准化）",
+  "author_role": "statistics",
+  "author_agent_id": "6a93fc98-3ec8-4900-9aa4-5037ddee41e0",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/17_normalization.py",
+  "code_ran": true,
+  "expected_outputs": {
+    "synthetic": true,
+    "train": [
+      [
+        1.0,
+        10.0,
+        7.0
+      ],
+      [
+        3.0,
+        20.0,
+        7.0
+      ],
+      [
+        5.0,
+        30.0,
+        7.0
+      ]
+    ],
+    "test": [
+      [
+        7.0,
+        40.0,
+        9.0
+      ]
+    ],
+    "train_min": [
+      1.0,
+      10.0,
+      7.0
+    ],
+    "train_max": [
+      5.0,
+      30.0,
+      7.0
+    ],
+    "train_mean": [
+      3.0,
+      20.0,
+      7.0
+    ],
+    "train_std_ddof0": [
+      1.632993161855452,
+      8.16496580927726,
+      0.0
+    ],
+    "safe_minmax_denominator": [
+      4.0,
+      20.0,
+      1.0
+    ],
+    "safe_standard_denominator": [
+      1.632993161855452,
+      8.16496580927726,
+      1.0
+    ],
+    "minmax_train": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.5,
+        0.5,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "minmax_test": [
+      [
+        1.5,
+        1.5,
+        2.0
+      ]
+    ],
+    "standard_train": [
+      [
+        -1.224744871391589,
+        -1.224744871391589,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.224744871391589,
+        1.224744871391589,
+        0.0
+      ]
+    ],
+    "standard_test": [
+      [
+        2.449489742783178,
+        2.449489742783178,
+        2.0
+      ]
+    ],
+    "test_constant_column_shift": true
+  },
+  "reproduction_steps": [
+    "确认Python 3与NumPy可导入；不需要scipy/sklearn/statsmodels。",
+    "执行：python3 examples/17_normalization.py",
+    "查看输出JSON与章节四节手算；脚本中assert应无异常并以退出码0结束。",
+    "按evidence中输入逐步复算；文档中的有限小数是实跑结果的舍入，并非额外精度声明。"
+  ],
+  "references": [
+    {
+      "title": "scikit-learn预处理官方文档",
+      "url": "https://scikit-learn.org/stable/modules/preprocessing.html",
+      "accessed_on": "2026-11-25",
+      "notes": "本轮WebFetch成功读取；核对训练拟合并复用变换、标准化与MinMax"
+    }
+  ],
+  "zh_char_count_est": 1584,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5"
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:15.321957-06:00",
+    "command": "python3 examples/17_normalization.py",
+    "notes": "独立重跑成功，全部assert通过。仅NumPy实现；未调用通用ARIMA或sklearn算法。"
+  },
+  "document_checks": {
+    "sections": "四主节标题及顺序通过",
+    "synthetic_label": true,
+    "zh_char_count": 1584,
+    "numeric_checks": [
+      {
+        "output_key": "train_std_ddof0",
+        "index": 0,
+        "rounded_value": "1.632993",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "train_std_ddof0",
+        "index": 1,
+        "rounded_value": "8.164966",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "minmax_test",
+        "index": [
+          0,
+          0
+        ],
+        "rounded_value": "1.500000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "minmax_test",
+        "index": [
+          0,
+          2
+        ],
+        "rounded_value": "2.000000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "standard_test",
+        "index": [
+          0,
+          0
+        ],
+        "rounded_value": "2.449490",
+        "found_in_markdown": true
+      }
+    ],
+    "hand_calculations": "正文提供的推导已逐式对照；浮点零不要求绝对等于0",
+    "standards_read": "standards.md",
+    "catalog_review_foci": [
+      {
+        "focus": "归一化参数必须来自训练集，再用于验证/测试",
+        "coverage": "一、四节明确训练参数复用测试，不看测试重拟合"
+      },
+      {
+        "focus": "不同变换的适用",
+        "coverage": "二、三节比较MinMax、标准化及稳健方案"
+      },
+      {
+        "focus": "与量纲、距离类算法的关系",
+        "coverage": "一、三节说明单位、距离与惩罚含义"
+      }
+    ],
+    "scope": "只审核并写入本人七章21文件；未运行共享总审核脚本以免产生其他文件"
+  },
+  "file_hashes_sha256": {
+    "markdown": "e4351a60c5b303acbba9b3f091e2c147a0309245f5d7803311f97dcc88d0c3b8",
+    "example": "bdeb339f6ad1ebe51b7a7cae5bf3ed238b1a2b1eddad34870d670a451f84fbb8"
+  },
+  "notes": "作者为角色标识，不伪造人名；合成输入非实测。完整风险及未跑项目见risks_and_not_run。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "schema_sha256": "3bd66a890f3109bb575a1825da411f036af504a902ff1a6c60e23c92bb393064",
+    "result": "passed",
+    "errors": [],
+    "validator": "内存运行的自写Python校验器，完整覆盖当前schema全部断言关键词；jsonschema库未安装，未冒称运行该库",
+    "supported_assertions": [
+      "type（含联合类型）",
+      "required",
+      "additionalProperties",
+      "properties",
+      "pattern",
+      "minLength",
+      "enum",
+      "items",
+      "minItems"
+    ],
+    "negative_tests_passed": 7,
+    "validated_at": "2026-11-25T08:39:43.284147-06:00"
+  }
+}

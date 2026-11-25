@@ -1,0 +1,348 @@
+{
+  "chapter_id": "06_time_series",
+  "author": "数模统计与预测导师",
+  "created_at": "2026-11-25T08:33:57.616333-06:00",
+  "data_kind": "全为明确构造的合成教学数据，非实测、非文献实验",
+  "sources": [
+    {
+      "title": "Hyndman与Athanasopoulos，Forecasting: Principles and Practice 第三版，第5章",
+      "url": "https://otexts.com/fpp3/tscv.html",
+      "verification": "本轮WebFetch成功读取",
+      "verified_scope": "核对朴素基线、预测评估与滚动起点验证；抓取器返回第5章整章"
+    },
+    {
+      "title": "statsmodels ARIMA官方API",
+      "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.arima.model.ARIMA.html",
+      "verification": "本轮WebFetch成功读取",
+      "verified_scope": "核对(p,d,q)、差分、趋势及季节参数；未执行该库"
+    }
+  ],
+  "inputs": {
+    "series": [
+      10.0,
+      12.0,
+      13.0,
+      15.0,
+      16.0,
+      18.0,
+      19.0,
+      21.0,
+      22.0,
+      24.0
+    ]
+  },
+  "outputs": {
+    "synthetic": true,
+    "series": [
+      10.0,
+      12.0,
+      13.0,
+      15.0,
+      16.0,
+      18.0,
+      19.0,
+      21.0,
+      22.0,
+      24.0
+    ],
+    "differences": [
+      2.0,
+      1.0,
+      2.0,
+      1.0,
+      2.0,
+      1.0,
+      2.0,
+      1.0,
+      2.0
+    ],
+    "rolling": [
+      {
+        "train_n": 5,
+        "last": 16.0,
+        "drift": 1.5,
+        "sigma2_mle": 0.25,
+        "naive": 16.0,
+        "arima010_drift": 17.5,
+        "actual": 18.0
+      },
+      {
+        "train_n": 6,
+        "last": 18.0,
+        "drift": 1.6,
+        "sigma2_mle": 0.24,
+        "naive": 18.0,
+        "arima010_drift": 19.6,
+        "actual": 19.0
+      },
+      {
+        "train_n": 7,
+        "last": 19.0,
+        "drift": 1.5,
+        "sigma2_mle": 0.25,
+        "naive": 19.0,
+        "arima010_drift": 20.5,
+        "actual": 21.0
+      },
+      {
+        "train_n": 8,
+        "last": 21.0,
+        "drift": 1.5714285714285714,
+        "sigma2_mle": 0.24489795918367346,
+        "naive": 21.0,
+        "arima010_drift": 22.571428571428573,
+        "actual": 22.0
+      },
+      {
+        "train_n": 9,
+        "last": 22.0,
+        "drift": 1.5,
+        "sigma2_mle": 0.25,
+        "naive": 22.0,
+        "arima010_drift": 23.5,
+        "actual": 24.0
+      }
+    ],
+    "naive_mae": 1.6,
+    "arima010_drift_mae": 0.5342857142857149,
+    "final_drift": 1.5555555555555556,
+    "final_sigma2_mle": 0.2469135802469136,
+    "future_h123": [
+      25.555555555555557,
+      27.11111111111111,
+      28.666666666666668
+    ]
+  },
+  "execution": {
+    "method": "实际运行独立Python脚本，内置assert断言通过；文档另有可跟算推导",
+    "command": "python3 examples/06_time_series.py",
+    "resolved_interpreter": "/usr/bin/python3",
+    "returncode": 0,
+    "stdout": "{\"synthetic\": true, \"series\": [10.0, 12.0, 13.0, 15.0, 16.0, 18.0, 19.0, 21.0, 22.0, 24.0], \"differences\": [2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0], \"rolling\": [{\"train_n\": 5, \"last\": 16.0, \"drift\": 1.5, \"sigma2_mle\": 0.25, \"naive\": 16.0, \"arima010_drift\": 17.5, \"actual\": 18.0}, {\"train_n\": 6, \"last\": 18.0, \"drift\": 1.6, \"sigma2_mle\": 0.24, \"naive\": 18.0, \"arima010_drift\": 19.6, \"actual\": 19.0}, {\"train_n\": 7, \"last\": 19.0, \"drift\": 1.5, \"sigma2_mle\": 0.25, \"naive\": 19.0, \"arima010_drift\": 20.5, \"actual\": 21.0}, {\"train_n\": 8, \"last\": 21.0, \"drift\": 1.5714285714285714, \"sigma2_mle\": 0.24489795918367346, \"naive\": 21.0, \"arima010_drift\": 22.571428571428573, \"actual\": 22.0}, {\"train_n\": 9, \"last\": 22.0, \"drift\": 1.5, \"sigma2_mle\": 0.25, \"naive\": 22.0, \"arima010_drift\": 23.5, \"actual\": 24.0}], \"naive_mae\": 1.6, \"arima010_drift_mae\": 0.5342857142857149, \"final_drift\": 1.5555555555555556, \"final_sigma2_mle\": 0.2469135802469136, \"future_h123\": [25.555555555555557, 27.11111111111111, 28.666666666666668]}",
+    "stderr": "",
+    "dependencies": {
+      "python": "3.13.5",
+      "numpy": "2.5.5"
+    },
+    "installation_note": "python命令不存在；python3可用。scipy缺失，pip --user受PEP668环境管理限制，未强行安装或更改系统。改用现有NumPy实现，非伪装为sklearn/statsmodels运行。"
+  },
+  "verification_status": "已实跑且独立重跑一致；正文关键数值核验通过；当前统一evidence schema校验通过（自写完整关键词校验器）",
+  "risks_and_not_run": [
+    "仅10个合成时点；只实跑ARIMA(0,1,0)+漂移闭式特例，不是通用ARIMA求解器",
+    "未实跑p或q非零模型、季节模型、残差白噪声检验及预测区间覆盖率",
+    "模型固定后滚动比较；没有独立最终测试段，不能据此宣称择模后的无偏性能"
+  ],
+  "title": "时间序列预测",
+  "author_role": "statistics",
+  "author_agent_id": "6a93fc98-3ec8-4900-9aa4-5037ddee41e0",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/06_time_series.py",
+  "code_ran": true,
+  "expected_outputs": {
+    "synthetic": true,
+    "series": [
+      10.0,
+      12.0,
+      13.0,
+      15.0,
+      16.0,
+      18.0,
+      19.0,
+      21.0,
+      22.0,
+      24.0
+    ],
+    "differences": [
+      2.0,
+      1.0,
+      2.0,
+      1.0,
+      2.0,
+      1.0,
+      2.0,
+      1.0,
+      2.0
+    ],
+    "rolling": [
+      {
+        "train_n": 5,
+        "last": 16.0,
+        "drift": 1.5,
+        "sigma2_mle": 0.25,
+        "naive": 16.0,
+        "arima010_drift": 17.5,
+        "actual": 18.0
+      },
+      {
+        "train_n": 6,
+        "last": 18.0,
+        "drift": 1.6,
+        "sigma2_mle": 0.24,
+        "naive": 18.0,
+        "arima010_drift": 19.6,
+        "actual": 19.0
+      },
+      {
+        "train_n": 7,
+        "last": 19.0,
+        "drift": 1.5,
+        "sigma2_mle": 0.25,
+        "naive": 19.0,
+        "arima010_drift": 20.5,
+        "actual": 21.0
+      },
+      {
+        "train_n": 8,
+        "last": 21.0,
+        "drift": 1.5714285714285714,
+        "sigma2_mle": 0.24489795918367346,
+        "naive": 21.0,
+        "arima010_drift": 22.571428571428573,
+        "actual": 22.0
+      },
+      {
+        "train_n": 9,
+        "last": 22.0,
+        "drift": 1.5,
+        "sigma2_mle": 0.25,
+        "naive": 22.0,
+        "arima010_drift": 23.5,
+        "actual": 24.0
+      }
+    ],
+    "naive_mae": 1.6,
+    "arima010_drift_mae": 0.5342857142857149,
+    "final_drift": 1.5555555555555556,
+    "final_sigma2_mle": 0.2469135802469136,
+    "future_h123": [
+      25.555555555555557,
+      27.11111111111111,
+      28.666666666666668
+    ]
+  },
+  "reproduction_steps": [
+    "确认Python 3与NumPy可导入；不需要scipy/sklearn/statsmodels。",
+    "执行：python3 examples/06_time_series.py",
+    "查看输出JSON与章节四节手算；脚本中assert应无异常并以退出码0结束。",
+    "按evidence中输入逐步复算；文档中的有限小数是实跑结果的舍入，并非额外精度声明。"
+  ],
+  "references": [
+    {
+      "title": "Hyndman与Athanasopoulos，Forecasting: Principles and Practice 第三版，第5章",
+      "url": "https://otexts.com/fpp3/tscv.html",
+      "accessed_on": "2026-11-25",
+      "notes": "本轮WebFetch成功读取；核对朴素基线、预测评估与滚动起点验证；抓取器返回第5章整章"
+    },
+    {
+      "title": "statsmodels ARIMA官方API",
+      "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.arima.model.ARIMA.html",
+      "accessed_on": "2026-11-25",
+      "notes": "本轮WebFetch成功读取；核对(p,d,q)、差分、趋势及季节参数；未执行该库"
+    }
+  ],
+  "zh_char_count_est": 1576,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5"
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:15.068735-06:00",
+    "command": "python3 examples/06_time_series.py",
+    "notes": "独立重跑成功，全部assert通过。仅NumPy实现；未调用通用ARIMA或sklearn算法。"
+  },
+  "document_checks": {
+    "sections": "四主节标题及顺序通过",
+    "synthetic_label": true,
+    "zh_char_count": 1576,
+    "numeric_checks": [
+      {
+        "output_key": "naive_mae",
+        "index": null,
+        "rounded_value": "1.600000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "arima010_drift_mae",
+        "index": null,
+        "rounded_value": "0.534286",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "final_drift",
+        "index": null,
+        "rounded_value": "1.555556",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "final_sigma2_mle",
+        "index": null,
+        "rounded_value": "0.246914",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "future_h123",
+        "index": 0,
+        "rounded_value": "25.555556",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "future_h123",
+        "index": 1,
+        "rounded_value": "27.111111",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "future_h123",
+        "index": 2,
+        "rounded_value": "28.666667",
+        "found_in_markdown": true
+      }
+    ],
+    "hand_calculations": "正文提供的推导已逐式对照；浮点零不要求绝对等于0",
+    "standards_read": "standards.md",
+    "catalog_review_foci": [
+      {
+        "focus": "ARIMA等模型的平稳性与差分",
+        "coverage": "二节定义平稳、差分及ARIMA(p,d,q)，实算(0,1,0)+漂移"
+      },
+      {
+        "focus": "时间方向的验证（不可随机打乱）",
+        "coverage": "一、三、四节禁止随机拆分并展示扩展窗口"
+      },
+      {
+        "focus": "季节性/趋势的识别与局限",
+        "coverage": "一、二、三节讨论趋势与季节识别，未冒称已跑季节模型"
+      }
+    ],
+    "scope": "只审核并写入本人七章21文件；未运行共享总审核脚本以免产生其他文件"
+  },
+  "file_hashes_sha256": {
+    "markdown": "af8bb2d1962d907f29d64f2756a7cc9324c3c7e8b3ba1859a6ea2796b83d9cea",
+    "example": "ee4204570a9265ce079571c09c91dd9530a00bbd5778a167e96e14b80557e29b"
+  },
+  "notes": "作者为角色标识，不伪造人名；合成输入非实测。完整风险及未跑项目见risks_and_not_run。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "schema_sha256": "3bd66a890f3109bb575a1825da411f036af504a902ff1a6c60e23c92bb393064",
+    "result": "passed",
+    "errors": [],
+    "validator": "内存运行的自写Python校验器，完整覆盖当前schema全部断言关键词；jsonschema库未安装，未冒称运行该库",
+    "supported_assertions": [
+      "type（含联合类型）",
+      "required",
+      "additionalProperties",
+      "properties",
+      "pattern",
+      "minLength",
+      "enum",
+      "items",
+      "minItems"
+    ],
+    "negative_tests_passed": 7,
+    "validated_at": "2026-11-25T08:39:43.282691-06:00"
+  }
+}

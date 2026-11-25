@@ -1,0 +1,541 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.math-modeling-selection/selection-record.schema.json",
+  "title": "AlgorithmSelectionRecord",
+  "description": "一次算法选型的记录：任务判定、条件筛查后的候选与排除原因、共享验证计划、每项方法是否实跑、推荐与不确定性、人审状态。本轮无用户数据，不得填写已比较或已实跑的虚构结果。推荐只能表述为在当前数据、指标与预算下的相对表现，禁止宣称绝对最优。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "status",
+    "task_assessment",
+    "condition_screening",
+    "validation_plan",
+    "comparison",
+    "recommendation",
+    "human_review",
+    "uncertainty"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input_contract_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "profile_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_on": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "awaiting_user_data",
+        "profiling",
+        "screening",
+        "protocol_pending_review",
+        "comparison_planned",
+        "comparison_partial",
+        "comparison_complete",
+        "recommendation_pending_review",
+        "closed"
+      ]
+    },
+    "task_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_family",
+        "status",
+        "rationale"
+      ],
+      "properties": {
+        "task_family": {
+          "type": "string",
+          "enum": [
+            "regression",
+            "classification",
+            "time_series",
+            "clustering",
+            "evaluation",
+            "optimization",
+            "graph",
+            "mechanism_simulation",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "mixed_parts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "task_family=mixed 时列出子任务。"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "known",
+            "unknown",
+            "needs_clarification"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "coach_role": {
+          "type": "string",
+          "description": "建议由数模总教练做任务识别，但结论须可复核。"
+        }
+      }
+    },
+    "condition_screening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eligible",
+        "excluded",
+        "not_considered_as_primary"
+      ],
+      "properties": {
+        "eligible": {
+          "type": "array",
+          "description": "通过必要条件、可作为候选或必做基线的方法。",
+          "items": {
+            "$ref": "#/$defs/candidate_entry"
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "description": "因不满足必要条件或任务类型不匹配而排除。必须写原因。",
+          "items": {
+            "$ref": "#/$defs/exclusion_entry"
+          }
+        },
+        "not_considered_as_primary": {
+          "type": "array",
+          "description": "31 方法均有映射，但不表示每种都适合作为当前输入表的主方法。预处理、关联分析或基础概念章可列在此，而非强行进入主比较。",
+          "items": {
+            "$ref": "#/$defs/exclusion_entry"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "validation_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "split_scheme",
+        "metrics",
+        "required_baselines",
+        "budget",
+        "task_specific_rules",
+        "approved"
+      ],
+      "properties": {
+        "split_scheme": {
+          "type": "string",
+          "enum": [
+            "time_based",
+            "group_based",
+            "nested_cv",
+            "random_iid",
+            "rolling_origin",
+            "not_applicable",
+            "undecided"
+          ],
+          "description": "存在时间或分组时不得选用 random_iid。评价/优化/图可能 not_applicable。"
+        },
+        "split_justification": {
+          "type": "string"
+        },
+        "metrics": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "purpose"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "not_sufficient_alone": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "required_baselines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "例如均值/多数类/持平预测、线性模型、精确求解小例子等。"
+        },
+        "budget": {
+          "type": "object",
+          "properties": {
+            "compute_time": {
+              "type": "string"
+            },
+            "memory": {
+              "type": "string"
+            },
+            "max_model_fits": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "task_specific_rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "evaluation_no_accuracy_ranking",
+            "clustering_silhouette_not_semantic_quality",
+            "optimization_requires_feasibility_bounds_budget",
+            "graph_algorithm_by_constraints"
+          ],
+          "properties": {
+            "evaluation_no_accuracy_ranking": {
+              "type": "boolean",
+              "const": true,
+              "description": "评价无标签时不能用准确率排名。"
+            },
+            "clustering_silhouette_not_semantic_quality": {
+              "type": "boolean",
+              "const": true,
+              "description": "聚类轮廓系数不等于语义质量。"
+            },
+            "optimization_requires_feasibility_bounds_budget": {
+              "type": "boolean",
+              "const": true,
+              "description": "优化必须报告可行性、最优界（若有）与计算预算。"
+            },
+            "graph_algorithm_by_constraints": {
+              "type": "boolean",
+              "const": true,
+              "description": "图算法按方向、权符号、容量、是否需访问全部顶点等约束确定，不按名称时髦程度。"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "preprocessing_nesting": {
+          "type": "string",
+          "description": "缩放、填补、特征选择必须嵌在训练折内。"
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "人审通过前不得把比较写成正式结论。无数据时应为 false。"
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overall_run_status",
+        "runs"
+      ],
+      "properties": {
+        "overall_run_status": {
+          "type": "string",
+          "enum": [
+            "not_run",
+            "planned",
+            "partial",
+            "ran",
+            "failed"
+          ],
+          "description": "本轮选型知识建设阶段应为 not_run。没有用户数据时不得标 ran。"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/run_entry"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "primary",
+        "alternatives",
+        "scope_statement",
+        "absolute_optimum_claimed"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "not_ready",
+            "provisional",
+            "after_comparison",
+            "rejected"
+          ],
+          "description": "未实跑比较时只能是 not_ready。"
+        },
+        "primary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "首选方法 chapter_id。未就绪时必须为 null。"
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reasons": {
+          "type": "string"
+        },
+        "scope_statement": {
+          "type": "string",
+          "description": "必须说明推荐仅在当前数据、指标与预算下成立，不是绝对最优。"
+        },
+        "absolute_optimum_claimed": {
+          "type": "boolean",
+          "const": false,
+          "description": "禁止宣称绝对最优。"
+        }
+      }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "open_risks"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "open_risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "data_insufficient_to_decide": {
+          "type": "boolean"
+        }
+      }
+    },
+    "human_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "ai_sole_judgment_forbidden"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "not_started",
+            "pending",
+            "approved",
+            "changes_requested",
+            "rejected"
+          ]
+        },
+        "ai_sole_judgment_forbidden": {
+          "type": "boolean",
+          "const": true,
+          "description": "禁止仅由 AI 拍脑袋选定算法。"
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "lecture_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "chapter_id",
+          "markdown_path"
+        ],
+        "properties": {
+          "chapter_id": {
+            "type": "string"
+          },
+          "markdown_path": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "candidate_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chapter_id",
+        "role",
+        "why_eligible"
+      ],
+      "properties": {
+        "chapter_id": {
+          "type": "string",
+          "pattern": "^[0-9]{2}_[a-z0-9_]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "baseline",
+            "candidate",
+            "sensitivity",
+            "supporting"
+          ]
+        },
+        "why_eligible": {
+          "type": "string"
+        },
+        "remaining_risks": {
+          "type": "string"
+        },
+        "conditions_checked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "exclusion_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chapter_id",
+        "reason"
+      ],
+      "properties": {
+        "chapter_id": {
+          "type": "string",
+          "pattern": "^[0-9]{2}_[a-z0-9_]+$"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "run_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chapter_id",
+        "run_status"
+      ],
+      "properties": {
+        "chapter_id": {
+          "type": "string",
+          "pattern": "^[0-9]{2}_[a-z0-9_]+$"
+        },
+        "run_status": {
+          "type": "string",
+          "enum": [
+            "not_run",
+            "planned",
+            "ran",
+            "failed",
+            "not_applicable"
+          ],
+          "description": "必须显式标识是否实跑。未跑不得填比较成绩。"
+        },
+        "command": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metrics": {
+          "description": "仅 run_status=ran 时可填写实际指标；否则必须为 null。"
+        },
+        "feasible": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "optimality_bound": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtime": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

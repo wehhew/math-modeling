@@ -1,0 +1,247 @@
+{
+  "id": "29_ode",
+  "status": "passed",
+  "executed_at": "2026-11-25T08:40:58.494491-06:00",
+  "timezone": "America/Chicago",
+  "command": "python3 examples/29_ode.py",
+  "working_directory": ".",
+  "exit_code": 0,
+  "dependencies": {
+    "python": "3.13.5",
+    "executable": "/usr/bin/python3",
+    "numpy": "2.5.5",
+    "scipy": "not installed",
+    "scikit-learn": "not installed"
+  },
+  "seed": 2026,
+  "data_source": "Self-constructed synthetic teaching data; no external dataset",
+  "input": {
+    "T0_C": 80.0,
+    "ambient_C": 20.0,
+    "k_per_minute": 0.2,
+    "end_minutes": 5.0
+  },
+  "parameters": {
+    "euler_steps": [
+      1.0,
+      0.5,
+      0.25
+    ],
+    "rk4_step": 1.0,
+    "solve_ivp_method": "RK45",
+    "rtol": 1e-09,
+    "atol": 1e-11
+  },
+  "output": {
+    "exact_final": 42.07276647028654,
+    "euler": [
+      {
+        "h": 1.0,
+        "final": 39.6608,
+        "absolute_error": 2.4119664702865364
+      },
+      {
+        "h": 0.5,
+        "final": 40.920706405999994,
+        "absolute_error": 1.1520600642865446
+      },
+      {
+        "h": 0.25,
+        "final": 41.50915534451254,
+        "absolute_error": 0.5636111257739955
+      }
+    ],
+    "euler_h1_path": [
+      80.0,
+      68.0,
+      58.4,
+      50.72,
+      44.576,
+      39.6608
+    ],
+    "rk4_final": 42.073114287518116,
+    "rk4_error": 0.00034781723157806255,
+    "solve_ivp": {
+      "status": "not_run",
+      "reason": "scipy not installed"
+    }
+  },
+  "checks": {
+    "euler_error_reduced": true,
+    "rk4_matches_exact": true,
+    "first_euler_step": true
+  },
+  "warnings": [
+    "SciPy unavailable: solve_ivp comparison not executed; RK4 fallback actually executed."
+  ],
+  "stdout": "{\"seed\": 2026, \"input\": {\"T0_C\": 80.0, \"ambient_C\": 20.0, \"k_per_minute\": 0.2, \"end_minutes\": 5.0}, \"parameters\": {\"euler_steps\": [1.0, 0.5, 0.25], \"rk4_step\": 1.0, \"solve_ivp_method\": \"RK45\", \"rtol\": 1e-09, \"atol\": 1e-11}, \"output\": {\"exact_final\": 42.07276647028654, \"euler\": [{\"h\": 1.0, \"final\": 39.6608, \"absolute_error\": 2.4119664702865364}, {\"h\": 0.5, \"final\": 40.920706405999994, \"absolute_error\": 1.1520600642865446}, {\"h\": 0.25, \"final\": 41.50915534451254, \"absolute_error\": 0.5636111257739955}], \"euler_h1_path\": [80.0, 68.0, 58.4, 50.72, 44.576, 39.6608], \"rk4_final\": 42.073114287518116, \"rk4_error\": 0.00034781723157806255, \"solve_ivp\": {\"status\": \"not_run\", \"reason\": \"scipy not installed\"}}, \"checks\": {\"euler_error_reduced\": true, \"rk4_matches_exact\": true, \"first_euler_step\": true}, \"warnings\": [\"SciPy unavailable: solve_ivp comparison not executed; RK4 fallback actually executed.\"]}\n",
+  "stderr": "",
+  "script_sha256": "701635035e57f59a6c14b8383f1dc6dea22bc4fe5efcbe563a1c3b1eaca6d211",
+  "sources": [
+    {
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    },
+    {
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_bvp.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    }
+  ],
+  "verification": {
+    "script_actually_executed": true,
+    "json_parse": true,
+    "assertions_passed": true,
+    "article_numbers_backfilled": true,
+    "replay_verified": true,
+    "article_json_excerpt_matches": true,
+    "exact_four_sections": true,
+    "chinese_character_count": 1556,
+    "script_hash_verified": true,
+    "dependency_install_performed": false,
+    "scope": "Only eight assigned chapter/example/evidence files written",
+    "final_audit_at": "2026-11-25T08:42:13.524690-06:00"
+  },
+  "limitations": "SciPy and scikit-learn are not installed. NumPy/manual algorithm demonstrations are not claims of running their APIs. ODE has optional solve_ivp path explicitly marked not_run when absent.",
+  "chapter_id": "29_ode",
+  "title": "常微分方程",
+  "author_role": "computing",
+  "author_agent_id": "55a53801-4e34-4138-91a7-8345a5ebc77b",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/29_ode.py",
+  "code_ran": true,
+  "inputs": {
+    "data": {
+      "T0_C": 80.0,
+      "ambient_C": 20.0,
+      "k_per_minute": 0.2,
+      "end_minutes": 5.0
+    },
+    "parameters": {
+      "euler_steps": [
+        1.0,
+        0.5,
+        0.25
+      ],
+      "rk4_step": 1.0,
+      "solve_ivp_method": "RK45",
+      "rtol": 1e-09,
+      "atol": 1e-11
+    },
+    "seed": 2026
+  },
+  "expected_outputs": {
+    "exact_final": 42.07276647028654,
+    "euler": [
+      {
+        "h": 1.0,
+        "final": 39.6608,
+        "absolute_error": 2.4119664702865364
+      },
+      {
+        "h": 0.5,
+        "final": 40.920706405999994,
+        "absolute_error": 1.1520600642865446
+      },
+      {
+        "h": 0.25,
+        "final": 41.50915534451254,
+        "absolute_error": 0.5636111257739955
+      }
+    ],
+    "euler_h1_path": [
+      80.0,
+      68.0,
+      58.4,
+      50.72,
+      44.576,
+      39.6608
+    ],
+    "rk4_final": 42.073114287518116,
+    "rk4_error": 0.00034781723157806255,
+    "solve_ivp": {
+      "status": "not_run",
+      "reason": "scipy not installed"
+    }
+  },
+  "reproduction_steps": [
+    "Use Python 3.13.5 with existing NumPy 2.5.5; do not install packages.",
+    "python3 examples/29_ode.py",
+    "Parse stdout as JSON; confirm exit code 0 and every checks value true.",
+    "Compare output against expected_outputs with float tolerance 1e-10; see warnings and optional SciPy branch status."
+  ],
+  "references": [
+    {
+      "title": "SciPy solve_ivp API、误差容差与刚性方法",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "SciPy solve_bvp API 与边值条件",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_bvp.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    }
+  ],
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "not installed",
+      "scikit-learn": "not installed"
+    },
+    "seed": 2026,
+    "ran_at": "2026-11-25T08:40:58.494491-06:00",
+    "command": "python3 examples/29_ode.py",
+    "notes": "Actually executed on box. scipy/sklearn not installed; manual NumPy or standard-library fallback, not their APIs."
+  },
+  "zh_char_count_est": 1556,
+  "notes": "Final submission awaits parent review; no user-machine files changed. All numerical output is synthetic, not empirical real-world measurements.",
+  "review_foci_verification": [
+    {
+      "focus": "初值/边值问题要分清",
+      "status": "covered",
+      "location": "第一节初值与端点边值区分、solve_ivp/solve_bvp分工",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "数值误差、步长与稳定性",
+      "status": "covered",
+      "location": "第二节Euler截断/全局误差、步长稳定区间、RK4、刚性、容差；第四节网格加密实跑",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "量纲与参数含义",
+      "status": "covered",
+      "location": "第二节温度摄氏度、时间分钟、k单位min^-1及负号意义",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    }
+  ],
+  "schema_validation": {
+    "status": "passed",
+    "schema_path": "schema/evidence.schema.json",
+    "method": "Standard-library recursive validation of every keyword present in current schema; jsonschema package unavailable; no installs",
+    "checked_keywords": [
+      "$schema",
+      "additionalProperties",
+      "description",
+      "enum",
+      "items",
+      "minItems",
+      "minLength",
+      "pattern",
+      "properties",
+      "required",
+      "title",
+      "type"
+    ],
+    "official_jsonschema_library_used": false
+  }
+}

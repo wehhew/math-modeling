@@ -1,0 +1,528 @@
+{
+  "chapter_id": "26_tsp",
+  "title": "旅行商问题（TSP）",
+  "author_role": "coach",
+  "author_agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8",
+  "author": {
+    "name": "数模总教练",
+    "agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8"
+  },
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "synthetic": "全部输入为教学人工构造，不是真实观测、用户业务记录或竞赛数据。",
+  "code_path": "examples/26_tsp.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:42.596789-06:00",
+    "command": "python3 examples/26_tsp.py",
+    "notes": "脚本仅依赖Python标准库；无随机数；运行在箱内而非用户电脑。"
+  },
+  "inputs": {
+    "coordinates": {
+      "A": [
+        0,
+        0
+      ],
+      "B": [
+        2,
+        0
+      ],
+      "C": [
+        2,
+        1
+      ],
+      "D": [
+        0,
+        1
+      ]
+    },
+    "distance": "Manhattan: abs(dx)+abs(dy)",
+    "directed": false,
+    "start_and_end": "A",
+    "mst_edges_for_double_tree": [
+      [
+        "A",
+        "D"
+      ],
+      [
+        "A",
+        "B"
+      ],
+      [
+        "B",
+        "C"
+      ]
+    ],
+    "units": "无量纲"
+  },
+  "input": {
+    "coordinates": {
+      "A": [
+        0,
+        0
+      ],
+      "B": [
+        2,
+        0
+      ],
+      "C": [
+        2,
+        1
+      ],
+      "D": [
+        0,
+        1
+      ]
+    },
+    "distance": "Manhattan: abs(dx)+abs(dy)",
+    "directed": false,
+    "start_and_end": "A",
+    "mst_edges_for_double_tree": [
+      [
+        "A",
+        "D"
+      ],
+      [
+        "A",
+        "B"
+      ],
+      [
+        "B",
+        "C"
+      ]
+    ],
+    "units": "无量纲"
+  },
+  "expected_outputs": {
+    "optimal_length": 6,
+    "optimal_tours": [
+      [
+        "A",
+        "B",
+        "C",
+        "D",
+        "A"
+      ],
+      [
+        "A",
+        "D",
+        "C",
+        "B",
+        "A"
+      ]
+    ],
+    "tours": [
+      {
+        "route": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A"
+        ],
+        "length": 6
+      },
+      {
+        "route": [
+          "A",
+          "B",
+          "D",
+          "C",
+          "A"
+        ],
+        "length": 10
+      },
+      {
+        "route": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "A"
+        ],
+        "length": 8
+      },
+      {
+        "route": [
+          "A",
+          "C",
+          "D",
+          "B",
+          "A"
+        ],
+        "length": 10
+      },
+      {
+        "route": [
+          "A",
+          "D",
+          "B",
+          "C",
+          "A"
+        ],
+        "length": 8
+      },
+      {
+        "route": [
+          "A",
+          "D",
+          "C",
+          "B",
+          "A"
+        ],
+        "length": 6
+      }
+    ],
+    "mst_weight": 4,
+    "doubled_walk_length": 8,
+    "shortcut_length": 8,
+    "metric_checks": true
+  },
+  "expected_output": {
+    "optimal_length": 6,
+    "optimal_tours": [
+      [
+        "A",
+        "B",
+        "C",
+        "D",
+        "A"
+      ],
+      [
+        "A",
+        "D",
+        "C",
+        "B",
+        "A"
+      ]
+    ],
+    "tours": [
+      {
+        "route": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A"
+        ],
+        "length": 6
+      },
+      {
+        "route": [
+          "A",
+          "B",
+          "D",
+          "C",
+          "A"
+        ],
+        "length": 10
+      },
+      {
+        "route": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "A"
+        ],
+        "length": 8
+      },
+      {
+        "route": [
+          "A",
+          "C",
+          "D",
+          "B",
+          "A"
+        ],
+        "length": 10
+      },
+      {
+        "route": [
+          "A",
+          "D",
+          "B",
+          "C",
+          "A"
+        ],
+        "length": 8
+      },
+      {
+        "route": [
+          "A",
+          "D",
+          "C",
+          "B",
+          "A"
+        ],
+        "length": 6
+      }
+    ],
+    "mst_weight": 4,
+    "doubled_walk_length": 8,
+    "shortcut_length": 8,
+    "metric_checks": true
+  },
+  "actual_output": {
+    "coordinates": {
+      "A": [
+        0,
+        0
+      ],
+      "B": [
+        2,
+        0
+      ],
+      "C": [
+        2,
+        1
+      ],
+      "D": [
+        0,
+        1
+      ]
+    },
+    "distance_matrix": [
+      [
+        0,
+        2,
+        3,
+        1
+      ],
+      [
+        2,
+        0,
+        1,
+        3
+      ],
+      [
+        3,
+        1,
+        0,
+        2
+      ],
+      [
+        1,
+        3,
+        2,
+        0
+      ]
+    ],
+    "doubled_walk": [
+      "A",
+      "D",
+      "A",
+      "B",
+      "C",
+      "B",
+      "A"
+    ],
+    "doubled_walk_length": 8,
+    "metric_checks": true,
+    "mst_weight": 4,
+    "node_order": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "optimal_length": 6,
+    "optimal_tours": [
+      [
+        "A",
+        "B",
+        "C",
+        "D",
+        "A"
+      ],
+      [
+        "A",
+        "D",
+        "C",
+        "B",
+        "A"
+      ]
+    ],
+    "shortcut_length": 8,
+    "shortcut_tour": [
+      "A",
+      "D",
+      "B",
+      "C",
+      "A"
+    ],
+    "tours": [
+      {
+        "length": 6,
+        "route": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A"
+        ]
+      },
+      {
+        "length": 10,
+        "route": [
+          "A",
+          "B",
+          "D",
+          "C",
+          "A"
+        ]
+      },
+      {
+        "length": 8,
+        "route": [
+          "A",
+          "C",
+          "B",
+          "D",
+          "A"
+        ]
+      },
+      {
+        "length": 10,
+        "route": [
+          "A",
+          "C",
+          "D",
+          "B",
+          "A"
+        ]
+      },
+      {
+        "length": 8,
+        "route": [
+          "A",
+          "D",
+          "B",
+          "C",
+          "A"
+        ]
+      },
+      {
+        "length": 6,
+        "route": [
+          "A",
+          "D",
+          "C",
+          "B",
+          "A"
+        ]
+      }
+    ]
+  },
+  "stdout": "{\"coordinates\": {\"A\": [0, 0], \"B\": [2, 0], \"C\": [2, 1], \"D\": [0, 1]}, \"distance_matrix\": [[0, 2, 3, 1], [2, 0, 1, 3], [3, 1, 0, 2], [1, 3, 2, 0]], \"doubled_walk\": [\"A\", \"D\", \"A\", \"B\", \"C\", \"B\", \"A\"], \"doubled_walk_length\": 8, \"metric_checks\": true, \"mst_weight\": 4, \"node_order\": [\"A\", \"B\", \"C\", \"D\"], \"optimal_length\": 6, \"optimal_tours\": [[\"A\", \"B\", \"C\", \"D\", \"A\"], [\"A\", \"D\", \"C\", \"B\", \"A\"]], \"shortcut_length\": 8, \"shortcut_tour\": [\"A\", \"D\", \"B\", \"C\", \"A\"], \"tours\": [{\"length\": 6, \"route\": [\"A\", \"B\", \"C\", \"D\", \"A\"]}, {\"length\": 10, \"route\": [\"A\", \"B\", \"D\", \"C\", \"A\"]}, {\"length\": 8, \"route\": [\"A\", \"C\", \"B\", \"D\", \"A\"]}, {\"length\": 10, \"route\": [\"A\", \"C\", \"D\", \"B\", \"A\"]}, {\"length\": 8, \"route\": [\"A\", \"D\", \"B\", \"C\", \"A\"]}, {\"length\": 6, \"route\": [\"A\", \"D\", \"C\", \"B\", \"A\"]}]}\n",
+  "stderr": "",
+  "exit_code": 0,
+  "command": "python3 examples/26_tsp.py",
+  "reproduction_steps": [
+    "使用Python 3，无需安装第三方运行依赖",
+    "python3 examples/26_tsp.py",
+    "按正文分步手算关键数值，再与脚本JSON输出比较",
+    "脚本内部assert与证据expected_outputs逐键核验，退出码应为0"
+  ],
+  "verification": {
+    "assertions": [
+      "六个排列全部覆盖，访问次数和回程合规",
+      "六路线费用6,10,8,10,8,6；最优6",
+      "对称、非负与全部三点三角不等式断言",
+      "给定树权4、加倍游走8、短接巡回8≤2×6"
+    ],
+    "expected_key_comparison": "passed",
+    "all_assertions_passed": true,
+    "scope": "本章小规模合成例，不等同完整生产测试"
+  },
+  "sources": [
+    {
+      "title": "Princeton COS330 Fall 2025 Precept 11: Metric TSP Approximation",
+      "url": "https://www.cs.princeton.edu/courses/archive/fall25/cos330/files/precepts/precept_11.pdf",
+      "purpose": "完全非负度量图、MST加倍与2近似证明",
+      "access_method": "WebSearch后curl公开PDF；pdftotext转文本并Read",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    },
+    {
+      "title": "CMU 15-451/651 Lecture 10 Dynamic Programming II",
+      "url": "https://www.cs.cmu.edu/~15451-s23/lectures/lec10-dp2.pdf",
+      "purpose": "TSP定义、NP困难、子集DP和O(n²2ⁿ)复杂度",
+      "access_method": "WebSearch及WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    },
+    {
+      "title": "NetworkX christofides documentation",
+      "url": "https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.traveling_salesman.christofides.html",
+      "purpose": "Christofides接口、完全加权无向图与3/2近似；正文另外明确度量条件，不能仅凭完全无向就担保",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    }
+  ],
+  "references": [
+    {
+      "title": "Princeton COS330 Fall 2025 Precept 11: Metric TSP Approximation",
+      "url": "https://www.cs.princeton.edu/courses/archive/fall25/cos330/files/precepts/precept_11.pdf",
+      "accessed_on": "2026-11-25",
+      "notes": "完全非负度量图、MST加倍与2近似证明；查阅方式：WebSearch后curl公开PDF；pdftotext转文本并Read"
+    },
+    {
+      "title": "CMU 15-451/651 Lecture 10 Dynamic Programming II",
+      "url": "https://www.cs.cmu.edu/~15451-s23/lectures/lec10-dp2.pdf",
+      "accessed_on": "2026-11-25",
+      "notes": "TSP定义、NP困难、子集DP和O(n²2ⁿ)复杂度；查阅方式：WebSearch及WebFetch"
+    },
+    {
+      "title": "NetworkX christofides documentation",
+      "url": "https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.traveling_salesman.christofides.html",
+      "accessed_on": "2026-11-25",
+      "notes": "Christofides接口、完全加权无向图与3/2近似；正文另外明确度量条件，不能仅凭完全无向就担保；查阅方式：WebFetch"
+    }
+  ],
+  "limitations_risks": [
+    "穷举仅适用于极小规模",
+    "2及1.5近似仅对完全非负对称度量图成立；未实现Christofides",
+    "最近邻一般无固定常数近似保证，未把启发式说成最优",
+    "度量闭包展开可能重复经过道路顶点，需区分经过与服务"
+  ],
+  "zh_char_count_est": 1726,
+  "standards_review": {
+    "standards_path": "standards.md",
+    "read_and_checked": true,
+    "four_sections_exact": true,
+    "script_header_checked": true,
+    "synthetic_and_runtime_labels_checked": true,
+    "review_foci": [
+      "TSP不是最小生成树，MST只能作下界或启发，不是TSP解",
+      "问题定义：哈密顿回路与目标",
+      "小规模可精确，大规模须声明近似/启发式及其无保证"
+    ],
+    "coverage_in_order": [
+      "第一、三、四节明确MST非巡回；权4是下界而非答案6",
+      "第一节定义访问恰一次回起点；第二节目标式",
+      "第二节精确复杂度；条件化2/1.5保证；一般启发式不承诺保证"
+    ]
+  },
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema 4.26.0 Draft202012Validator",
+    "status": "passed",
+    "notes": "验证器只安装于箱内/tmp/math-course-schema-validator；教学脚本无需此包。"
+  },
+  "file_sha256": {
+    "chapter": "895e5380562215008cbfaee76e39d6d986d28e8d45f65b9af50ba52f2b410732",
+    "example": "90b10cbd74b0e7fb12a1f22fc0215e57116a6bbbb4ef3109fd1f69f423b1cebd"
+  },
+  "notes": "只提交本人5章；未写总目录、未操作用户电脑、未联系任何人、未创建Page。待主代理交grok小姐审核。",
+  "development_notes": "首次运行暴露手写预期列表错误（两条路线误记8，正确为10），已根据逐边加和修正为6,10,8,10,8,6；最终代码与正文及证据一致，后续实跑通过。"
+}

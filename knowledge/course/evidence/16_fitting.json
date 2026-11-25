@@ -1,0 +1,275 @@
+{
+  "chapter_id": "16_fitting",
+  "author": "数模统计与预测导师",
+  "created_at": "2026-11-25T08:33:57.845073-06:00",
+  "data_kind": "全为明确构造的合成教学数据，非实测、非文献实验",
+  "sources": [
+    {
+      "title": "NumPy polynomial.polyfit官方文档",
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.polynomial.polynomial.polyfit.html",
+      "verification": "本轮WebFetch成功读取",
+      "verified_scope": "核对最小二乘目标、低次到高次系数次序、权重含义与病态风险"
+    }
+  ],
+  "inputs": {
+    "x": [
+      -2.0,
+      -1.0,
+      0.0,
+      1.0,
+      2.0
+    ],
+    "y": [
+      4.0,
+      1.0,
+      1.0,
+      1.0,
+      4.0
+    ]
+  },
+  "outputs": {
+    "synthetic": true,
+    "x": [
+      -2.0,
+      -1.0,
+      0.0,
+      1.0,
+      2.0
+    ],
+    "y": [
+      4.0,
+      1.0,
+      1.0,
+      1.0,
+      4.0
+    ],
+    "quadratic_coefficients_low_to_high": [
+      0.48571428571428715,
+      -2.1079333669655336e-16,
+      0.8571428571428567
+    ],
+    "quartic_coefficients_low_to_high": [
+      1.0000000000000009,
+      0.0,
+      -0.24999999999999997,
+      1.1563843887005878e-17,
+      0.24999999999999992
+    ],
+    "quadratic_fitted": [
+      3.914285714285714,
+      1.342857142857144,
+      0.48571428571428715,
+      1.3428571428571436,
+      3.9142857142857133
+    ],
+    "quartic_fitted": [
+      3.9999999999999996,
+      1.0000000000000009,
+      1.0000000000000009,
+      1.0000000000000009,
+      3.9999999999999996
+    ],
+    "quadratic_sse": 0.5142857142857145,
+    "quartic_sse": 2.7610131682735413e-30,
+    "query": [
+      0.5,
+      3.0
+    ],
+    "quadratic_query": [
+      0.7000000000000012,
+      8.199999999999998
+    ],
+    "quartic_query": [
+      0.9531250000000009,
+      18.999999999999993
+    ]
+  },
+  "execution": {
+    "method": "实际运行独立Python脚本，内置assert断言通过；文档另有可跟算推导",
+    "command": "python3 examples/16_fitting.py",
+    "resolved_interpreter": "/usr/bin/python3",
+    "returncode": 0,
+    "stdout": "{\"synthetic\": true, \"x\": [-2.0, -1.0, 0.0, 1.0, 2.0], \"y\": [4.0, 1.0, 1.0, 1.0, 4.0], \"quadratic_coefficients_low_to_high\": [0.48571428571428715, -2.1079333669655336e-16, 0.8571428571428567], \"quartic_coefficients_low_to_high\": [1.0000000000000009, 0.0, -0.24999999999999997, 1.1563843887005878e-17, 0.24999999999999992], \"quadratic_fitted\": [3.914285714285714, 1.342857142857144, 0.48571428571428715, 1.3428571428571436, 3.9142857142857133], \"quartic_fitted\": [3.9999999999999996, 1.0000000000000009, 1.0000000000000009, 1.0000000000000009, 3.9999999999999996], \"quadratic_sse\": 0.5142857142857145, \"quartic_sse\": 2.7610131682735413e-30, \"query\": [0.5, 3.0], \"quadratic_query\": [0.7000000000000012, 8.199999999999998], \"quartic_query\": [0.9531250000000009, 18.999999999999993]}",
+    "stderr": "",
+    "dependencies": {
+      "python": "3.13.5",
+      "numpy": "2.5.5"
+    },
+    "installation_note": "python命令不存在；python3可用。scipy缺失，pip --user受PEP668环境管理限制，未强行安装或更改系统。改用现有NumPy实现，非伪装为sklearn/statsmodels运行。"
+  },
+  "verification_status": "已实跑且独立重跑一致；正文关键数值核验通过；当前统一evidence schema校验通过（自写完整关键词校验器）",
+  "risks_and_not_run": [
+    "只比较样本残差与两点求值；没有独立测试，不能宣称泛化优劣",
+    "未执行非线性优化、加权拟合及区间估计"
+  ],
+  "title": "拟合",
+  "author_role": "statistics",
+  "author_agent_id": "6a93fc98-3ec8-4900-9aa4-5037ddee41e0",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/16_fitting.py",
+  "code_ran": true,
+  "expected_outputs": {
+    "synthetic": true,
+    "x": [
+      -2.0,
+      -1.0,
+      0.0,
+      1.0,
+      2.0
+    ],
+    "y": [
+      4.0,
+      1.0,
+      1.0,
+      1.0,
+      4.0
+    ],
+    "quadratic_coefficients_low_to_high": [
+      0.48571428571428715,
+      -2.1079333669655336e-16,
+      0.8571428571428567
+    ],
+    "quartic_coefficients_low_to_high": [
+      1.0000000000000009,
+      0.0,
+      -0.24999999999999997,
+      1.1563843887005878e-17,
+      0.24999999999999992
+    ],
+    "quadratic_fitted": [
+      3.914285714285714,
+      1.342857142857144,
+      0.48571428571428715,
+      1.3428571428571436,
+      3.9142857142857133
+    ],
+    "quartic_fitted": [
+      3.9999999999999996,
+      1.0000000000000009,
+      1.0000000000000009,
+      1.0000000000000009,
+      3.9999999999999996
+    ],
+    "quadratic_sse": 0.5142857142857145,
+    "quartic_sse": 2.7610131682735413e-30,
+    "query": [
+      0.5,
+      3.0
+    ],
+    "quadratic_query": [
+      0.7000000000000012,
+      8.199999999999998
+    ],
+    "quartic_query": [
+      0.9531250000000009,
+      18.999999999999993
+    ]
+  },
+  "reproduction_steps": [
+    "确认Python 3与NumPy可导入；不需要scipy/sklearn/statsmodels。",
+    "执行：python3 examples/16_fitting.py",
+    "查看输出JSON与章节四节手算；脚本中assert应无异常并以退出码0结束。",
+    "按evidence中输入逐步复算；文档中的有限小数是实跑结果的舍入，并非额外精度声明。"
+  ],
+  "references": [
+    {
+      "title": "NumPy polynomial.polyfit官方文档",
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.polynomial.polynomial.polyfit.html",
+      "accessed_on": "2026-11-25",
+      "notes": "本轮WebFetch成功读取；核对最小二乘目标、低次到高次系数次序、权重含义与病态风险"
+    }
+  ],
+  "zh_char_count_est": 1574,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5"
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:15.243995-06:00",
+    "command": "python3 examples/16_fitting.py",
+    "notes": "独立重跑成功，全部assert通过。仅NumPy实现；未调用通用ARIMA或sklearn算法。"
+  },
+  "document_checks": {
+    "sections": "四主节标题及顺序通过",
+    "synthetic_label": true,
+    "zh_char_count": 1574,
+    "numeric_checks": [
+      {
+        "output_key": "quadratic_sse",
+        "index": null,
+        "rounded_value": "0.514286",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "quadratic_query",
+        "index": 0,
+        "rounded_value": "0.700000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "quadratic_query",
+        "index": 1,
+        "rounded_value": "8.200000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "quartic_query",
+        "index": 0,
+        "rounded_value": "0.953125",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "quartic_query",
+        "index": 1,
+        "rounded_value": "19.000000",
+        "found_in_markdown": true
+      }
+    ],
+    "hand_calculations": "正文提供的推导已逐式对照；浮点零不要求绝对等于0",
+    "standards_read": "standards.md",
+    "catalog_review_foci": [
+      {
+        "focus": "拟合与回归/预测的关系与区别",
+        "coverage": "一节区分拟合、回归、预测和插值"
+      },
+      {
+        "focus": "残差与过拟合",
+        "coverage": "二、三、四节讨论残差、次数、过拟合与外推"
+      },
+      {
+        "focus": "不得捏合无法复算的系数",
+        "coverage": "四节给正规方程、分数系数与实跑结果"
+      }
+    ],
+    "scope": "只审核并写入本人七章21文件；未运行共享总审核脚本以免产生其他文件"
+  },
+  "file_hashes_sha256": {
+    "markdown": "f065102cb556b024c4f56f3b543367a22021245c669be6982cb0a0aae7fa63d3",
+    "example": "10511cfadb0df30e665e80614fc02d19aa46aa712fa45ec06880fb2d2e127a35"
+  },
+  "notes": "作者为角色标识，不伪造人名；合成输入非实测。完整风险及未跑项目见risks_and_not_run。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "schema_sha256": "3bd66a890f3109bb575a1825da411f036af504a902ff1a6c60e23c92bb393064",
+    "result": "passed",
+    "errors": [],
+    "validator": "内存运行的自写Python校验器，完整覆盖当前schema全部断言关键词；jsonschema库未安装，未冒称运行该库",
+    "supported_assertions": [
+      "type（含联合类型）",
+      "required",
+      "additionalProperties",
+      "properties",
+      "pattern",
+      "minLength",
+      "enum",
+      "items",
+      "minItems"
+    ],
+    "negative_tests_passed": 7,
+    "validated_at": "2026-11-25T08:39:43.283627-06:00"
+  }
+}

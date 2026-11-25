@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "project_id": "math-modeling-selection",
+  "title": "选型工作台第一版知识审验",
+  "generated_on": "2026-11-25 09:49",
+  "timezone": "America/Chicago",
+  "validator": "tools/validate_selection_kb.py",
+  "status": "pass",
+  "summary": {
+    "checks": 26,
+    "passed": 26,
+    "failed": 0,
+    "warnings": 0
+  },
+  "errors": [],
+  "warnings": [],
+  "checks": [
+    {
+      "name": "required_files",
+      "status": "pass",
+      "detail": "8 个约定文件均存在"
+    },
+    {
+      "name": "parse:input-contract.json",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "parse:profile.schema.json",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "parse:method-cards.json",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "parse:selection-record.schema.json",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "schema_shape:input-contract.json",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "schema_shape:profile.schema.json",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "schema_shape:selection-record.schema.json",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "input_contract_fields",
+      "status": "pass",
+      "detail": "数据文件/业务目标/预测目标/时间字段/实体分组/约束预算/授权使用 均已定义"
+    },
+    {
+      "name": "authorization_defaults",
+      "status": "pass",
+      "detail": "默认禁止装包、执行宏、把数据当指令、摘要列出敏感原值"
+    },
+    {
+      "name": "profile_coverage",
+      "status": "pass",
+      "detail": "已覆盖 45 项画像约定关键词"
+    },
+    {
+      "name": "evidenced_value",
+      "status": "pass",
+      "detail": "每项可区分 known/unknown 与 full/sample/train_only"
+    },
+    {
+      "name": "selection_record_fields",
+      "status": "pass",
+      "detail": "候选/排除/验证计划/实跑标识/推荐与不确定性/人审 已定义"
+    },
+    {
+      "name": "catalog",
+      "status": "pass",
+      "detail": "只读复用 catalog.json"
+    },
+    {
+      "name": "method_cards_count",
+      "status": "pass",
+      "detail": "31 张方法卡"
+    },
+    {
+      "name": "method_cards_ids",
+      "status": "pass",
+      "detail": "方法卡 ID 与顺序与 catalog.json 一致"
+    },
+    {
+      "name": "lecture_paths",
+      "status": "pass",
+      "detail": "全部方法卡的讲义、示例、证据与共享指引路径存在"
+    },
+    {
+      "name": "method_card_content",
+      "status": "pass",
+      "detail": "条件、警告、验证、非自动入选与非绝对最优标志完整"
+    },
+    {
+      "name": "task_family_coverage",
+      "status": "pass",
+      "detail": "八类任务均有方法映射"
+    },
+    {
+      "name": "disclaimer",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "markdown:README.md",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "markdown:workflow.md",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "markdown:first-data-checklist.md",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "no_result_instances",
+      "status": "pass",
+      "detail": "目录中没有额外的画像或比较结果文件"
+    },
+    {
+      "name": "no_absolute_optimum_claim",
+      "status": "pass",
+      "detail": "未发现未加否定的“绝对最优/保证全局最优”表述"
+    },
+    {
+      "name": "no_fabricated_runs",
+      "status": "pass",
+      "detail": "知识文件未声称已经跑过比较或写出实际画像"
+    }
+  ],
+  "scope_notes": [
+    "本检验只覆盖文件结构、目录映射、路径存在与约定关键词，不读取用户数据。",
+    "本轮无实际用户数据，不能把通过本检验理解为已经完成特征画像或算法比较。",
+    "等待用户上传数据并填报 input-contract 后，才能开始清单中的分析。"
+  ],
+  "next_minimal_steps_after_data": [
+    "用户填报 input-contract.json 约定的字段并上传已授权数据",
+    "按 first-data-checklist.md 做安全检查与带证据的特征画像（无比较）",
+    "总教练识别任务类型，对照 method-cards.json 做条件筛查",
+    "拟定共享验证计划并人审",
+    "仅在计划批准后运行候选与基线比较，用 selection-record 标记实跑或未跑",
+    "给出带不确定性的推荐并再次人审，不宣称绝对最优"
+  ]
+}

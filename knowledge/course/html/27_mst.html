@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>最小生成树（MST）</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 最小生成树（MST）</nav>
+<article>
+<h1 id="27-最小生成树-让所有点连通且总建设成本最低">27 最小生成树：让所有点连通且总建设成本最低</h1>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>最小生成树（MST）适用于连通、无向、带权图。顶点代表需要接入的设施，边代表可以建设的连接，权重为一次性建设成本。目标是在保留全部顶点的前提下选出一棵树，使所选边权之和最小。记图为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi><mo>=</mo><mo stretchy="false">(</mo><mi>V</mi><mo>,</mo><mi>E</mi><mo stretchy="false">)</mo></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>=</mo><mo stretchy="false">|</mo><mi>V</mi><mo stretchy="false">|</mo></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi><mo>=</mo><mo stretchy="false">|</mo><mi>E</mi><mo stretchy="false">|</mo></mrow></math>，生成树边集为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>T</mi></math>，目标为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo lspace="0.16em" rspace="0.16em">min</mo><msub><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>e</mi><mo>∈</mo><mi>T</mi></mrow></msub><mi>w</mi><mo stretchy="false">(</mo><mi>e</mi><mo stretchy="false">)</mo></mrow></math>，并满足连通、无环。</p>
+<p>树中任意两点只有一条简单路径。对 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>n</mi></math> 个顶点的树，边数恰为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></math>；但只数出 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></math> 条边不能单独证明是树，仍须检查连通或无环。若原图不连通，就不存在覆盖全部顶点的生成树，算法能得到的只是各连通分量的最小生成树之并，称最小生成森林。若有 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>k</mi></math> 个分量，森林总边数应为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>-</mo><mi>k</mi></mrow></math>。</p>
+<p>MST允许零权、负权和相等权。它不是最短路径问题，不要求每一对点之间的路线最短，也不要求按回路访问所有点。带方向的连接设计通常需要有向生成树等其他模型，不能把单行边无条件当成无向边运行本章算法。为避免混淆，本章合成例使用简单无向图，未列出的边不是免费边。</p>
+<p>实际流程：列出必须连接的顶点和可建无向边，核验图的连通性与费用单位，选择Kruskal或Prim，输出所选边和总成本，再检查边数、连通、无环及最优证据。</p>
+<h2 id="二-原理">二、原理</h2>
+<p>两条树的基本事实很重要：向树中添加一条连接已有顶点的非树边，会形成唯一的环；删除树的一条边，会把它分为两个连通部分。MST算法正是利用这两种结构进行选择和交换。</p>
+<p><strong>割性质。</strong> 将全部顶点分成不相交的两部分 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>S</mi></math> 与 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi><mo>∖</mo><mi>S</mi></mrow></math>，跨越两部分的边称为跨割边。如果当前已选边不跨这个割，则可安全加入一条最轻跨割边，仍存在包含已选边的新MST。若最轻边唯一，则它必须出现在每棵MST中；若并列，则通常只能说某一棵MST包含被选中的最轻边，不能说每条并列边都同时必选。</p>
+<p>交换证明可跟着想：取一棵未包含该轻边 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>e</mi></math> 的最优树，加上 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>e</mi></math> 形成环；环上必有另一条跨割边 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>f</mi></math>。由于 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo stretchy="false">(</mo><mi>e</mi><mo stretchy="false">)</mo><mo>≤</mo><mi>w</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo></mrow></math>，删除 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>f</mi></math> 不增加总权，仍是一棵生成树，因此轻边是安全的。这一证明不依赖权重必须为正，解释了负边为何并不破坏算法。</p>
+<p><strong>Kruskal。</strong> 把全部边按权重从小到大排序；开始时每点单独成一个集合；依次尝试边，如果两端属于不同连通分量就接受，并合并分量，否则拒绝，以免成环。选满 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></math> 条边即可停止。并查集用来维护分量，路径压缩与按秩合并可使查询摊还时间很小；一般表述总复杂度为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>m</mi><mo lspace="0.16em" rspace="0.16em">log</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></math>，主要花在排序。若扫描完仍不够 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></math> 条，应报告不连通，而不是把结果误称完整MST。</p>
+<p><strong>Prim。</strong> 从任一点建立一棵小树，每轮从“树内到树外”的边中选最轻者，把新点加入。其安全性来自以当前树内顶点为一侧的割。使用邻接表与可减键二叉堆，典型复杂度为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>m</mi><mo lspace="0.16em" rspace="0.16em">log</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></math>；使用邻接矩阵及线性扫描为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow></math>，适合较稠密图。若用惰性堆保存重复候选边，应丢弃过期边，并按具体实现说明复杂度，不能把所有堆实现都一概写成同一个界。</p>
+<p>二者差别是：Kruskal同时长出多个分量，再逐步拼合；Prim始终扩展一棵连通树。它们在并列权重下可能选出不同边集，但总权相同。自环不可能出现在生成树中；平行边应按各自真实权重处理，不能在去重时错误保留较贵边。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>适合所有站点必须连接、边成本可加且只需基本连通的光纤、管线、道路基线设计，也可用于某些聚类方法：先求树，再按需求切断较长边。但“地理点之间的直线距离”只是候选建设成本的一种近似；地形、地役权、障碍和施工限制需要先进入边集或边权。</p>
+<p>不适合直接处理故障冗余要求，因为一棵树任断一条边都会失去连通；也不保证带宽、流量、最大跳数或站点度数上限。如果允许增设中转站，可能成为Steiner树问题，而不是原顶点集合上的MST。若有负成本且目标只是选一个连通子图、允许多余边，最优解还可能保留负环中的额外边；这时不能把“最小连通子图”与“最小生成树”不加条件地等同。</p>
+<p>最常见误区是把MST当最短路径树。前者最小化建设边总权，后者保证固定源点到各点的路径代价最小，目标不同，二者可能偶然相同但不能互相替代。实际验收应核对边均来自原图、总权复算、连通、无环、边数，再以割性质或独立方法检查最优。小图可以枚举全部 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></math> 边组合；大图则不能照搬指数枚举。</p>
+<h2 id="四-示例">四、示例</h2>
+<p><strong>【合成示例】</strong> 四个站点A、B、C、D，六条无向候选边为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mi>B</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>B</mi><mi>C</mi><mo>=</mo><mn>2</mn><mo>,</mo><mi>A</mi><mi>C</mi><mo>=</mo><mn>3</mn><mo>,</mo><mi>B</mi><mi>D</mi><mo>=</mo><mn>4</mn><mo>,</mo><mi>C</mi><mi>D</mi><mo>=</mo><mn>5</mn><mo>,</mo><mi>A</mi><mi>D</mi><mo>=</mo><mn>6</mn></mrow></math>，费用单位为合成“成本单位”。求连接四站的最小生成树。</p>
+<p>第一步，按费用升序排列，已经是上述顺序。开始分量为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">{</mo><mi>A</mi><mo stretchy="false">}</mo><mo>,</mo><mo stretchy="false">{</mo><mi>B</mi><mo stretchy="false">}</mo><mo>,</mo><mo stretchy="false">{</mo><mi>C</mi><mo stretchy="false">}</mo><mo>,</mo><mo stretchy="false">{</mo><mi>D</mi><mo stretchy="false">}</mo></mrow></math>。依次扫描：</p>
+<table><thead><tr><th>候选边</th><th>判断</th><th>接受后分量</th><th>累计成本</th></tr></thead><tbody>
+<tr><td>AB，1</td><td>两端分离，接受</td><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">{</mo><mi>A</mi><mo>,</mo><mi>B</mi><mo stretchy="false">}</mo><mo>,</mo><mo stretchy="false">{</mo><mi>C</mi><mo stretchy="false">}</mo><mo>,</mo><mo stretchy="false">{</mo><mi>D</mi><mo stretchy="false">}</mo></mrow></math></td><td>1</td></tr>
+<tr><td>BC，2</td><td>两端分离，接受</td><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">{</mo><mi>A</mi><mo>,</mo><mi>B</mi><mo>,</mo><mi>C</mi><mo stretchy="false">}</mo><mo>,</mo><mo stretchy="false">{</mo><mi>D</mi><mo stretchy="false">}</mo></mrow></math></td><td>3</td></tr>
+<tr><td>AC，3</td><td>已由A-B-C连通，拒绝</td><td>不变</td><td>3</td></tr>
+<tr><td>BD，4</td><td>连接D，接受</td><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">{</mo><mi>A</mi><mo>,</mo><mi>B</mi><mo>,</mo><mi>C</mi><mo>,</mo><mi>D</mi><mo stretchy="false">}</mo></mrow></math></td><td>7</td></tr>
+</tbody></table>
+<p>已选满 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mo>-</mo><mn>1</mn><mo>=</mo><mn>3</mn></mrow></math> 条，得到 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo>=</mo><mo stretchy="false">{</mo><mi>A</mi><mi>B</mi><mo>,</mo><mi>B</mi><mi>C</mi><mo>,</mo><mi>B</mi><mi>D</mi><mo stretchy="false">}</mo></mrow></math>，总权 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>4</mn><mo>=</mo><mn>7</mn></mrow></math>。若误收AC，前三条边虽然也有3条，却只围住A、B、C成环，D仍孤立，说明“只检查边数”不可靠。从A做Prim也会依次选AB、BC、BD，得到相同结果。</p>
+<p>第二步，给出可手核的最优解释。割 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">{</mo><mi>A</mi><mo stretchy="false">}</mo></mrow></math> 的唯一最轻边是AB；割 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">{</mo><mi>C</mi><mo stretchy="false">}</mo></mrow></math> 的唯一最轻边是BC；割 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">{</mo><mi>D</mi><mo stretchy="false">}</mo></mrow></math> 的唯一最轻边是BD。三条边都必须属于每棵MST，且合在一起已是生成树，因此本例唯一最优值就是7。</p>
+<p>第三步，独立枚举六条边中任选三条的 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mo>(</mo><mfrac linethickness="0"><mn>63</mn><mo>=</mo></mfrac><mo>)</mo></mrow><mn>20</mn></mrow></math> 个组合，检查无环与连通，合法生成树共有16棵，最小总权仍为7，达到该值的只有一棵。代码确实执行了这一核验，而非只凭算法输出自证。</p>
+<p>最后观察“非最短路”反例：树中从C到D只能走C-B-D，长 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>+</mo><mn>4</mn><mo>=</mo><mn>6</mn></mrow></math>；原图直接边CD仅为5，所以这棵全局最便宜的树并不保持该点对的最短距离。脚本还把AB改为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>-</mo><mn>1</mn></mrow></math>，重新枚举得到MST权重5，说明负边允许，并不会出现最短路中可重复绕行的负环问题，因为树不允许环。</p>
+<p>运行：<code>python3 examples/27_mst.py</code>。脚本用标准库实现教学版Kruskal与枚举，只针对本例核验，不声称已经测试大型施工网络。</p>
+<p>该章Python示例已在交稿环境实际运行，断言全部通过；逐次运行命令及真实标准输出保存在对应evidence文件中。</p>
+<p>实际查阅来源（2026-11-25，CST）：普林斯顿Algorithms 4.3公开教材，MST定义、负权与不连通情况、割性质、Prim和Kruskal及复杂度：https://algs4.cs.princeton.edu/43mst/</p>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

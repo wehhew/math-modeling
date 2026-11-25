@@ -1,0 +1,7 @@
+{
+  "sense": "maximize",
+  "variables": [{"name": "x", "type": "continuous", "lb": 0}],
+  "objective": {"x": 1},
+  "constraints": [],
+  "time_limit_sec": 5
+}

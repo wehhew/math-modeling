@@ -1,0 +1,10 @@
+{
+  "sense": "maximize",
+  "variables": [
+    {"name": "x", "type": "integer", "lb": 0},
+    {"name": "y", "type": "integer", "lb": 0}
+  ],
+  "objective": {"x": 1, "y": 1},
+  "constraints": [{"name": "cap", "coefs": {"x": 1, "y": 1}, "sense": "<=", "rhs": 1.5}],
+  "time_limit_sec": 5
+}

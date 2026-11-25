@@ -1,0 +1,234 @@
+{
+  "id": "04_neural_network",
+  "status": "passed",
+  "executed_at": "2026-11-25T08:40:57.973237-06:00",
+  "timezone": "America/Chicago",
+  "command": "python3 examples/04_neural_network.py",
+  "working_directory": ".",
+  "exit_code": 0,
+  "dependencies": {
+    "python": "3.13.5",
+    "executable": "/usr/bin/python3",
+    "numpy": "2.5.5",
+    "scipy": "not installed",
+    "scikit-learn": "not installed"
+  },
+  "seed": 2026,
+  "data_source": "Self-constructed synthetic teaching data; no external dataset",
+  "input": {
+    "x": 2.0,
+    "y": 1.0,
+    "parameters": [
+      0.5,
+      0.0,
+      1.0,
+      0.0
+    ]
+  },
+  "parameters": {
+    "learning_rate": 0.1,
+    "epsilon": 1e-06
+  },
+  "output": {
+    "hidden": 0.7615941559557649,
+    "prediction": 0.7615941559557649,
+    "loss": 0.028418673237222088,
+    "gradient": [
+      -0.2002486747788277,
+      -0.10012433738941386,
+      -0.181568497569791,
+      -0.23840584404423515
+    ],
+    "finite_difference": [
+      -0.20024867477749786,
+      -0.10012433739568782,
+      -0.18156849755819604,
+      -0.23840584405070142
+    ],
+    "gradient_max_error": 1.159494722458021e-11,
+    "updated_parameters": [
+      0.5200248674778828,
+      0.010012433738941387,
+      1.018156849756979,
+      0.023840584404423517
+    ],
+    "updated_prediction": 0.8198666901117472,
+    "updated_loss": 0.01622400466564866
+  },
+  "checks": {
+    "gradient_check": true,
+    "loss_decreased": true
+  },
+  "warnings": [],
+  "stdout": "{\"seed\": 2026, \"input\": {\"x\": 2.0, \"y\": 1.0, \"parameters\": [0.5, 0.0, 1.0, 0.0]}, \"parameters\": {\"learning_rate\": 0.1, \"epsilon\": 1e-06}, \"output\": {\"hidden\": 0.7615941559557649, \"prediction\": 0.7615941559557649, \"loss\": 0.028418673237222088, \"gradient\": [-0.2002486747788277, -0.10012433738941386, -0.181568497569791, -0.23840584404423515], \"finite_difference\": [-0.20024867477749786, -0.10012433739568782, -0.18156849755819604, -0.23840584405070142], \"gradient_max_error\": 1.159494722458021e-11, \"updated_parameters\": [0.5200248674778828, 0.010012433738941387, 1.018156849756979, 0.023840584404423517], \"updated_prediction\": 0.8198666901117472, \"updated_loss\": 0.01622400466564866}, \"checks\": {\"gradient_check\": true, \"loss_decreased\": true}, \"warnings\": []}\n",
+  "stderr": "",
+  "script_sha256": "e385d5da94dc4789f4ee3dc24fa470dbfa1986cfb2043d00d1df0a0d909c909c",
+  "sources": [
+    {
+      "url": "https://pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    },
+    {
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.tanh.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/neural_networks_supervised.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    }
+  ],
+  "verification": {
+    "script_actually_executed": true,
+    "json_parse": true,
+    "assertions_passed": true,
+    "article_numbers_backfilled": true,
+    "replay_verified": true,
+    "article_json_excerpt_matches": true,
+    "exact_four_sections": true,
+    "chinese_character_count": 1590,
+    "script_hash_verified": true,
+    "dependency_install_performed": false,
+    "scope": "Only eight assigned chapter/example/evidence files written",
+    "final_audit_at": "2026-11-25T08:42:12.871117-06:00"
+  },
+  "limitations": "SciPy and scikit-learn are not installed. NumPy/manual algorithm demonstrations are not claims of running their APIs. ODE has optional solve_ivp path explicitly marked not_run when absent.",
+  "chapter_id": "04_neural_network",
+  "title": "神经网络基础",
+  "author_role": "computing",
+  "author_agent_id": "55a53801-4e34-4138-91a7-8345a5ebc77b",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/04_neural_network.py",
+  "code_ran": true,
+  "inputs": {
+    "data": {
+      "x": 2.0,
+      "y": 1.0,
+      "parameters": [
+        0.5,
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    "parameters": {
+      "learning_rate": 0.1,
+      "epsilon": 1e-06
+    },
+    "seed": 2026
+  },
+  "expected_outputs": {
+    "hidden": 0.7615941559557649,
+    "prediction": 0.7615941559557649,
+    "loss": 0.028418673237222088,
+    "gradient": [
+      -0.2002486747788277,
+      -0.10012433738941386,
+      -0.181568497569791,
+      -0.23840584404423515
+    ],
+    "finite_difference": [
+      -0.20024867477749786,
+      -0.10012433739568782,
+      -0.18156849755819604,
+      -0.23840584405070142
+    ],
+    "gradient_max_error": 1.159494722458021e-11,
+    "updated_parameters": [
+      0.5200248674778828,
+      0.010012433738941387,
+      1.018156849756979,
+      0.023840584404423517
+    ],
+    "updated_prediction": 0.8198666901117472,
+    "updated_loss": 0.01622400466564866
+  },
+  "reproduction_steps": [
+    "Use Python 3.13.5 with existing NumPy 2.5.5; do not install packages.",
+    "python3 examples/04_neural_network.py",
+    "Parse stdout as JSON; confirm exit code 0 and every checks value true.",
+    "Compare output against expected_outputs with float tolerance 1e-10; see warnings and optional SciPy branch status."
+  ],
+  "references": [
+    {
+      "title": "资料 1：PyTorch 自动微分与梯度累积",
+      "url": "https://pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "资料 2：NumPy tanh API",
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.tanh.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "资料 3：sklearn MLP 原理与缩放建议",
+      "url": "https://scikit-learn.org/stable/modules/neural_networks_supervised.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    }
+  ],
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "not installed",
+      "scikit-learn": "not installed"
+    },
+    "seed": 2026,
+    "ran_at": "2026-11-25T08:40:57.973237-06:00",
+    "command": "python3 examples/04_neural_network.py",
+    "notes": "Actually executed on box. scipy/sklearn not installed; manual NumPy or standard-library fallback, not their APIs."
+  },
+  "zh_char_count_est": 1590,
+  "notes": "Final submission awaits parent review; no user-machine files changed. All numerical output is synthetic, not empirical real-world measurements.",
+  "review_foci_verification": [
+    {
+      "focus": "只讲基础结构、训练要素与局限，不抢07的预测流程",
+      "status": "covered",
+      "location": "第一、二节限定结构与训练，一次更新示例；时间流程详见07",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "过拟合、数据需求与不可解释性",
+      "status": "covered",
+      "location": "第三节数据需求、训练误差/过拟合与黑箱解释限制",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "与线性模型的适用比较",
+      "status": "covered",
+      "location": "第三节与线性回归、浅树、机理模型比较",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    }
+  ],
+  "schema_validation": {
+    "status": "passed",
+    "schema_path": "schema/evidence.schema.json",
+    "method": "Standard-library recursive validation of every keyword present in current schema; jsonschema package unavailable; no installs",
+    "checked_keywords": [
+      "$schema",
+      "additionalProperties",
+      "description",
+      "enum",
+      "items",
+      "minItems",
+      "minLength",
+      "pattern",
+      "properties",
+      "required",
+      "title",
+      "type"
+    ],
+    "official_jsonschema_library_used": false
+  }
+}

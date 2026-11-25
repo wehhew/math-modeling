@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数模数据画像与算法选型</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>数模数据画像与算法选型</h1>
+  <p>本地工具 v{{ version }}。只比较有证据的候选，不宣布绝对最优。解释来自证据模板，不是大模型服务。表格留在本机进程，不上传、不遥测。</p>
+</header>
+<main>
+  <section>
+    <h2>1. 读入表格</h2>
+    <div class="banner">编码必须自己选。xlsx 只预览各表，选定一张后才分析，不会自动拼接。公式、宏和 pickle 会被拒绝。</div>
+    <div class="row">
+      <label>编码
+        <select id="encoding">
+          <option value="utf-8">utf-8</option>
+          <option value="utf-8-sig">utf-8-sig（带 BOM）</option>
+          <option value="gb18030">gb18030</option>
+        </select>
+      </label>
+      <label>文件
+        <input id="file" type="file" accept=".csv,.txt,.xlsx">
+      </label>
+      <button id="upload" type="button">导入</button>
+      <button id="demo-reg" class="secondary" type="button">载入合成回归示例</button>
+      <button id="demo-clf" class="secondary" type="button">合成分类</button>
+      <button id="demo-ts" class="secondary" type="button">合成时序</button>
+      <button id="demo-clu" class="secondary" type="button">合成聚类</button>
+    </div>
+    <p id="load-note"></p>
+    <div id="sheets"></div>
+    <div id="preview"></div>
+  </section>
+  <section>
+    <h2>2. 确认字段</h2>
+    <p>建议只帮助你点选。未确认的列不会进入模型。编号不会自动当成连续特征，时间列也不会默认进入特征。</p>
+    <div id="roles"></div>
+    <div class="row">
+      <button id="do-profile" type="button">生成画像</button>
+      <label><input id="show-raw" type="checkbox"> 在最多 5 行预览里显示敏感原值（导出摘要仍然遮蔽）</label>
+    </div>
+    <div id="profile"></div>
+  </section>
+  <section>
+    <h2>3. 运行比较</h2>
+    <div class="row">
+      <label>任务
+        <select id="task">
+          <option value="regression">回归</option>
+          <option value="classification">分类</option>
+          <option value="time_series">时序</option>
+          <option value="clustering">聚类</option>
+          <option value="graph">图（只给结构与讲义）</option>
+          <option value="mechanism_simulation">机理仿真（只给结构与讲义）</option>
+        </select>
+      </label>
+      <label>切分
+        <select id="split">
+          <option value="">按字段自动</option>
+          <option value="random">随机（仅当没有时间/分组）</option>
+          <option value="group">按组</option>
+          <option value="time">按时间</option>
+        </select>
+      </label>
+      <label>种子 <input id="seed" type="number" value="20261125"></label>
+      <label>预算秒 <input id="budget" type="number" value="20" min="1" max="90"></label>
+      <label>季节周期（可选） <input id="period" type="number" min="2" placeholder="不填则不跑季节基线"></label>
+      <label><input id="ack" type="checkbox"> 我确认时间与分组冲突仍继续</label>
+      <label><input id="mlp" type="checkbox"> 允许小型 MLP（受预算）</label>
+    </div>
+    <div class="row">
+      <button id="do-run" type="button">运行候选比较</button>
+    </div>
+    <div id="result"></div>
+    <div class="row" id="exports" hidden>
+      <a id="exp-record" href="#">导出选型记录 JSON</a>
+      <a id="exp-profile" href="#">导出画像 JSON</a>
+      <a id="exp-md" href="#">导出画像 Markdown</a>
+      <a id="exp-html" href="#">导出报告 HTML</a>
+    </div>
+  </section>
+  <section>
+    <h2>4. 评价与优化</h2>
+    <p>评价要自己写方向和权重。优化要提交变量、目标和约束。普通表不会被猜成规划模型。非线性规划和元启发式只作为理论候选，不进实跑名次。</p>
+    <div class="row">
+      <button id="load-eval" class="secondary" type="button">填入合成评价</button>
+      <button id="load-lp" class="secondary" type="button">填入可行线性规划</button>
+      <button id="load-bad" class="secondary" type="button">填入不可行规划</button>
+    </div>
+    <textarea id="struct" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="do-eval" type="button">运行评价</button>
+      <button id="do-opt" class="secondary" type="button">运行优化</button>
+    </div>
+    <div id="struct-result"></div>
+  </section>
+  <section>
+    <h2>5. 离线讲义</h2>
+    <p>31 章讲义在工具目录内，链接是相对路径。<a href="/lectures/index.html">打开讲义目录</a></p>
+  </section>
+  <footer>关闭本程序后，内存中的表格即消失。不需要 API 密钥。Windows 请用项目里的「启动本地工具.bat」，它只会在项目内创建虚拟环境。</footer>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

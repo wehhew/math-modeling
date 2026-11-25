@@ -1,0 +1,450 @@
+{
+  "chapter_id": "03_topsis",
+  "title": "逼近理想解排序法（TOPSIS）",
+  "author_role": "writing",
+  "author": "数模论文与评审导师",
+  "author_name": "数模论文与评审导师",
+  "author_agent_id": "42d1a90d-8c74-47d9-8e27-d2e95e2f3503",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/03_topsis.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:57:33-06:00",
+    "command": "python3 examples/03_topsis.py",
+    "notes": "终审修订后再次运行原脚本，exit_code=0，内置断言通过，完整输出与原expected_outputs完全一致；代码未改。"
+  },
+  "inputs": {
+    "X": [
+      [
+        80,
+        10
+      ],
+      [
+        70,
+        6
+      ],
+      [
+        90,
+        14
+      ]
+    ],
+    "alternatives": [
+      "A",
+      "B",
+      "C"
+    ],
+    "criteria": [
+      "性能分",
+      "全周期成本万元"
+    ],
+    "benefit": [
+      true,
+      false
+    ],
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "normalization": "column Euclidean vector normalization",
+    "direction_handling": "原成本列不先翻转；正理想点在成本列取最小",
+    "weighting": "归一化之后v_ij=w_j*r_ij",
+    "distance": "Euclidean in V"
+  },
+  "expected_outputs": {
+    "X": [
+      [
+        80.0,
+        10.0
+      ],
+      [
+        70.0,
+        6.0
+      ],
+      [
+        90.0,
+        14.0
+      ]
+    ],
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "benefit": [
+      true,
+      false
+    ],
+    "column_norms": [
+      139.2838827718412,
+      18.2208671582886
+    ],
+    "R": [
+      [
+        0.5743665268941904,
+        0.5488212999484517
+      ],
+      [
+        0.5025707110324167,
+        0.329292779969071
+      ],
+      [
+        0.6461623427559643,
+        0.7683498199278324
+      ]
+    ],
+    "V": [
+      [
+        0.34461991613651427,
+        0.21952851997938072
+      ],
+      [
+        0.30154242661945,
+        0.13171711198762842
+      ],
+      [
+        0.3876974056535786,
+        0.30733992797113296
+      ]
+    ],
+    "ideal_plus": [
+      0.3876974056535786,
+      0.13171711198762842
+    ],
+    "ideal_minus": [
+      0.30154242661945,
+      0.30733992797113296
+    ],
+    "D_plus": [
+      0.0978085552320796,
+      0.08615497903412855,
+      0.17562281598350454
+    ],
+    "D_minus": [
+      0.09780855523207951,
+      0.17562281598350454,
+      0.08615497903412855
+    ],
+    "C": [
+      0.4999999999999998,
+      0.6708850762979143,
+      0.3291149237020857
+    ],
+    "rank": [
+      "B",
+      "A",
+      "C"
+    ]
+  },
+  "actual_outputs": {
+    "X": [
+      [
+        80.0,
+        10.0
+      ],
+      [
+        70.0,
+        6.0
+      ],
+      [
+        90.0,
+        14.0
+      ]
+    ],
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "benefit": [
+      true,
+      false
+    ],
+    "column_norms": [
+      139.2838827718412,
+      18.2208671582886
+    ],
+    "R": [
+      [
+        0.5743665268941904,
+        0.5488212999484517
+      ],
+      [
+        0.5025707110324167,
+        0.329292779969071
+      ],
+      [
+        0.6461623427559643,
+        0.7683498199278324
+      ]
+    ],
+    "V": [
+      [
+        0.34461991613651427,
+        0.21952851997938072
+      ],
+      [
+        0.30154242661945,
+        0.13171711198762842
+      ],
+      [
+        0.3876974056535786,
+        0.30733992797113296
+      ]
+    ],
+    "ideal_plus": [
+      0.3876974056535786,
+      0.13171711198762842
+    ],
+    "ideal_minus": [
+      0.30154242661945,
+      0.30733992797113296
+    ],
+    "D_plus": [
+      0.0978085552320796,
+      0.08615497903412855,
+      0.17562281598350454
+    ],
+    "D_minus": [
+      0.09780855523207951,
+      0.17562281598350454,
+      0.08615497903412855
+    ],
+    "C": [
+      0.4999999999999998,
+      0.6708850762979143,
+      0.3291149237020857
+    ],
+    "rank": [
+      "B",
+      "A",
+      "C"
+    ]
+  },
+  "execution": {
+    "command": "python3 examples/03_topsis.py",
+    "exit_code": 0,
+    "stdout": "{\n  \"X\": [\n    [\n      80.0,\n      10.0\n    ],\n    [\n      70.0,\n      6.0\n    ],\n    [\n      90.0,\n      14.0\n    ]\n  ],\n  \"weights\": [\n    0.6,\n    0.4\n  ],\n  \"benefit\": [\n    true,\n    false\n  ],\n  \"column_norms\": [\n    139.2838827718412,\n    18.2208671582886\n  ],\n  \"R\": [\n    [\n      0.5743665268941904,\n      0.5488212999484517\n    ],\n    [\n      0.5025707110324167,\n      0.329292779969071\n    ],\n    [\n      0.6461623427559643,\n      0.7683498199278324\n    ]\n  ],\n  \"V\": [\n    [\n      0.34461991613651427,\n      0.21952851997938072\n    ],\n    [\n      0.30154242661945,\n      0.13171711198762842\n    ],\n    [\n      0.3876974056535786,\n      0.30733992797113296\n    ]\n  ],\n  \"ideal_plus\": [\n    0.3876974056535786,\n    0.13171711198762842\n  ],\n  \"ideal_minus\": [\n    0.30154242661945,\n    0.30733992797113296\n  ],\n  \"D_plus\": [\n    0.0978085552320796,\n    0.08615497903412855,\n    0.17562281598350454\n  ],\n  \"D_minus\": [\n    0.09780855523207951,\n    0.17562281598350454,\n    0.08615497903412855\n  ],\n  \"C\": [\n    0.4999999999999998,\n    0.6708850762979143,\n    0.3291149237020857\n  ],\n  \"rank\": [\n    \"B\",\n    \"A\",\n    \"C\"\n  ]\n}\n",
+    "stderr": ""
+  },
+  "reproduction_steps": [
+    "阅读chapters/03_topsis.md中明确标记的合成输入和公式。",
+    "在Python 3环境运行：python3 examples/03_topsis.py",
+    "将JSON输出的全部中间值和expected_outputs比较，正文仅显示舍入结果。",
+    "审查例中前提与真实应用是否一致；计算通过不等于外部有效性成立。"
+  ],
+  "references": [
+    {
+      "title": "Ewa Roszkowska: Multi-criteria decision making models by applying the TOPSIS method to crisp and interval data",
+      "url": "https://mcdm.ue.katowice.pl/files/papers/mcdm11%286%29_11.pdf",
+      "accessed_on": "2026-11-25",
+      "read_status": "reopened_and_read_this_round",
+      "verification_status": "core_formulas_rechecked",
+      "access_method": "本轮curl -L --fail重新下载成功；pdftotext -layout读取文本；pdftoppm渲染PDF第7及第9页并Read图像核查根号。",
+      "verified_content": [
+        "规范化方法的区别",
+        "V的加权公式",
+        "效益/成本正负理想点",
+        "p=2欧氏距离",
+        "相对贴近度",
+        "与AHP/加权和的区别"
+      ],
+      "notes": "本轮主依据；大学域名托管综述，不是Hwang与Yoon原著。未复现来源论文应用。",
+      "verification_history": [
+        {
+          "phase": "initial_submission",
+          "record": {
+            "title": "Ewa Roszkowska: Multi-criteria decision making models by applying the TOPSIS method to crisp and interval data",
+            "url": "https://mcdm.ue.katowice.pl/files/papers/mcdm11%286%29_11.pdf",
+            "accessed_on": "2026-11-25",
+            "read_status": "opened_and_read",
+            "verification_status": "method_definition_checked",
+            "access_method": "curl下载成功，pdftotext；读取引言与经典步骤文本第280—409行",
+            "verified_content": [
+              "规范化方法的区别",
+              "V的加权公式",
+              "效益/成本正负理想点",
+              "p=2欧氏距离",
+              "相对贴近度",
+              "与AHP/加权和的区别"
+            ],
+            "notes": "大学域名公开托管综述；并非Hwang与Yoon原著全文。"
+          }
+        }
+      ],
+      "current_round": {
+        "checked_at": "2026-11-25T08:57:33-06:00",
+        "status": "downloaded_and_read",
+        "url": "https://mcdm.ue.katowice.pl/files/papers/mcdm11%286%29_11.pdf",
+        "download_command": "curl -L --fail 'https://mcdm.ue.katowice.pl/files/papers/mcdm11%286%29_11.pdf' -o /tmp/coach-topsis-recheck.pdf",
+        "http_result": "curl --fail returned exit code 0; PDF parsed and relevant pages rendered successfully",
+        "read_scope": [
+          "引言印刷页201—202：SAW、AHP、TOPSIS比较",
+          "第2.1节印刷页206—208（PDF第7—9页），步骤1—7，提取文本第260—414行",
+          "式(2.1)：列向量归一化；式(2.2)：归一化后加权",
+          "式(2.3)—(2.4)：效益/成本正负理想点",
+          "式(2.5*)—(2.6*)：欧氏距离；式(2.7)：贴近度及降序排序",
+          "另Read印刷页206及208渲染图，确认平方根符号"
+        ],
+        "downloaded_pdf_sha256": "9aafa89d993269c9f0096052f37ea75f88b61a9b446316c14bdd6ef70051aba5",
+        "limitations": [
+          "本轮仅核对上述范围，不声称精读全文",
+          "排名逆转及敏感性风险未在本例增加实跑实验"
+        ]
+      }
+    },
+    {
+      "title": "Kunal Kanti Ghosh，NPTEL Decision Support System for Managers，Lecture 57",
+      "url": "http://www.digimat.in/nptel/courses/video/110105147/lec57.pdf",
+      "accessed_on": "2026-11-25",
+      "read_status": "historical_read_only_not_reopened_this_round",
+      "verification_status": "not_a_current_required_source",
+      "access_method": "本轮未请求镜像；初稿WebFetch读取记录保留在verification_history",
+      "verified_content": [
+        "列向量归一化",
+        "归一化后乘权重",
+        "效益列最大/成本列最小构成正理想点",
+        "欧氏距离与贴近度"
+      ],
+      "notes": "历史读取发生于2026-11-25初稿阶段；协调者本轮报告不可访问（来自协调者消息，不是本执行者重新请求结果）。本轮不宣称镜像可读，核心公式不再依赖此镜像。",
+      "verification_history": [
+        {
+          "phase": "initial_submission",
+          "record": {
+            "title": "Kunal Kanti Ghosh，NPTEL Decision Support System for Managers，Lecture 57",
+            "url": "http://www.digimat.in/nptel/courses/video/110105147/lec57.pdf",
+            "accessed_on": "2026-11-25",
+            "read_status": "opened_and_read",
+            "verification_status": "method_definition_checked",
+            "access_method": "WebFetch成功读取PDF解析内容",
+            "verified_content": [
+              "列向量归一化",
+              "归一化后乘权重",
+              "效益列最大/成本列最小构成正理想点",
+              "欧氏距离与贴近度"
+            ],
+            "notes": "IIT Kharagpur课程讲稿的第三方公开镜像；HTTPS镜像曾TLS失败，但此HTTP来源通过WebFetch可读。"
+          }
+        }
+      ],
+      "current_round": {
+        "checked_at": "2026-11-25T08:57:33-06:00",
+        "status": "not_retried",
+        "coordinator_report": "本轮不可访问",
+        "historical_read_retained": true
+      }
+    }
+  ],
+  "source_verification_status": "终审复核（2026-11-25T08:57:33-06:00 America/Chicago）：仅大学托管Roszkowska综述本轮重新下载并读取规定范围，足以独立支撑核心TOPSIS公式；digimat镜像仅保留初稿历史读取事实，本轮未重试，协调者报告不可访问，不计为本轮可读来源。",
+  "manual_calculation": "正文给主例逐步算式、中间值及结论，并以实跑脚本交叉核对。",
+  "verification_status": "终审来源修订完成；大学综述核心公式本轮复核通过，算例重跑输出与既有expected_outputs完全一致；待协调者汇总。",
+  "review_foci_check": [
+    {
+      "focus": "指标方向（效益型/成本型）必须正确处理",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "规范化与量纲/尺度",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "与AHP权重如何衔接（若使用）",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "排序对尺度和权重的敏感性",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    }
+  ],
+  "zh_char_count_est": 1911,
+  "artifact_sha256": {
+    "markdown": "42e76f5506fe1a8cac364792071c6a9df9b347da5adf9472948a123aca334201",
+    "code": "b117d21ee667d31974016538ad3ab91be3dabe00f92f6014432bc137b0bfe804"
+  },
+  "remaining_risks": [
+    "权重为预设，未宣称来自AHP实调",
+    "未实跑权重扰动或增删候选排名逆转实验，正文明确区分风险说明与已算结果",
+    "digimat镜像协调者本轮不可访问，保留历史记录但不作必需依据；大学托管综述本轮可读",
+    "大学综述仅核对明确范围，未读取Hwang与Yoon原著全文，也未进行真实设备外部验证"
+  ],
+  "notes": "只写本人五章的Markdown、脚本、证据；未修改共享标准、catalog或用户机；参考定义为释义非长段转载。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema.Draft202012Validator",
+    "result": "passed",
+    "validated_at": "2026-11-25T08:57:33-06:00"
+  },
+  "revision_history": [
+    {
+      "revised_at": "2026-11-25T08:57:33-06:00",
+      "reason": "终审要求移除对当前不可用digimat镜像的必需依赖，并区分历史与本轮读取状态",
+      "previous_source_verification_status": "列出来源均本次实际打开并读取相关定义；未核全文和未复现实验处单独说明。",
+      "previous_references": [
+        {
+          "title": "Kunal Kanti Ghosh，NPTEL Decision Support System for Managers，Lecture 57",
+          "url": "http://www.digimat.in/nptel/courses/video/110105147/lec57.pdf",
+          "accessed_on": "2026-11-25",
+          "read_status": "opened_and_read",
+          "verification_status": "method_definition_checked",
+          "access_method": "WebFetch成功读取PDF解析内容",
+          "verified_content": [
+            "列向量归一化",
+            "归一化后乘权重",
+            "效益列最大/成本列最小构成正理想点",
+            "欧氏距离与贴近度"
+          ],
+          "notes": "IIT Kharagpur课程讲稿的第三方公开镜像；HTTPS镜像曾TLS失败，但此HTTP来源通过WebFetch可读。"
+        },
+        {
+          "title": "Ewa Roszkowska: Multi-criteria decision making models by applying the TOPSIS method to crisp and interval data",
+          "url": "https://mcdm.ue.katowice.pl/files/papers/mcdm11%286%29_11.pdf",
+          "accessed_on": "2026-11-25",
+          "read_status": "opened_and_read",
+          "verification_status": "method_definition_checked",
+          "access_method": "curl下载成功，pdftotext；读取引言与经典步骤文本第280—409行",
+          "verified_content": [
+            "规范化方法的区别",
+            "V的加权公式",
+            "效益/成本正负理想点",
+            "p=2欧氏距离",
+            "相对贴近度",
+            "与AHP/加权和的区别"
+          ],
+          "notes": "大学域名公开托管综述；并非Hwang与Yoon原著全文。"
+        }
+      ],
+      "previous_runtime": {
+        "status": "ran",
+        "python": "3.13.5",
+        "packages": {},
+        "seed": null,
+        "ran_at": "2026-11-25T08:39:46-06:00",
+        "command": "python3 examples/03_topsis.py",
+        "notes": "仅Python标准库，无随机数；本次再次独立运行脚本，exit_code=0，内置断言通过。"
+      },
+      "previous_schema_validation": {
+        "schema_path": "schema/evidence.schema.json",
+        "validator": "jsonschema.Draft202012Validator",
+        "result": "passed",
+        "validated_at": "2026-11-25T08:39:46-06:00"
+      },
+      "previous_artifact_sha256": {
+        "markdown": "577acba9699859a8da0b96d04cc4c78949c616851653a5bceaa99b2cda3130c6",
+        "code": "b117d21ee667d31974016538ad3ab91be3dabe00f92f6014432bc137b0bfe804"
+      },
+      "changes": [
+        "正文核心公式明确引用大学综述[1]",
+        "参考列表以本轮可读大学综述为主，镜像降为历史记录",
+        "重新下载并核读综述的核心步骤和两页公式图",
+        "复跑原脚本，与既有expected_outputs完全一致；代码未修改"
+      ]
+    }
+  ]
+}

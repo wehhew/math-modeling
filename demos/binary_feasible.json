@@ -1,0 +1,10 @@
+{
+  "sense": "maximize",
+  "variables": [
+    {"name": "x", "type": "binary"},
+    {"name": "y", "type": "binary"}
+  ],
+  "objective": {"x": 3, "y": 4},
+  "constraints": [{"name": "cap", "coefs": {"x": 2, "y": 3}, "sense": "<=", "rhs": 5}],
+  "time_limit_sec": 5
+}

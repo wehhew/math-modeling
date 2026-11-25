@@ -1,0 +1,223 @@
+{
+  "chapter_id": "15_interpolation",
+  "title": "插值",
+  "author_role": "coach",
+  "author_agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8",
+  "author": {
+    "name": "数模总教练",
+    "agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8"
+  },
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "synthetic": "全部输入为教学人工构造，不是真实观测、用户业务记录或竞赛数据。",
+  "code_path": "examples/15_interpolation.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:42.596789-06:00",
+    "command": "python3 examples/15_interpolation.py",
+    "notes": "脚本仅依赖Python标准库；无随机数；运行在箱内而非用户电脑。"
+  },
+  "inputs": {
+    "nodes": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        5
+      ]
+    ],
+    "query": 1.5,
+    "spline_boundary": "natural: M0=M2=0",
+    "outside_test": 3,
+    "units": "无量纲"
+  },
+  "input": {
+    "nodes": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        5
+      ]
+    ],
+    "query": 1.5,
+    "spline_boundary": "natural: M0=M2=0",
+    "outside_test": 3,
+    "units": "无量纲"
+  },
+  "expected_outputs": {
+    "lagrange": 3.25,
+    "piecewise_linear": 3.5,
+    "natural_cubic": 3.3125,
+    "second_derivatives": [
+      0,
+      3,
+      0
+    ],
+    "node_checks": true,
+    "spline_derivative_continuity": true,
+    "out_of_range_rejected": true
+  },
+  "expected_output": {
+    "lagrange": 3.25,
+    "piecewise_linear": 3.5,
+    "natural_cubic": 3.3125,
+    "second_derivatives": [
+      0,
+      3,
+      0
+    ],
+    "node_checks": true,
+    "spline_derivative_continuity": true,
+    "out_of_range_rejected": true
+  },
+  "actual_output": {
+    "lagrange": 3.25,
+    "natural_cubic": 3.3125,
+    "node_checks": true,
+    "nodes": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        5
+      ]
+    ],
+    "out_of_range_rejected": true,
+    "piecewise_linear": 3.5,
+    "query": 1.5,
+    "second_derivatives": [
+      0,
+      3,
+      0
+    ],
+    "spline_derivative_continuity": true
+  },
+  "stdout": "{\"lagrange\": 3.25, \"natural_cubic\": 3.3125, \"node_checks\": true, \"nodes\": [[0, 1], [1, 2], [2, 5]], \"out_of_range_rejected\": true, \"piecewise_linear\": 3.5, \"query\": 1.5, \"second_derivatives\": [0, 3, 0], \"spline_derivative_continuity\": true}\n",
+  "stderr": "",
+  "exit_code": 0,
+  "command": "python3 examples/15_interpolation.py",
+  "reproduction_steps": [
+    "使用Python 3，无需安装第三方运行依赖",
+    "python3 examples/15_interpolation.py",
+    "按正文分步手算关键数值，再与脚本JSON输出比较",
+    "脚本内部assert与证据expected_outputs逐键核验，退出码应为0"
+  ],
+  "verification": {
+    "assertions": [
+      "三个节点分别由三种插值精确回代",
+      "1.5处结果为13/4、7/2、53/16",
+      "M=[0,3,0]且内点左右一阶导数均为2",
+      "区间外线性查询被拒绝"
+    ],
+    "expected_key_comparison": "passed",
+    "all_assertions_passed": true,
+    "scope": "本章小规模合成例，不等同完整生产测试"
+  },
+  "sources": [
+    {
+      "title": "SciPy interpolation tutorial",
+      "url": "https://docs.scipy.org/doc/scipy/tutorial/interpolate.html",
+      "purpose": "插值、平滑与方法连续性选型",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    },
+    {
+      "title": "SciPy CubicSpline",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.CubicSpline.html",
+      "purpose": "自然、给定斜率、周期、not-a-knot边界及外推独立性",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    },
+    {
+      "title": "SciPy BarycentricInterpolator",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html",
+      "purpose": "重心拉格朗日、Runge现象与Chebyshev节点",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    }
+  ],
+  "references": [
+    {
+      "title": "SciPy interpolation tutorial",
+      "url": "https://docs.scipy.org/doc/scipy/tutorial/interpolate.html",
+      "accessed_on": "2026-11-25",
+      "notes": "插值、平滑与方法连续性选型；查阅方式：WebFetch"
+    },
+    {
+      "title": "SciPy CubicSpline",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.CubicSpline.html",
+      "accessed_on": "2026-11-25",
+      "notes": "自然、给定斜率、周期、not-a-knot边界及外推独立性；查阅方式：WebFetch"
+    },
+    {
+      "title": "SciPy BarycentricInterpolator",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html",
+      "accessed_on": "2026-11-25",
+      "notes": "重心拉格朗日、Runge现象与Chebyshev节点；查阅方式：WebFetch"
+    }
+  ],
+  "limitations_risks": [
+    "节点过点不是去噪或真实中间精度保证；外推须另论证",
+    "三次样条代码仅实现本例三节点自然边界，不是通用求解器",
+    "已检查SciPy不可用，未为教学脚本安装任何依赖；本例用Fraction标准库"
+  ],
+  "zh_char_count_est": 1631,
+  "standards_review": {
+    "standards_path": "standards.md",
+    "read_and_checked": true,
+    "four_sections_exact": true,
+    "script_header_checked": true,
+    "synthetic_and_runtime_labels_checked": true,
+    "review_foci": [
+      "插值与拟合的区别：过点 vs 近似",
+      "外推风险",
+      "常见方法的适用与振荡问题"
+    ],
+    "coverage_in_order": [
+      "第一节区分过点、拟合去噪；第三节用独立点验证",
+      "第一及第三节解释外推风险；脚本拒绝越界",
+      "第二节比较线性/样条边界，第三节限定Runge条件"
+    ]
+  },
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema 4.26.0 Draft202012Validator",
+    "status": "passed",
+    "notes": "验证器只安装于箱内/tmp/math-course-schema-validator；教学脚本无需此包。"
+  },
+  "file_sha256": {
+    "chapter": "4db724da3de1988a16301c46616991ecd6a9d777f0e6c0e072aab7440ba21749",
+    "example": "6b611dac739dd94f6b1baa83a90213e9895d9a4382bcb5d077e5b5211be34dc0"
+  },
+  "notes": "只提交本人5章；未写总目录、未操作用户电脑、未联系任何人、未创建Page。待主代理交grok小姐审核。"
+}

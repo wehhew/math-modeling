@@ -1,0 +1,317 @@
+{
+  "id": "30_cellular_automata",
+  "status": "passed",
+  "executed_at": "2026-11-25T08:40:58.570688-06:00",
+  "timezone": "America/Chicago",
+  "command": "python3 examples/30_cellular_automata.py",
+  "working_directory": ".",
+  "exit_code": 0,
+  "dependencies": {
+    "python": "3.13.5",
+    "executable": "/usr/bin/python3",
+    "numpy": "2.5.5",
+    "scipy": "not installed",
+    "scikit-learn": "not installed"
+  },
+  "seed": 2026,
+  "data_source": "Self-constructed synthetic teaching data; no external dataset",
+  "input": {
+    "initial": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  "parameters": {
+    "rule": 90,
+    "boundary": "periodic",
+    "update": "synchronous",
+    "steps": 4,
+    "neighborhood": "left, center, right"
+  },
+  "output": {
+    "states": [
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "wrong_inplace_first_step": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "rule_table": {
+      "111": 0,
+      "110": 1,
+      "101": 0,
+      "100": 1,
+      "011": 1,
+      "010": 0,
+      "001": 1,
+      "000": 0
+    }
+  },
+  "checks": {
+    "vector_matches_scalar": true,
+    "binary_states": true,
+    "inplace_bug_demonstrated": true
+  },
+  "warnings": [
+    "Rule 90 is a demonstration, not a calibrated physical law."
+  ],
+  "stdout": "{\"seed\": 2026, \"input\": {\"initial\": [0, 0, 0, 1, 0, 0, 0]}, \"parameters\": {\"rule\": 90, \"boundary\": \"periodic\", \"update\": \"synchronous\", \"steps\": 4, \"neighborhood\": \"left, center, right\"}, \"output\": {\"states\": [[0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 1, 0, 0], [0, 1, 0, 0, 0, 1, 0], [1, 0, 1, 0, 1, 0, 1], [1, 0, 0, 0, 0, 0, 1]], \"wrong_inplace_first_step\": [0, 0, 1, 1, 1, 1, 1], \"rule_table\": {\"111\": 0, \"110\": 1, \"101\": 0, \"100\": 1, \"011\": 1, \"010\": 0, \"001\": 1, \"000\": 0}}, \"checks\": {\"vector_matches_scalar\": true, \"binary_states\": true, \"inplace_bug_demonstrated\": true}, \"warnings\": [\"Rule 90 is a demonstration, not a calibrated physical law.\"]}\n",
+  "stderr": "",
+  "script_sha256": "576dc6c791166abac513c0e20c73ccd7e0f822da7cb464759ae28d7e7d7b8f11",
+  "sources": [
+    {
+      "url": "https://mathworld.wolfram.com/ElementaryCellularAutomaton.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    },
+    {
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.roll.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    }
+  ],
+  "verification": {
+    "script_actually_executed": true,
+    "json_parse": true,
+    "assertions_passed": true,
+    "article_numbers_backfilled": true,
+    "replay_verified": true,
+    "article_json_excerpt_matches": true,
+    "exact_four_sections": true,
+    "chinese_character_count": 1703,
+    "script_hash_verified": true,
+    "dependency_install_performed": false,
+    "scope": "Only eight assigned chapter/example/evidence files written",
+    "final_audit_at": "2026-11-25T08:42:13.601084-06:00"
+  },
+  "limitations": "SciPy and scikit-learn are not installed. NumPy/manual algorithm demonstrations are not claims of running their APIs. ODE has optional solve_ivp path explicitly marked not_run when absent.",
+  "chapter_id": "30_cellular_automata",
+  "title": "元胞自动机",
+  "author_role": "computing",
+  "author_agent_id": "55a53801-4e34-4138-91a7-8345a5ebc77b",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/30_cellular_automata.py",
+  "code_ran": true,
+  "inputs": {
+    "data": {
+      "initial": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "parameters": {
+      "rule": 90,
+      "boundary": "periodic",
+      "update": "synchronous",
+      "steps": 4,
+      "neighborhood": "left, center, right"
+    },
+    "seed": 2026
+  },
+  "expected_outputs": {
+    "states": [
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "wrong_inplace_first_step": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "rule_table": {
+      "111": 0,
+      "110": 1,
+      "101": 0,
+      "100": 1,
+      "011": 1,
+      "010": 0,
+      "001": 1,
+      "000": 0
+    }
+  },
+  "reproduction_steps": [
+    "Use Python 3.13.5 with existing NumPy 2.5.5; do not install packages.",
+    "python3 examples/30_cellular_automata.py",
+    "Parse stdout as JSON; confirm exit code 0 and every checks value true.",
+    "Compare output against expected_outputs with float tolerance 1e-10; see warnings and optional SciPy branch status."
+  ],
+  "references": [
+    {
+      "title": "Wolfram MathWorld 初等元胞规则与编码",
+      "url": "https://mathworld.wolfram.com/ElementaryCellularAutomaton.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "NumPy roll 的周期回绕语义",
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.roll.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    }
+  ],
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "not installed",
+      "scikit-learn": "not installed"
+    },
+    "seed": 2026,
+    "ran_at": "2026-11-25T08:40:58.570688-06:00",
+    "command": "python3 examples/30_cellular_automata.py",
+    "notes": "Actually executed on box. scipy/sklearn not installed; manual NumPy or standard-library fallback, not their APIs."
+  },
+  "zh_char_count_est": 1703,
+  "notes": "Final submission awaits parent review; no user-machine files changed. All numerical output is synthetic, not empirical real-world measurements.",
+  "review_foci_verification": [
+    {
+      "focus": "标题与正文使用“元胞自动机”；可注明用户原称“原细胞自动机”",
+      "status": "covered",
+      "location": "标题及正文统一元胞自动机",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "同步更新与更新次序",
+      "status": "covered",
+      "location": "第二节同步旧数组读/新数组写与原地更新错误；第四节实跑反例",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "边界条件对结果的影响",
+      "status": "covered",
+      "location": "第二、四节周期/固定/反射边界区别，第四代首尾手算对照",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    }
+  ],
+  "schema_validation": {
+    "status": "passed",
+    "schema_path": "schema/evidence.schema.json",
+    "method": "Standard-library recursive validation of every keyword present in current schema; jsonschema package unavailable; no installs",
+    "checked_keywords": [
+      "$schema",
+      "additionalProperties",
+      "description",
+      "enum",
+      "items",
+      "minItems",
+      "minLength",
+      "pattern",
+      "properties",
+      "required",
+      "title",
+      "type"
+    ],
+    "official_jsonschema_library_used": false
+  }
+}

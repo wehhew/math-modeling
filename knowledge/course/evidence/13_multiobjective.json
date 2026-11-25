@@ -1,0 +1,170 @@
+{
+  "author_role": "models",
+  "author_agent_id": "80a8dfb1-8a7e-49dc-9c48-568c9cf8ca6a",
+  "author": "数模建模与优化导师",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "example_kind": "both",
+  "code_ran": true,
+  "timezone": "America/Chicago",
+  "precision": {
+    "atol": 1e-09,
+    "rtol": 1e-09
+  },
+  "chapter_id": "13_multiobjective",
+  "title": "多目标优化",
+  "code_path": "examples/13_multiobjective.py",
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": null
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:49:37-06:00",
+    "command": "python3 examples/13_multiobjective.py",
+    "notes": "本脚本只依赖 numpy 与标准库；系统 Python 与 venv 输出一致。未改用户计算机。"
+  },
+  "inputs": {
+    "label": "【合成示例】五方案两目标均最小化，单位（天，万元），非实测",
+    "points": {
+      "A": [
+        0.0,
+        4.0
+      ],
+      "B": [
+        2.0,
+        2.5
+      ],
+      "C": [
+        4.0,
+        0.0
+      ],
+      "D": [
+        3.0,
+        3.0
+      ],
+      "E": [
+        1.0,
+        5.0
+      ]
+    },
+    "weighted_sum_weights_tried": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        10
+      ],
+      [
+        10,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "epsilon_values": [
+      5.0,
+      4.0,
+      3.0,
+      2.5,
+      2.0,
+      0.0,
+      -0.1
+    ],
+    "scale_test": "equal weights on (f1, 100*f2)"
+  },
+  "expected_outputs": {
+    "dominated": {
+      "E": "A",
+      "D": "B"
+    },
+    "pareto_set": [
+      "A",
+      "B",
+      "C"
+    ],
+    "tradeoff_curve": [
+      [
+        "A",
+        0.0,
+        4.0
+      ],
+      [
+        "B",
+        2.0,
+        2.5
+      ],
+      [
+        "C",
+        4.0,
+        0.0
+      ]
+    ],
+    "weighted_sum_winners_among_tried_weights": [
+      "A",
+      "C"
+    ],
+    "B_is_unsupported": true,
+    "proof_B_cannot_win_positive_weights": "4 w1 < 3 w2 and 5 w2 < 4 w1 cannot hold together",
+    "epsilon_constraint": {
+      "eps=4": "A",
+      "eps=2.5": "B",
+      "eps=0": "C",
+      "eps=-0.1": "infeasible"
+    },
+    "lexicographic": {
+      "min_f1_then_f2": "A",
+      "min_f2_then_f1": "C"
+    },
+    "scale_equal_weight_on_100f2_winner": "C"
+  },
+  "reproduction_steps": [
+    "运行：python3 examples/13_multiobjective.py",
+    "用手算支配关系：A 支配 E，B 支配 D，确认 Pareto 集为 A,B,C。",
+    "计算若干正权重加权和，确认从未单独选出 B，并用 4w1<3w2 与 5w2<4w1 的矛盾证明。",
+    "用 min f1 s.t. f2<=2.5 找回 B；分层得到端点 A 或 C。",
+    "把 f2 乘 100 后再等权，观察获胜者变为 C，说明尺度效应。"
+  ],
+  "references": [
+    {
+      "title": "Boyd, S. and Vandenberghe, L. Convex Optimization. Cambridge University Press, 2004.",
+      "url": "https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf",
+      "accessed_on": "2026-11-25",
+      "notes": "curl 下载得到 %PDF-1.7，714 页；用 pdftotext 阅读第 1、4.2、4.7 节。标题页署 CUP 2004。"
+    },
+    {
+      "title": "Sudhoff, S. Purdue EE630 Lecture 9: Multi-Objective Optimization.",
+      "url": "https://engineering.purdue.edu/~sudhoff/ee630/Lecture09.pdf",
+      "accessed_on": "2026-11-25",
+      "notes": "curl 得 %PDF-1.4；pdftotext 阅读加权和缺点与 ε-约束法（适用于凸或非凸前沿，ε 需选在可达范围内）。"
+    }
+  ],
+  "zh_char_count_est": 1554,
+  "notes": "加权和、ε-约束与分层均由离散点完整枚举交叉核验，不把单一加权结果当作唯一客观解。"
+}

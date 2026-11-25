@@ -1,0 +1,233 @@
+{
+  "chapter_id": "02_fuzzy",
+  "title": "模糊综合评价",
+  "author_role": "writing",
+  "author": "数模论文与评审导师",
+  "author_name": "数模论文与评审导师",
+  "author_agent_id": "42d1a90d-8c74-47d9-8e27-d2e95e2f3503",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/02_fuzzy.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:46-06:00",
+    "command": "python3 examples/02_fuzzy.py",
+    "notes": "仅Python标准库，无随机数；本次再次独立运行脚本，exit_code=0，内置断言通过。"
+  },
+  "inputs": {
+    "raw_scores": [
+      85,
+      75,
+      60
+    ],
+    "factors": [
+      "响应",
+      "准确",
+      "沟通"
+    ],
+    "grade_order": [
+      "优",
+      "良",
+      "差"
+    ],
+    "weights": [
+      0.5,
+      0.3,
+      0.2
+    ],
+    "membership": "0<=x<=60:(0,0,1);60<x<=80:(0,(x-60)/20,(80-x)/20);80<x<=100:((x-80)/20,(100-x)/20,0)",
+    "operator": "weighted_average",
+    "comparison_operator": "max-min",
+    "grade_scores": [
+      100,
+      80,
+      60
+    ]
+  },
+  "expected_outputs": {
+    "raw_scores": [
+      85,
+      75,
+      60
+    ],
+    "weights": [
+      0.5,
+      0.3,
+      0.2
+    ],
+    "R": [
+      [
+        0.25,
+        0.75,
+        0.0
+      ],
+      [
+        0.0,
+        0.75,
+        0.25
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "weighted_average": [
+      0.125,
+      0.6,
+      0.275
+    ],
+    "grade_scores": [
+      100,
+      80,
+      60
+    ],
+    "score": 77.0,
+    "max_min": [
+      0.25,
+      0.5,
+      0.25
+    ],
+    "max_min_sum": 1.0
+  },
+  "actual_outputs": {
+    "raw_scores": [
+      85,
+      75,
+      60
+    ],
+    "weights": [
+      0.5,
+      0.3,
+      0.2
+    ],
+    "R": [
+      [
+        0.25,
+        0.75,
+        0.0
+      ],
+      [
+        0.0,
+        0.75,
+        0.25
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "weighted_average": [
+      0.125,
+      0.6,
+      0.275
+    ],
+    "grade_scores": [
+      100,
+      80,
+      60
+    ],
+    "score": 77.0,
+    "max_min": [
+      0.25,
+      0.5,
+      0.25
+    ],
+    "max_min_sum": 1.0
+  },
+  "execution": {
+    "command": "python3 examples/02_fuzzy.py",
+    "exit_code": 0,
+    "stdout": "{\n  \"raw_scores\": [\n    85,\n    75,\n    60\n  ],\n  \"weights\": [\n    0.5,\n    0.3,\n    0.2\n  ],\n  \"R\": [\n    [\n      0.25,\n      0.75,\n      0.0\n    ],\n    [\n      0.0,\n      0.75,\n      0.25\n    ],\n    [\n      0.0,\n      0.0,\n      1.0\n    ]\n  ],\n  \"weighted_average\": [\n    0.125,\n    0.6,\n    0.275\n  ],\n  \"grade_scores\": [\n    100,\n    80,\n    60\n  ],\n  \"score\": 77.0,\n  \"max_min\": [\n    0.25,\n    0.5,\n    0.25\n  ],\n  \"max_min_sum\": 1.0\n}\n",
+    "stderr": ""
+  },
+  "reproduction_steps": [
+    "阅读chapters/02_fuzzy.md中明确标记的合成输入和公式。",
+    "在Python 3环境运行：python3 examples/02_fuzzy.py",
+    "将JSON输出的全部中间值和expected_outputs比较，正文仅显示舍入结果。",
+    "审查例中前提与真实应用是否一致；计算通过不等于外部有效性成立。"
+  ],
+  "references": [
+    {
+      "title": "FAQ: Fuzzy Logic and Fuzzy Expert Systems，第10问（CMU托管）",
+      "url": "https://www.cs.cmu.edu/Groups/AI/html/faqs/ai/fuzzy/part1/faq-doc-10.html",
+      "accessed_on": "2026-11-25",
+      "read_status": "opened_and_read",
+      "verification_status": "method_definition_checked",
+      "access_method": "WebFetch成功阅读全文",
+      "verified_content": [
+        "隶属度与概率的语义差异",
+        "隶属度一般不要求可加归一"
+      ],
+      "notes": "1994年FAQ；只采用相关语义说明，不采用其中理论关系的泛化论述。"
+    },
+    {
+      "title": "scikit-fuzzy官方fuzzymath API",
+      "url": "https://scikit-fuzzy.readthedocs.io/en/latest/api/skfuzzy.fuzzymath.html",
+      "accessed_on": "2026-11-25",
+      "read_status": "opened_and_read",
+      "verification_status": "method_definition_checked",
+      "access_method": "WebFetch成功读取，含maxmin_composition和maxprod_composition条目",
+      "verified_content": [
+        "最大—最小与最大—乘积是不同的关系合成操作"
+      ],
+      "notes": "文档显示v0.3；本例未安装或调用scikit-fuzzy。加权平均是本例明确规定的线性聚合，不伪称该条目实现。"
+    },
+    {
+      "title": "scikit-fuzzy官方membership API",
+      "url": "https://scikit-fuzzy.readthedocs.io/en/latest/api/skfuzzy.membership.html",
+      "accessed_on": "2026-11-25",
+      "read_status": "opened_and_read",
+      "verification_status": "method_definition_checked",
+      "access_method": "WebFetch成功读取",
+      "verified_content": [
+        "三角形trimf与梯形trapmf参数顺序",
+        "肩型函数的存在"
+      ],
+      "notes": "本例分段函数和锚点为合成约定，非文献实测量表。"
+    }
+  ],
+  "source_verification_status": "列出来源均本次实际打开并读取相关定义；未核全文和未复现实验处单独说明。",
+  "manual_calculation": "正文给主例逐步算式、中间值及结论，并以实跑脚本交叉核对。",
+  "verification_status": "主例实跑通过；正文关键数值已对照；待协调者最终审稿。",
+  "review_foci_check": [
+    {
+      "focus": "隶属度不是自动等于概率",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "评语集、因素集与合成算子要写清",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "与AHP/TOPSIS的分工与适用边界",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    }
+  ],
+  "zh_char_count_est": 1764,
+  "artifact_sha256": {
+    "markdown": "bbfb7a4106f326bbaa072a0cb32af359598b8ab98334cc33d71008956c2de5e8",
+    "code": "a97c433cc8a69b09d9c558cdff3369dcf8255384ee26ef1574bba111b8024645"
+  },
+  "remaining_risks": [
+    "锚点及权重为教学设定，未校准量表",
+    "隶属度与聚合值不能解释为概率",
+    "示例中max-min输出恰好归一，不是一般性质"
+  ],
+  "notes": "只写本人五章的Markdown、脚本、证据；未修改共享标准、catalog或用户机；参考定义为释义非长段转载。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema.Draft202012Validator",
+    "result": "passed",
+    "validated_at": "2026-11-25T08:39:46-06:00"
+  }
+}

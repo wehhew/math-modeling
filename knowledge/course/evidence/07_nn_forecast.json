@@ -1,0 +1,316 @@
+{
+  "id": "07_nn_forecast",
+  "status": "passed",
+  "executed_at": "2026-11-25T08:40:58.170838-06:00",
+  "timezone": "America/Chicago",
+  "command": "python3 examples/07_nn_forecast.py",
+  "working_directory": ".",
+  "exit_code": 0,
+  "dependencies": {
+    "python": "3.13.5",
+    "executable": "/usr/bin/python3",
+    "numpy": "2.5.5",
+    "scipy": "not installed",
+    "scikit-learn": "not installed"
+  },
+  "seed": 2026,
+  "data_source": "Self-constructed synthetic teaching data; no external dataset",
+  "input": {
+    "source": "synthetic periodic series",
+    "formula": "10+sin(2*pi*t/12)+0.2*cos(2*pi*t/6)",
+    "t_range": [
+      0,
+      89
+    ],
+    "first_window": [
+      10.2,
+      10.6,
+      10.76602540378444
+    ],
+    "first_target": 10.8
+  },
+  "parameters": {
+    "window": 3,
+    "horizon": 1,
+    "train_target_indices": [
+      3,
+      53
+    ],
+    "validation_target_indices": [
+      54,
+      71
+    ],
+    "test_target_indices": [
+      72,
+      89
+    ],
+    "epochs": 2500,
+    "learning_rate": 0.03,
+    "candidate_widths": [
+      2,
+      4
+    ]
+  },
+  "output": {
+    "scaler_mean": [
+      10.030706380466365,
+      10.042471086348717,
+      10.045726486422923
+    ],
+    "scaler_std": [
+      0.7126133614307946,
+      0.7202232969001727,
+      0.7231054129334494
+    ],
+    "target_mean": 10.042471086348716,
+    "target_std": 0.7202232969001727,
+    "candidates": [
+      {
+        "width": 2,
+        "validation_rmse": 0.05318236775825981
+      },
+      {
+        "width": 4,
+        "validation_rmse": 0.049108126483225566
+      }
+    ],
+    "selected_width": 4,
+    "metrics": {
+      "validation": {
+        "mlp_rmse": 0.049108126483225566,
+        "naive_rmse": 0.4161965943980666,
+        "linear_lag_regression_rmse": 0.0864471573924496
+      },
+      "test": {
+        "mlp_rmse": 0.0502854447343361,
+        "naive_rmse": 0.3670552918057084,
+        "linear_lag_regression_rmse": 0.08350254039921427
+      }
+    },
+    "first_test": {
+      "index": 72,
+      "truth": 10.199999999999998,
+      "naive": 9.600000000000003,
+      "mlp": 10.194041074728775
+    }
+  },
+  "checks": {
+    "chronological_split": true,
+    "finite_predictions": true,
+    "scalers_fit_training_only": true
+  },
+  "warnings": [
+    "Fixed iteration budget; convergence to a global optimum is not established.",
+    "Rolling one-step forecasts use newly observed actual history, not a fixed-origin 18-step forecast."
+  ],
+  "stdout": "{\"seed\": 2026, \"input\": {\"source\": \"synthetic periodic series\", \"formula\": \"10+sin(2*pi*t/12)+0.2*cos(2*pi*t/6)\", \"t_range\": [0, 89], \"first_window\": [10.2, 10.6, 10.76602540378444], \"first_target\": 10.8}, \"parameters\": {\"window\": 3, \"horizon\": 1, \"train_target_indices\": [3, 53], \"validation_target_indices\": [54, 71], \"test_target_indices\": [72, 89], \"epochs\": 2500, \"learning_rate\": 0.03, \"candidate_widths\": [2, 4]}, \"output\": {\"scaler_mean\": [10.030706380466365, 10.042471086348717, 10.045726486422923], \"scaler_std\": [0.7126133614307946, 0.7202232969001727, 0.7231054129334494], \"target_mean\": 10.042471086348716, \"target_std\": 0.7202232969001727, \"candidates\": [{\"width\": 2, \"validation_rmse\": 0.05318236775825981}, {\"width\": 4, \"validation_rmse\": 0.049108126483225566}], \"selected_width\": 4, \"metrics\": {\"validation\": {\"mlp_rmse\": 0.049108126483225566, \"naive_rmse\": 0.4161965943980666, \"linear_lag_regression_rmse\": 0.0864471573924496}, \"test\": {\"mlp_rmse\": 0.0502854447343361, \"naive_rmse\": 0.3670552918057084, \"linear_lag_regression_rmse\": 0.08350254039921427}}, \"first_test\": {\"index\": 72, \"truth\": 10.199999999999998, \"naive\": 9.600000000000003, \"mlp\": 10.194041074728775}}, \"checks\": {\"chronological_split\": true, \"finite_predictions\": true, \"scalers_fit_training_only\": true}, \"warnings\": [\"Fixed iteration budget; convergence to a global optimum is not established.\", \"Rolling one-step forecasts use newly observed actual history, not a fixed-origin 18-step forecast.\"]}\n",
+  "stderr": "",
+  "script_sha256": "93ae31607ae33eca632e40259654af04e6a74a0fba3e2e1e477a748145c3e0ba",
+  "sources": [
+    {
+      "url": "https://scikit-learn.org/stable/modules/neural_networks_supervised.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    },
+    {
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html",
+      "verification": "WebFetch returned readable content; rcond and least-squares objective inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": true
+    }
+  ],
+  "verification": {
+    "script_actually_executed": true,
+    "json_parse": true,
+    "assertions_passed": true,
+    "article_numbers_backfilled": true,
+    "replay_verified": true,
+    "article_json_excerpt_matches": true,
+    "exact_four_sections": true,
+    "chinese_character_count": 2006,
+    "script_hash_verified": true,
+    "dependency_install_performed": false,
+    "scope": "Only eight assigned chapter/example/evidence files written",
+    "final_audit_at": "2026-11-25T08:42:13.104359-06:00"
+  },
+  "limitations": "SciPy and scikit-learn are not installed. NumPy/manual algorithm demonstrations are not claims of running their APIs. ODE has optional solve_ivp path explicitly marked not_run when absent.",
+  "chapter_id": "07_nn_forecast",
+  "title": "神经网络预测",
+  "author_role": "computing",
+  "author_agent_id": "55a53801-4e34-4138-91a7-8345a5ebc77b",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/07_nn_forecast.py",
+  "code_ran": true,
+  "inputs": {
+    "data": {
+      "source": "synthetic periodic series",
+      "formula": "10+sin(2*pi*t/12)+0.2*cos(2*pi*t/6)",
+      "t_range": [
+        0,
+        89
+      ],
+      "first_window": [
+        10.2,
+        10.6,
+        10.76602540378444
+      ],
+      "first_target": 10.8
+    },
+    "parameters": {
+      "window": 3,
+      "horizon": 1,
+      "train_target_indices": [
+        3,
+        53
+      ],
+      "validation_target_indices": [
+        54,
+        71
+      ],
+      "test_target_indices": [
+        72,
+        89
+      ],
+      "epochs": 2500,
+      "learning_rate": 0.03,
+      "candidate_widths": [
+        2,
+        4
+      ]
+    },
+    "seed": 2026
+  },
+  "expected_outputs": {
+    "scaler_mean": [
+      10.030706380466365,
+      10.042471086348717,
+      10.045726486422923
+    ],
+    "scaler_std": [
+      0.7126133614307946,
+      0.7202232969001727,
+      0.7231054129334494
+    ],
+    "target_mean": 10.042471086348716,
+    "target_std": 0.7202232969001727,
+    "candidates": [
+      {
+        "width": 2,
+        "validation_rmse": 0.05318236775825981
+      },
+      {
+        "width": 4,
+        "validation_rmse": 0.049108126483225566
+      }
+    ],
+    "selected_width": 4,
+    "metrics": {
+      "validation": {
+        "mlp_rmse": 0.049108126483225566,
+        "naive_rmse": 0.4161965943980666,
+        "linear_lag_regression_rmse": 0.0864471573924496
+      },
+      "test": {
+        "mlp_rmse": 0.0502854447343361,
+        "naive_rmse": 0.3670552918057084,
+        "linear_lag_regression_rmse": 0.08350254039921427
+      }
+    },
+    "first_test": {
+      "index": 72,
+      "truth": 10.199999999999998,
+      "naive": 9.600000000000003,
+      "mlp": 10.194041074728775
+    }
+  },
+  "reproduction_steps": [
+    "Use Python 3.13.5 with existing NumPy 2.5.5; do not install packages.",
+    "python3 examples/07_nn_forecast.py",
+    "Parse stdout as JSON; confirm exit code 0 and every checks value true.",
+    "Compare output against expected_outputs with float tolerance 1e-10; see warnings and optional SciPy branch status."
+  ],
+  "references": [
+    {
+      "title": "资料 1：sklearn MLP 与训练集缩放",
+      "url": "https://scikit-learn.org/stable/modules/neural_networks_supervised.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "资料 2：sklearn 交叉验证与时序切分",
+      "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "NumPy lstsq：线性滞后回归的最小二乘求解 API",
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch API verified; NumPy call actually executed."
+    }
+  ],
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "not installed",
+      "scikit-learn": "not installed"
+    },
+    "seed": 2026,
+    "ran_at": "2026-11-25T08:40:58.170838-06:00",
+    "command": "python3 examples/07_nn_forecast.py",
+    "notes": "Actually executed on box. scipy/sklearn not installed; manual NumPy or standard-library fallback, not their APIs."
+  },
+  "zh_char_count_est": 2006,
+  "notes": "Final submission awaits parent review; no user-machine files changed. All numerical output is synthetic, not empirical real-world measurements.",
+  "review_foci_verification": [
+    {
+      "focus": "与04基础篇分工：本篇聚焦预测流程",
+      "status": "covered",
+      "location": "第一节窗口、目标、步长；第二节评估协议",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "时序或样本切分与防泄漏",
+      "status": "covered",
+      "location": "第二节训练集拟合缩放、训练/验证/测试时间顺序、滚动单步",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "与回归/ARIMA基线比较，不默认更优",
+      "status": "covered",
+      "location": "第三、四节实跑线性滞后回归/持平基线比较；ARIMA仅概念对照，明确未运行",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    }
+  ],
+  "schema_validation": {
+    "status": "passed",
+    "schema_path": "schema/evidence.schema.json",
+    "method": "Standard-library recursive validation of every keyword present in current schema; jsonschema package unavailable; no installs",
+    "checked_keywords": [
+      "$schema",
+      "additionalProperties",
+      "description",
+      "enum",
+      "items",
+      "minItems",
+      "minLength",
+      "pattern",
+      "properties",
+      "required",
+      "title",
+      "type"
+    ],
+    "official_jsonschema_library_used": false
+  }
+}

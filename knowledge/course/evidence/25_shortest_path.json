@@ -1,0 +1,565 @@
+{
+  "chapter_id": "25_shortest_path",
+  "title": "最短路径",
+  "author_role": "coach",
+  "author_agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8",
+  "author": {
+    "name": "数模总教练",
+    "agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8"
+  },
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "synthetic": "全部输入为教学人工构造，不是真实观测、用户业务记录或竞赛数据。",
+  "code_path": "examples/25_shortest_path.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:42.596789-06:00",
+    "command": "python3 examples/25_shortest_path.py",
+    "notes": "脚本仅依赖Python标准库；无随机数；运行在箱内而非用户电脑。"
+  },
+  "inputs": {
+    "directed": true,
+    "nodes": [
+      "S",
+      "A",
+      "B",
+      "C",
+      "T"
+    ],
+    "edges": [
+      [
+        "S",
+        "A",
+        4
+      ],
+      [
+        "S",
+        "B",
+        1
+      ],
+      [
+        "B",
+        "A",
+        2
+      ],
+      [
+        "A",
+        "C",
+        1
+      ],
+      [
+        "B",
+        "C",
+        5
+      ],
+      [
+        "C",
+        "T",
+        3
+      ],
+      [
+        "A",
+        "T",
+        7
+      ],
+      [
+        "B",
+        "T",
+        10
+      ]
+    ],
+    "source": "S",
+    "target": "T",
+    "negative_edge_case": [
+      [
+        "S",
+        "A",
+        4
+      ],
+      [
+        "S",
+        "B",
+        5
+      ],
+      [
+        "A",
+        "B",
+        -2
+      ],
+      [
+        "B",
+        "T",
+        3
+      ],
+      [
+        "A",
+        "T",
+        6
+      ]
+    ],
+    "negative_cycle_extra_edge": [
+      "B",
+      "A",
+      1
+    ],
+    "unreachable_cycle_extra_nodes": [
+      "X",
+      "Y"
+    ],
+    "unreachable_cycle_extra_edges": [
+      [
+        "X",
+        "Y",
+        -2
+      ],
+      [
+        "Y",
+        "X",
+        1
+      ]
+    ],
+    "units": "合成费用"
+  },
+  "input": {
+    "directed": true,
+    "nodes": [
+      "S",
+      "A",
+      "B",
+      "C",
+      "T"
+    ],
+    "edges": [
+      [
+        "S",
+        "A",
+        4
+      ],
+      [
+        "S",
+        "B",
+        1
+      ],
+      [
+        "B",
+        "A",
+        2
+      ],
+      [
+        "A",
+        "C",
+        1
+      ],
+      [
+        "B",
+        "C",
+        5
+      ],
+      [
+        "C",
+        "T",
+        3
+      ],
+      [
+        "A",
+        "T",
+        7
+      ],
+      [
+        "B",
+        "T",
+        10
+      ]
+    ],
+    "source": "S",
+    "target": "T",
+    "negative_edge_case": [
+      [
+        "S",
+        "A",
+        4
+      ],
+      [
+        "S",
+        "B",
+        5
+      ],
+      [
+        "A",
+        "B",
+        -2
+      ],
+      [
+        "B",
+        "T",
+        3
+      ],
+      [
+        "A",
+        "T",
+        6
+      ]
+    ],
+    "negative_cycle_extra_edge": [
+      "B",
+      "A",
+      1
+    ],
+    "unreachable_cycle_extra_nodes": [
+      "X",
+      "Y"
+    ],
+    "unreachable_cycle_extra_edges": [
+      [
+        "X",
+        "Y",
+        -2
+      ],
+      [
+        "Y",
+        "X",
+        1
+      ]
+    ],
+    "units": "合成费用"
+  },
+  "expected_outputs": {
+    "distances": {
+      "S": 0,
+      "A": 3,
+      "B": 1,
+      "C": 4,
+      "T": 7
+    },
+    "path": [
+      "S",
+      "B",
+      "A",
+      "C",
+      "T"
+    ],
+    "settled_order": [
+      "S",
+      "B",
+      "A",
+      "C",
+      "T"
+    ],
+    "floyd_node_order": [
+      "S",
+      "A",
+      "B",
+      "C",
+      "T"
+    ],
+    "floyd_matrix": [
+      [
+        0,
+        3,
+        1,
+        4,
+        7
+      ],
+      [
+        null,
+        0,
+        null,
+        1,
+        4
+      ],
+      [
+        null,
+        2,
+        0,
+        3,
+        6
+      ],
+      [
+        null,
+        null,
+        null,
+        0,
+        3
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        0
+      ]
+    ],
+    "negative_edge_T_distance": 5,
+    "reachable_negative_cycle_affected": [
+      "A",
+      "B",
+      "T"
+    ],
+    "unreachable_negative_cycle_ignored": true,
+    "dijkstra_negative_rejected": true,
+    "cross_checks": true
+  },
+  "expected_output": {
+    "distances": {
+      "S": 0,
+      "A": 3,
+      "B": 1,
+      "C": 4,
+      "T": 7
+    },
+    "path": [
+      "S",
+      "B",
+      "A",
+      "C",
+      "T"
+    ],
+    "settled_order": [
+      "S",
+      "B",
+      "A",
+      "C",
+      "T"
+    ],
+    "floyd_node_order": [
+      "S",
+      "A",
+      "B",
+      "C",
+      "T"
+    ],
+    "floyd_matrix": [
+      [
+        0,
+        3,
+        1,
+        4,
+        7
+      ],
+      [
+        null,
+        0,
+        null,
+        1,
+        4
+      ],
+      [
+        null,
+        2,
+        0,
+        3,
+        6
+      ],
+      [
+        null,
+        null,
+        null,
+        0,
+        3
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        0
+      ]
+    ],
+    "negative_edge_T_distance": 5,
+    "reachable_negative_cycle_affected": [
+      "A",
+      "B",
+      "T"
+    ],
+    "unreachable_negative_cycle_ignored": true,
+    "dijkstra_negative_rejected": true,
+    "cross_checks": true
+  },
+  "actual_output": {
+    "cross_checks": true,
+    "dijkstra_negative_rejected": true,
+    "distances": {
+      "A": 3,
+      "B": 1,
+      "C": 4,
+      "S": 0,
+      "T": 7
+    },
+    "floyd_matrix": [
+      [
+        0,
+        3,
+        1,
+        4,
+        7
+      ],
+      [
+        null,
+        0,
+        null,
+        1,
+        4
+      ],
+      [
+        null,
+        2,
+        0,
+        3,
+        6
+      ],
+      [
+        null,
+        null,
+        null,
+        0,
+        3
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        0
+      ]
+    ],
+    "floyd_node_order": [
+      "S",
+      "A",
+      "B",
+      "C",
+      "T"
+    ],
+    "negative_edge_T_distance": 5,
+    "path": [
+      "S",
+      "B",
+      "A",
+      "C",
+      "T"
+    ],
+    "reachable_negative_cycle_affected": [
+      "A",
+      "B",
+      "T"
+    ],
+    "settled_order": [
+      "S",
+      "B",
+      "A",
+      "C",
+      "T"
+    ],
+    "unreachable_negative_cycle_ignored": true
+  },
+  "stdout": "{\"cross_checks\": true, \"dijkstra_negative_rejected\": true, \"distances\": {\"A\": 3, \"B\": 1, \"C\": 4, \"S\": 0, \"T\": 7}, \"floyd_matrix\": [[0, 3, 1, 4, 7], [null, 0, null, 1, 4], [null, 2, 0, 3, 6], [null, null, null, 0, 3], [null, null, null, null, 0]], \"floyd_node_order\": [\"S\", \"A\", \"B\", \"C\", \"T\"], \"negative_edge_T_distance\": 5, \"path\": [\"S\", \"B\", \"A\", \"C\", \"T\"], \"reachable_negative_cycle_affected\": [\"A\", \"B\", \"T\"], \"settled_order\": [\"S\", \"B\", \"A\", \"C\", \"T\"], \"unreachable_negative_cycle_ignored\": true}\n",
+  "stderr": "",
+  "exit_code": 0,
+  "command": "python3 examples/25_shortest_path.py",
+  "reproduction_steps": [
+    "使用Python 3，无需安装第三方运行依赖",
+    "python3 examples/25_shortest_path.py",
+    "按正文分步手算关键数值，再与脚本JSON输出比较",
+    "脚本内部assert与证据expected_outputs逐键核验，退出码应为0"
+  ],
+  "verification": {
+    "assertions": [
+      "Dijkstra=Bellman–Ford=Floyd的S行",
+      "路径逐边存在且求和为7",
+      "负边例T=5；Dijkstra拒绝负边",
+      "可达负环影响A/B/T且Floyd识别S,T受影响",
+      "隔绝负环不污染单源结果"
+    ],
+    "expected_key_comparison": "passed",
+    "all_assertions_passed": true,
+    "scope": "本章小规模合成例，不等同完整生产测试"
+  },
+  "sources": [
+    {
+      "title": "Princeton Algorithms 4.4 Shortest Paths",
+      "url": "https://algs4.cs.princeton.edu/44sp/",
+      "purpose": "松弛、Dijkstra、Bellman–Ford、Floyd与复杂度",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    },
+    {
+      "title": "CP-Algorithms Bellman-Ford",
+      "url": "https://cp-algorithms.com/graph/bellman_ford.html",
+      "purpose": "负边、源点可达负环与受影响点",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    },
+    {
+      "title": "CP-Algorithms Floyd-Warshall",
+      "url": "https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html",
+      "purpose": "全源递推、负环点对、无向负边风险",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    }
+  ],
+  "references": [
+    {
+      "title": "Princeton Algorithms 4.4 Shortest Paths",
+      "url": "https://algs4.cs.princeton.edu/44sp/",
+      "accessed_on": "2026-11-25",
+      "notes": "松弛、Dijkstra、Bellman–Ford、Floyd与复杂度；查阅方式：WebFetch"
+    },
+    {
+      "title": "CP-Algorithms Bellman-Ford",
+      "url": "https://cp-algorithms.com/graph/bellman_ford.html",
+      "accessed_on": "2026-11-25",
+      "notes": "负边、源点可达负环与受影响点；查阅方式：WebFetch"
+    },
+    {
+      "title": "CP-Algorithms Floyd-Warshall",
+      "url": "https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html",
+      "accessed_on": "2026-11-25",
+      "notes": "全源递推、负环点对、无向负边风险；查阅方式：WebFetch"
+    }
+  ],
+  "limitations_risks": [
+    "静态可加权重模型；未覆盖时变拥堵、容量或多目标约束",
+    "负环结论以允许重复绕行的最短游走为语义",
+    "代码拒绝输入中的所有负边，比仅检查源可达子图更保守",
+    "只测试小合成图，不构成大型性能基准"
+  ],
+  "zh_char_count_est": 1630,
+  "standards_review": {
+    "standards_path": "standards.md",
+    "read_and_checked": true,
+    "four_sections_exact": true,
+    "script_header_checked": true,
+    "synthetic_and_runtime_labels_checked": true,
+    "review_foci": [
+      "Dijkstra要求非负权",
+      "负权用Bellman-Ford等，并检查负环",
+      "与MST、TSP的区别"
+    ],
+    "coverage_in_order": [
+      "第二节非负前提及保守输入检查",
+      "第二节负边/负环影响范围，第四节有向负边及负环断言",
+      "第一、三节区别单源、全源、MST和TSP"
+    ]
+  },
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema 4.26.0 Draft202012Validator",
+    "status": "passed",
+    "notes": "验证器只安装于箱内/tmp/math-course-schema-validator；教学脚本无需此包。"
+  },
+  "file_sha256": {
+    "chapter": "3bf28b84f1ac56f36d515d2fe86d74d3e73ca76705b6d4cb2f18cefdd6dbeb27",
+    "example": "43c8bfc289d45e3a4cfafc9340d42aef25ab010197449cbcf4586f6cde6a9043"
+  },
+  "notes": "只提交本人5章；未写总目录、未操作用户电脑、未联系任何人、未创建Page。待主代理交grok小姐审核。"
+}

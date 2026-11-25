@@ -1,0 +1,80 @@
+{
+  "review_id": "final-review",
+  "title": "数学建模课程正式审核（31章全部）",
+  "reviewed_at": "2026-11-25T09:00:00-06:00",
+  "timezone": "America/Chicago",
+  "timezone_label": "CST (UTC-6)",
+  "scope": {
+    "formal_review_count": 31,
+    "pending": [],
+    "claim_all_31_passed": true
+  },
+  "environment": {
+    "system_python": "3.13.5",
+    "system_numpy": "2.5.5",
+    "system_scipy": "not_installed",
+    "system_sklearn": "not_installed",
+    "final_rerun_dir": "/tmp/mm-course-run31"
+  },
+  "rerun": {
+    "scripts": 31,
+    "exit_codes_all_zero": true,
+    "expected_outputs_match": true,
+    "author_self_rerun_not_substituted": true
+  },
+  "statistics_seven": {
+    "ids": [
+      "05_regression",
+      "06_time_series",
+      "08_markov",
+      "16_fitting",
+      "17_normalization",
+      "18_pca",
+      "19_kmeans"
+    ],
+    "verdict": "pass",
+    "caveats_verified": [
+      "06 only closed-form ARIMA(0,1,0)+drift, not a general ARIMA fitter",
+      "17 train-only normalization parameters",
+      "18 explained variance is not predictive performance",
+      "19 twenty starts are not a global optimality guarantee"
+    ]
+  },
+  "author_fixes_closed": [
+    {
+      "item": "21_random_forest wording",
+      "status": "closed",
+      "md_sha256": "548a8943c22a5fe8ccdf9a9ab68e41e89c4a242117a758a6ae940e3c6898b13c"
+    },
+    {
+      "item": "31_monte_carlo wording",
+      "status": "closed",
+      "md_sha256": "3cb7c31c893e81415050aced7bf3692a2bdbb2a906f14ee79da7ffc71afd82f1"
+    },
+    {
+      "item": "03_topsis sources",
+      "status": "closed",
+      "md_sha256": "42e76f5506fe1a8cac364792071c6a9df9b347da5adf9472948a123aca334201",
+      "evidence_sha256": "53132cbd5384bbf9884341905ae95c42b9a992c31cad03353afef8ac7a6c3651"
+    },
+    {
+      "item": "14_metaheuristics https",
+      "status": "closed",
+      "md_sha256": "cf4dd0493a2967e03636c55089d48f2ed8646d9acb7f77f43485c2cf43b3901b",
+      "evidence_sha256": "5ecc074660baeb43a60cd4d12697cb953cdfd83c6e0aacada34dbfbddd43a935",
+      "py_sha256": "249713df16308722412aaa61955891cddb7de7337f5751ce85391525e59eff44"
+    }
+  ],
+  "html": {
+    "chapters": 31,
+    "observation_banners": 0,
+    "leftover_tex_delimiters": 0,
+    "math_instances": 803
+  },
+  "summary": {
+    "formal_pass": 31,
+    "formal_fail": 0,
+    "pending_author_fixes": 0,
+    "copied_to_user_machine": false
+  }
+}

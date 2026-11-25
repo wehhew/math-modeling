@@ -1,0 +1,9 @@
+{
+  "alternatives": ["甲", "乙", "丙"],
+  "criteria": [
+    {"name": "成本", "direction": "cost", "weight": 0.35},
+    {"name": "收益", "direction": "benefit", "weight": 0.65}
+  ],
+  "matrix": [[12, 70], [30, 95], [18, 80]],
+  "question": "合成评价示例，没有真实标签"
+}

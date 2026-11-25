@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "project_id": "math-modeling-course",
+  "description": "用户t151u清单覆盖与交叉主题检查。提交后由 tools/review_chapters.py 更新 reviews/coverage-validation.json。",
+  "user_topics_mapped": [
+    {
+      "user_topic": "层次分析算法",
+      "chapter_id": "01_ahp"
+    },
+    {
+      "user_topic": "模糊综合算法",
+      "chapter_id": "02_fuzzy"
+    },
+    {
+      "user_topic": "topsis",
+      "chapter_id": "03_topsis"
+    },
+    {
+      "user_topic": "神经网络",
+      "chapter_id": "04_neural_network",
+      "related": [
+        "07_nn_forecast"
+      ]
+    },
+    {
+      "user_topic": "回归预测",
+      "chapter_id": "05_regression",
+      "related": [
+        "16_fitting"
+      ]
+    },
+    {
+      "user_topic": "时间序列预测",
+      "chapter_id": "06_time_series"
+    },
+    {
+      "user_topic": "神经网络预测",
+      "chapter_id": "07_nn_forecast",
+      "related": [
+        "04_neural_network"
+      ]
+    },
+    {
+      "user_topic": "马尔科夫预测",
+      "chapter_id": "08_markov"
+    },
+    {
+      "user_topic": "线性优化",
+      "chapter_id": "09_linear_programming"
+    },
+    {
+      "user_topic": "非线性优化",
+      "chapter_id": "10_nonlinear_optimization"
+    },
+    {
+      "user_topic": "整数规划",
+      "chapter_id": "11_integer_programming",
+      "related": [
+        "12_binary_programming"
+      ]
+    },
+    {
+      "user_topic": "0-1规划",
+      "chapter_id": "12_binary_programming",
+      "related": [
+        "11_integer_programming"
+      ]
+    },
+    {
+      "user_topic": "多目标优化",
+      "chapter_id": "13_multiobjective"
+    },
+    {
+      "user_topic": "智能优化",
+      "chapter_id": "14_metaheuristics"
+    },
+    {
+      "user_topic": "插值",
+      "chapter_id": "15_interpolation",
+      "related": [
+        "16_fitting"
+      ]
+    },
+    {
+      "user_topic": "拟合",
+      "chapter_id": "16_fitting",
+      "related": [
+        "05_regression",
+        "15_interpolation"
+      ]
+    },
+    {
+      "user_topic": "归一化",
+      "chapter_id": "17_normalization"
+    },
+    {
+      "user_topic": "主成分分析",
+      "chapter_id": "18_pca"
+    },
+    {
+      "user_topic": "k-means聚类",
+      "chapter_id": "19_kmeans"
+    },
+    {
+      "user_topic": "svm聚类分析",
+      "chapter_id": "20_svm",
+      "note": "SVM主体为监督分类/回归；支持向量聚类仅作独立拓展，不得写成普通聚类算法"
+    },
+    {
+      "user_topic": "随机森林",
+      "chapter_id": "21_random_forest",
+      "related": [
+        "22_decision_tree"
+      ]
+    },
+    {
+      "user_topic": "决策树",
+      "chapter_id": "22_decision_tree"
+    },
+    {
+      "user_topic": "灰色关联分析",
+      "chapter_id": "23_grey_relation",
+      "related": [
+        "24_pearson"
+      ]
+    },
+    {
+      "user_topic": "皮尔逊系数",
+      "chapter_id": "24_pearson"
+    },
+    {
+      "user_topic": "最短路径",
+      "chapter_id": "25_shortest_path"
+    },
+    {
+      "user_topic": "旅行商（TSP问题）",
+      "chapter_id": "26_tsp",
+      "related": [
+        "27_mst"
+      ]
+    },
+    {
+      "user_topic": "最小生成树",
+      "chapter_id": "27_mst"
+    },
+    {
+      "user_topic": "网络最大流",
+      "chapter_id": "28_max_flow"
+    },
+    {
+      "user_topic": "微分方程",
+      "chapter_id": "29_ode"
+    },
+    {
+      "user_topic": "原细胞自动机",
+      "chapter_id": "30_cellular_automata",
+      "note": "规范名称：元胞自动机；文中可注明用户原称"
+    },
+    {
+      "user_topic": "蒙特卡洛算法",
+      "chapter_id": "31_monte_carlo"
+    }
+  ],
+  "cross_cutting_checks": [
+    {
+      "check_id": "reg_fit_pred",
+      "title": "回归 vs 拟合 vs 预测",
+      "chapters": [
+        "05_regression",
+        "16_fitting",
+        "06_time_series",
+        "07_nn_forecast"
+      ]
+    },
+    {
+      "check_id": "nn_split",
+      "title": "神经网络基础与预测分工",
+      "chapters": [
+        "04_neural_network",
+        "07_nn_forecast"
+      ]
+    },
+    {
+      "check_id": "eval_family",
+      "title": "AHP/模糊/TOPSIS 关键误用点",
+      "chapters": [
+        "01_ahp",
+        "02_fuzzy",
+        "03_topsis"
+      ]
+    },
+    {
+      "check_id": "assoc_not_cause",
+      "title": "灰关联不是因果或Pearson",
+      "chapters": [
+        "23_grey_relation",
+        "24_pearson"
+      ]
+    },
+    {
+      "check_id": "opt_family",
+      "title": "非凸局部最优、整数vs0-1、Pareto、元启发式无全局保证",
+      "chapters": [
+        "10_nonlinear_optimization",
+        "11_integer_programming",
+        "12_binary_programming",
+        "13_multiobjective",
+        "14_metaheuristics"
+      ]
+    },
+    {
+      "check_id": "scale_train",
+      "title": "归一化参数来自训练集；PCA方差≠预测能力；K-means尺度",
+      "chapters": [
+        "17_normalization",
+        "18_pca",
+        "19_kmeans",
+        "20_svm"
+      ]
+    },
+    {
+      "check_id": "graph_family",
+      "title": "Dijkstra非负/负环、TSP非MST、最大流最小割",
+      "chapters": [
+        "25_shortest_path",
+        "26_tsp",
+        "27_mst",
+        "28_max_flow"
+      ]
+    },
+    {
+      "check_id": "sim_family",
+      "title": "ODE误差、元胞同步与边界、MC误差1/sqrt(N)",
+      "chapters": [
+        "29_ode",
+        "30_cellular_automata",
+        "31_monte_carlo"
+      ]
+    },
+    {
+      "check_id": "supervised_split",
+      "title": "RF/树的训练测试区别；时序验证与防泄漏",
+      "chapters": [
+        "21_random_forest",
+        "22_decision_tree",
+        "06_time_series",
+        "07_nn_forecast",
+        "17_normalization"
+      ]
+    },
+    {
+      "check_id": "svm_not_kmeans",
+      "title": "SVM不是普通聚类",
+      "chapters": [
+        "20_svm",
+        "19_kmeans"
+      ]
+    }
+  ],
+  "user_four_aspects": [
+    "功能用法",
+    "原理",
+    "使用场景",
+    "示例"
+  ],
+  "pending_until_submissions": true
+}

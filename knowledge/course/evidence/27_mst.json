@@ -1,0 +1,339 @@
+{
+  "chapter_id": "27_mst",
+  "title": "最小生成树（MST）",
+  "author_role": "coach",
+  "author_agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8",
+  "author": {
+    "name": "数模总教练",
+    "agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8"
+  },
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "synthetic": "全部输入为教学人工构造，不是真实观测、用户业务记录或竞赛数据。",
+  "code_path": "examples/27_mst.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:42.596789-06:00",
+    "command": "python3 examples/27_mst.py",
+    "notes": "脚本仅依赖Python标准库；无随机数；运行在箱内而非用户电脑。"
+  },
+  "inputs": {
+    "nodes": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "directed": false,
+    "edges": [
+      [
+        "A",
+        "B",
+        1
+      ],
+      [
+        "B",
+        "C",
+        2
+      ],
+      [
+        "A",
+        "C",
+        3
+      ],
+      [
+        "B",
+        "D",
+        4
+      ],
+      [
+        "C",
+        "D",
+        5
+      ],
+      [
+        "A",
+        "D",
+        6
+      ]
+    ],
+    "negative_test": "将AB的1改为-1，其余不变",
+    "units": "合成成本单位"
+  },
+  "input": {
+    "nodes": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "directed": false,
+    "edges": [
+      [
+        "A",
+        "B",
+        1
+      ],
+      [
+        "B",
+        "C",
+        2
+      ],
+      [
+        "A",
+        "C",
+        3
+      ],
+      [
+        "B",
+        "D",
+        4
+      ],
+      [
+        "C",
+        "D",
+        5
+      ],
+      [
+        "A",
+        "D",
+        6
+      ]
+    ],
+    "negative_test": "将AB的1改为-1，其余不变",
+    "units": "合成成本单位"
+  },
+  "expected_outputs": {
+    "mst_edges": [
+      [
+        "A",
+        "B",
+        1
+      ],
+      [
+        "B",
+        "C",
+        2
+      ],
+      [
+        "B",
+        "D",
+        4
+      ]
+    ],
+    "total_weight": 7,
+    "edge_count": 3,
+    "connected": true,
+    "enumerated_combinations": 20,
+    "valid_spanning_trees": 16,
+    "enumerated_minimum": 7,
+    "optimal_tree_count": 1,
+    "tree_C_to_D": 6,
+    "original_direct_C_to_D": 5,
+    "negative_edge_case_optimum": 5
+  },
+  "expected_output": {
+    "mst_edges": [
+      [
+        "A",
+        "B",
+        1
+      ],
+      [
+        "B",
+        "C",
+        2
+      ],
+      [
+        "B",
+        "D",
+        4
+      ]
+    ],
+    "total_weight": 7,
+    "edge_count": 3,
+    "connected": true,
+    "enumerated_combinations": 20,
+    "valid_spanning_trees": 16,
+    "enumerated_minimum": 7,
+    "optimal_tree_count": 1,
+    "tree_C_to_D": 6,
+    "original_direct_C_to_D": 5,
+    "negative_edge_case_optimum": 5
+  },
+  "actual_output": {
+    "connected": true,
+    "edge_count": 3,
+    "edges": [
+      [
+        "A",
+        "B",
+        1
+      ],
+      [
+        "B",
+        "C",
+        2
+      ],
+      [
+        "A",
+        "C",
+        3
+      ],
+      [
+        "B",
+        "D",
+        4
+      ],
+      [
+        "C",
+        "D",
+        5
+      ],
+      [
+        "A",
+        "D",
+        6
+      ]
+    ],
+    "enumerated_combinations": 20,
+    "enumerated_minimum": 7,
+    "mst_edges": [
+      [
+        "A",
+        "B",
+        1
+      ],
+      [
+        "B",
+        "C",
+        2
+      ],
+      [
+        "B",
+        "D",
+        4
+      ]
+    ],
+    "negative_edge_case_optimum": 5,
+    "optimal_tree_count": 1,
+    "original_direct_C_to_D": 5,
+    "selection_trace": [
+      {
+        "accepted": true,
+        "edge": [
+          "A",
+          "B",
+          1
+        ]
+      },
+      {
+        "accepted": true,
+        "edge": [
+          "B",
+          "C",
+          2
+        ]
+      },
+      {
+        "accepted": false,
+        "edge": [
+          "A",
+          "C",
+          3
+        ]
+      },
+      {
+        "accepted": true,
+        "edge": [
+          "B",
+          "D",
+          4
+        ]
+      }
+    ],
+    "total_weight": 7,
+    "tree_C_to_D": 6,
+    "valid_spanning_trees": 16
+  },
+  "stdout": "{\"connected\": true, \"edge_count\": 3, \"edges\": [[\"A\", \"B\", 1], [\"B\", \"C\", 2], [\"A\", \"C\", 3], [\"B\", \"D\", 4], [\"C\", \"D\", 5], [\"A\", \"D\", 6]], \"enumerated_combinations\": 20, \"enumerated_minimum\": 7, \"mst_edges\": [[\"A\", \"B\", 1], [\"B\", \"C\", 2], [\"B\", \"D\", 4]], \"negative_edge_case_optimum\": 5, \"optimal_tree_count\": 1, \"original_direct_C_to_D\": 5, \"selection_trace\": [{\"accepted\": true, \"edge\": [\"A\", \"B\", 1]}, {\"accepted\": true, \"edge\": [\"B\", \"C\", 2]}, {\"accepted\": false, \"edge\": [\"A\", \"C\", 3]}, {\"accepted\": true, \"edge\": [\"B\", \"D\", 4]}], \"total_weight\": 7, \"tree_C_to_D\": 6, \"valid_spanning_trees\": 16}\n",
+  "stderr": "",
+  "exit_code": 0,
+  "command": "python3 examples/27_mst.py",
+  "reproduction_steps": [
+    "使用Python 3，无需安装第三方运行依赖",
+    "python3 examples/27_mst.py",
+    "按正文分步手算关键数值，再与脚本JSON输出比较",
+    "脚本内部assert与证据expected_outputs逐键核验，退出码应为0"
+  ],
+  "verification": {
+    "assertions": [
+      "Kruskal接受AB/BC/BD，AC因成环拒绝",
+      "n-1=3、连通且无环、总权7",
+      "20组合中16棵树，最优7且唯一",
+      "树内C-D为6但原图直接边5",
+      "AB改负权后最优5"
+    ],
+    "expected_key_comparison": "passed",
+    "all_assertions_passed": true,
+    "scope": "本章小规模合成例，不等同完整生产测试"
+  },
+  "sources": [
+    {
+      "title": "Princeton Algorithms 4.3 Minimum Spanning Trees",
+      "url": "https://algs4.cs.princeton.edu/43mst/",
+      "purpose": "连通无向、负权、割性质、Kruskal/Prim及复杂度",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    }
+  ],
+  "references": [
+    {
+      "title": "Princeton Algorithms 4.3 Minimum Spanning Trees",
+      "url": "https://algs4.cs.princeton.edu/43mst/",
+      "accessed_on": "2026-11-25",
+      "notes": "连通无向、负权、割性质、Kruskal/Prim及复杂度；查阅方式：WebFetch"
+    }
+  ],
+  "limitations_risks": [
+    "示例为连通无向简单图；有向、冗余、度数/流量约束须另建模",
+    "枚举核验只适合小图",
+    "MST上点对距离不一定最短；负权最小连通子图不等价于MST"
+  ],
+  "zh_char_count_est": 1877,
+  "standards_review": {
+    "standards_path": "standards.md",
+    "read_and_checked": true,
+    "four_sections_exact": true,
+    "script_header_checked": true,
+    "synthetic_and_runtime_labels_checked": true,
+    "review_foci": [
+      "MST定义与 Kruskal/Prim 的适用",
+      "与最短路、TSP的区别",
+      "图的连通性假设"
+    ],
+    "coverage_in_order": [
+      "第一、二节定义；Kruskal/Prim步骤及复杂度",
+      "第三、四节用C-D反例区别最短路；第一节区别巡回TSP",
+      "第一节连通/森林，第二节不足n-1需报告不连通"
+    ]
+  },
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema 4.26.0 Draft202012Validator",
+    "status": "passed",
+    "notes": "验证器只安装于箱内/tmp/math-course-schema-validator；教学脚本无需此包。"
+  },
+  "file_sha256": {
+    "chapter": "f164b085aede9d5eb69ecd938d4e38e77f0acf31bc82472c83e916e8f10a00be",
+    "example": "87e67d6a02073ab70c8b1c5151512fc0e5de47552d10d6589179d888f69e3449"
+  },
+  "notes": "只提交本人5章；未写总目录、未操作用户电脑、未联系任何人、未创建Page。待主代理交grok小姐审核。"
+}

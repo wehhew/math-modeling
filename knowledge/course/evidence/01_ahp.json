@@ -1,0 +1,259 @@
+{
+  "chapter_id": "01_ahp",
+  "title": "层次分析法（AHP）",
+  "author_role": "writing",
+  "author": "数模论文与评审导师",
+  "author_name": "数模论文与评审导师",
+  "author_agent_id": "42d1a90d-8c74-47d9-8e27-d2e95e2f3503",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/01_ahp.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:46-06:00",
+    "command": "python3 examples/01_ahp.py",
+    "notes": "仅Python标准库，无随机数；本次再次独立运行脚本，exit_code=0，内置断言通过。"
+  },
+  "inputs": {
+    "matrix": [
+      [
+        1,
+        3,
+        5
+      ],
+      [
+        0.3333333333333333,
+        1,
+        2
+      ],
+      [
+        0.2,
+        0.5,
+        1
+      ]
+    ],
+    "criteria": [
+      "可靠性",
+      "经济性",
+      "维护便利性"
+    ],
+    "RI_n": 3,
+    "RI_value": 0.58,
+    "RI_convention": "教材500个随机正互反矩阵的常用表；从1—9及其倒数抽取，未重模拟",
+    "initial_weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "tolerance": 1e-14,
+    "acceptance_rule": "CR<0.10，经验规则非定理",
+    "alternative_pairwise_ratios": [
+      2,
+      0.5,
+      1
+    ]
+  },
+  "expected_outputs": {
+    "matrix": [
+      [
+        1.0,
+        3.0,
+        5.0
+      ],
+      [
+        0.3333333333333333,
+        1.0,
+        2.0
+      ],
+      [
+        0.2,
+        0.5,
+        1.0
+      ]
+    ],
+    "weights": [
+      0.6483290138222367,
+      0.22965079406263708,
+      0.12202019211512621
+    ],
+    "Aw": [
+      1.947382356585779,
+      0.6898008495669684,
+      0.3665113919108921
+    ],
+    "lambda_ratios": [
+      3.0036945980636394,
+      3.00369459806364,
+      3.0036945980636394
+    ],
+    "lambda_max": 3.0036945980636394,
+    "CI": 0.0018472990318196825,
+    "RI": 0.58,
+    "CR": 0.0031849983307235905,
+    "local_priorities": [
+      [
+        0.6666666666666666,
+        0.3333333333333333
+      ],
+      [
+        0.3333333333333333,
+        0.6666666666666666
+      ],
+      [
+        0.5,
+        0.5
+      ]
+    ],
+    "scores": [
+      0.5697797032932665,
+      0.4302202967067334
+    ],
+    "residual": 1.1102230246251565e-16
+  },
+  "actual_outputs": {
+    "matrix": [
+      [
+        1.0,
+        3.0,
+        5.0
+      ],
+      [
+        0.3333333333333333,
+        1.0,
+        2.0
+      ],
+      [
+        0.2,
+        0.5,
+        1.0
+      ]
+    ],
+    "weights": [
+      0.6483290138222367,
+      0.22965079406263708,
+      0.12202019211512621
+    ],
+    "Aw": [
+      1.947382356585779,
+      0.6898008495669684,
+      0.3665113919108921
+    ],
+    "lambda_ratios": [
+      3.0036945980636394,
+      3.00369459806364,
+      3.0036945980636394
+    ],
+    "lambda_max": 3.0036945980636394,
+    "CI": 0.0018472990318196825,
+    "RI": 0.58,
+    "CR": 0.0031849983307235905,
+    "local_priorities": [
+      [
+        0.6666666666666666,
+        0.3333333333333333
+      ],
+      [
+        0.3333333333333333,
+        0.6666666666666666
+      ],
+      [
+        0.5,
+        0.5
+      ]
+    ],
+    "scores": [
+      0.5697797032932665,
+      0.4302202967067334
+    ],
+    "residual": 1.1102230246251565e-16
+  },
+  "execution": {
+    "command": "python3 examples/01_ahp.py",
+    "exit_code": 0,
+    "stdout": "{\n  \"matrix\": [\n    [\n      1.0,\n      3.0,\n      5.0\n    ],\n    [\n      0.3333333333333333,\n      1.0,\n      2.0\n    ],\n    [\n      0.2,\n      0.5,\n      1.0\n    ]\n  ],\n  \"weights\": [\n    0.6483290138222367,\n    0.22965079406263708,\n    0.12202019211512621\n  ],\n  \"Aw\": [\n    1.947382356585779,\n    0.6898008495669684,\n    0.3665113919108921\n  ],\n  \"lambda_ratios\": [\n    3.0036945980636394,\n    3.00369459806364,\n    3.0036945980636394\n  ],\n  \"lambda_max\": 3.0036945980636394,\n  \"CI\": 0.0018472990318196825,\n  \"RI\": 0.58,\n  \"CR\": 0.0031849983307235905,\n  \"local_priorities\": [\n    [\n      0.6666666666666666,\n      0.3333333333333333\n    ],\n    [\n      0.3333333333333333,\n      0.6666666666666666\n    ],\n    [\n      0.5,\n      0.5\n    ]\n  ],\n  \"scores\": [\n    0.5697797032932665,\n    0.4302202967067334\n  ],\n  \"residual\": 1.1102230246251565e-16\n}\n",
+    "stderr": ""
+  },
+  "reproduction_steps": [
+    "阅读chapters/01_ahp.md中明确标记的合成输入和公式。",
+    "在Python 3环境运行：python3 examples/01_ahp.py",
+    "将JSON输出的全部中间值和expected_outputs比较，正文仅显示舍入结果。",
+    "审查例中前提与真实应用是否一致；计算通过不等于外部有效性成立。"
+  ],
+  "references": [
+    {
+      "title": "第八章 层次分析法（院校域名托管教材PDF）",
+      "url": "https://www.mmpt.edu.cn/__local/7/23/9A/9E8C8EE1152226DD9FCB663FBC5_D2BDFFB3_2930E.pdf?e=.pdf",
+      "accessed_on": "2026-11-25",
+      "read_status": "opened_and_read",
+      "verification_status": "method_definition_checked",
+      "access_method": "curl成功下载；pdftotext -layout；实际读取提取文本第95—165行（印刷页169—170）",
+      "verified_content": [
+        "主特征向量权重",
+        "正互反及一致性",
+        "CI与CR",
+        "n=1—9的RI表",
+        "教材描述500个随机正互反样本，标度1—9及倒数"
+      ],
+      "notes": "未在所核页面找到明确署名，不编作者；未重新模拟RI；文献未提供随机种子及全部采样细节。"
+    },
+    {
+      "title": "Scientific Reports：Mapping the groundwater potential zones in mountainous areas of Southern China using GIS, AHP, and fuzzy AHP，表3",
+      "url": "https://www.nature.com/articles/s41598-025-01837-y/tables/3",
+      "accessed_on": "2026-11-25",
+      "read_status": "opened_and_read",
+      "verification_status": "method_definition_checked",
+      "access_method": "WebFetch成功读取表格",
+      "verified_content": [
+        "n=3—9与本章RI表数值一致"
+      ],
+      "notes": "仅读取表3交叉核值，未宣称阅读全文或复现地学应用。"
+    }
+  ],
+  "source_verification_status": "列出来源均本次实际打开并读取相关定义；未核全文和未复现实验处单独说明。",
+  "manual_calculation": "正文逐步展开主例手算；AHP权重采用实跑幂迭代并给Aw分量与特征值比值复核，不伪称一般矩阵可闭式手算。",
+  "verification_status": "主例实跑通过；正文关键数值已对照；待协调者最终审稿。",
+  "review_foci_check": [
+    {
+      "focus": "一致性检验与RI表的适用条件与阶数限制",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "判断矩阵构造与标度",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "权重计算步骤可复算",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "不把主观权重写成客观真理",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    }
+  ],
+  "zh_char_count_est": 1576,
+  "artifact_sha256": {
+    "markdown": "5fbf39ae88dc92cb4b2609fedd8fa0d966def2ef029192054e1fdc483bf20dff",
+    "code": "99f21e93c8bcf5127fece245bfc213a73323c8b991c7bdc92110256962f62171"
+  },
+  "remaining_risks": [
+    "主观判断和局部优先度为合成，未调查专家",
+    "未重新模拟RI；源教材无全部采样细节",
+    "未进行完整权重敏感性与外部有效性验证"
+  ],
+  "notes": "只写本人五章的Markdown、脚本、证据；未修改共享标准、catalog或用户机；参考定义为释义非长段转载。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema.Draft202012Validator",
+    "result": "passed",
+    "validated_at": "2026-11-25T08:39:46-06:00"
+  }
+}

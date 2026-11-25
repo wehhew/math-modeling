@@ -1,0 +1,302 @@
+{
+  "id": "20_svm",
+  "status": "passed",
+  "executed_at": "2026-11-25T08:40:58.245131-06:00",
+  "timezone": "America/Chicago",
+  "command": "python3 examples/20_svm.py",
+  "working_directory": ".",
+  "exit_code": 0,
+  "dependencies": {
+    "python": "3.13.5",
+    "executable": "/usr/bin/python3",
+    "numpy": "2.5.5",
+    "scipy": "not installed",
+    "scikit-learn": "not installed"
+  },
+  "seed": 2026,
+  "data_source": "Self-constructed synthetic teaching data; no external dataset",
+  "input": {
+    "train_x": [
+      -3.0,
+      -1.0,
+      1.0,
+      3.0
+    ],
+    "train_y": [
+      -1.0,
+      -1.0,
+      1.0,
+      1.0
+    ],
+    "test_x": [
+      -2.0,
+      -0.5,
+      0.5,
+      2.0
+    ],
+    "test_y": [
+      -1,
+      -1,
+      1,
+      1
+    ]
+  },
+  "parameters": {
+    "kernel": "linear",
+    "C": 10.0,
+    "solver": "analytic symmetric special case; not sklearn.SVC"
+  },
+  "output": {
+    "train_mean": 0.0,
+    "train_std": 2.23606797749979,
+    "w_scaled": 2.23606797749979,
+    "b": 0.0,
+    "dual_coefficients": [
+      0.0,
+      2.5000000000000004,
+      2.5000000000000004,
+      0.0
+    ],
+    "margins": [
+      3.0,
+      1.0,
+      1.0,
+      3.0
+    ],
+    "support_indices": [
+      1,
+      2
+    ],
+    "support_raw": [
+      -1.0,
+      1.0
+    ],
+    "test_decision_scores": [
+      -2.0,
+      -0.5,
+      0.5,
+      2.0
+    ],
+    "test_prediction": [
+      -1,
+      -1,
+      1,
+      1
+    ],
+    "primal": 2.5000000000000004,
+    "dual": 2.4999999999999996,
+    "raw_margin_width": 2.0
+  },
+  "checks": {
+    "dual_feasible": true,
+    "primal_dual_equal": true,
+    "test_correct": true
+  },
+  "warnings": [
+    "scikit-learn unavailable; analytic verification only for this symmetric toy.",
+    "Decision scores are not probabilities."
+  ],
+  "stdout": "{\"seed\": 2026, \"input\": {\"train_x\": [-3.0, -1.0, 1.0, 3.0], \"train_y\": [-1.0, -1.0, 1.0, 1.0], \"test_x\": [-2.0, -0.5, 0.5, 2.0], \"test_y\": [-1, -1, 1, 1]}, \"parameters\": {\"kernel\": \"linear\", \"C\": 10.0, \"solver\": \"analytic symmetric special case; not sklearn.SVC\"}, \"output\": {\"train_mean\": 0.0, \"train_std\": 2.23606797749979, \"w_scaled\": 2.23606797749979, \"b\": 0.0, \"dual_coefficients\": [0.0, 2.5000000000000004, 2.5000000000000004, 0.0], \"margins\": [3.0, 1.0, 1.0, 3.0], \"support_indices\": [1, 2], \"support_raw\": [-1.0, 1.0], \"test_decision_scores\": [-2.0, -0.5, 0.5, 2.0], \"test_prediction\": [-1, -1, 1, 1], \"primal\": 2.5000000000000004, \"dual\": 2.4999999999999996, \"raw_margin_width\": 2.0}, \"checks\": {\"dual_feasible\": true, \"primal_dual_equal\": true, \"test_correct\": true}, \"warnings\": [\"scikit-learn unavailable; analytic verification only for this symmetric toy.\", \"Decision scores are not probabilities.\"]}\n",
+  "stderr": "",
+  "script_sha256": "fa43fa2f082dc0257cde8a3f94807346b8a54157ea143bb12af2372b856bd52f",
+  "sources": [
+    {
+      "url": "https://scikit-learn.org/stable/modules/svm.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    },
+    {
+      "url": "https://www.jmlr.org/papers/v2/horn01ar1.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    }
+  ],
+  "verification": {
+    "script_actually_executed": true,
+    "json_parse": true,
+    "assertions_passed": true,
+    "article_numbers_backfilled": true,
+    "replay_verified": true,
+    "article_json_excerpt_matches": true,
+    "exact_four_sections": true,
+    "chinese_character_count": 1524,
+    "script_hash_verified": true,
+    "dependency_install_performed": false,
+    "scope": "Only eight assigned chapter/example/evidence files written",
+    "final_audit_at": "2026-11-25T08:42:13.175883-06:00"
+  },
+  "limitations": "SciPy and scikit-learn are not installed. NumPy/manual algorithm demonstrations are not claims of running their APIs. ODE has optional solve_ivp path explicitly marked not_run when absent.",
+  "chapter_id": "20_svm",
+  "title": "支持向量机（SVM）",
+  "author_role": "computing",
+  "author_agent_id": "55a53801-4e34-4138-91a7-8345a5ebc77b",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/20_svm.py",
+  "code_ran": true,
+  "inputs": {
+    "data": {
+      "train_x": [
+        -3.0,
+        -1.0,
+        1.0,
+        3.0
+      ],
+      "train_y": [
+        -1.0,
+        -1.0,
+        1.0,
+        1.0
+      ],
+      "test_x": [
+        -2.0,
+        -0.5,
+        0.5,
+        2.0
+      ],
+      "test_y": [
+        -1,
+        -1,
+        1,
+        1
+      ]
+    },
+    "parameters": {
+      "kernel": "linear",
+      "C": 10.0,
+      "solver": "analytic symmetric special case; not sklearn.SVC"
+    },
+    "seed": 2026
+  },
+  "expected_outputs": {
+    "train_mean": 0.0,
+    "train_std": 2.23606797749979,
+    "w_scaled": 2.23606797749979,
+    "b": 0.0,
+    "dual_coefficients": [
+      0.0,
+      2.5000000000000004,
+      2.5000000000000004,
+      0.0
+    ],
+    "margins": [
+      3.0,
+      1.0,
+      1.0,
+      3.0
+    ],
+    "support_indices": [
+      1,
+      2
+    ],
+    "support_raw": [
+      -1.0,
+      1.0
+    ],
+    "test_decision_scores": [
+      -2.0,
+      -0.5,
+      0.5,
+      2.0
+    ],
+    "test_prediction": [
+      -1,
+      -1,
+      1,
+      1
+    ],
+    "primal": 2.5000000000000004,
+    "dual": 2.4999999999999996,
+    "raw_margin_width": 2.0
+  },
+  "reproduction_steps": [
+    "Use Python 3.13.5 with existing NumPy 2.5.5; do not install packages.",
+    "python3 examples/20_svm.py",
+    "Parse stdout as JSON; confirm exit code 0 and every checks value true.",
+    "Compare output against expected_outputs with float tolerance 1e-10; see warnings and optional SciPy branch status."
+  ],
+  "references": [
+    {
+      "title": "sklearn SVM 原理、核与 SVR",
+      "url": "https://scikit-learn.org/stable/modules/svm.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "SVC 官方名称与参数",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "Ben-Hur 等：支持向量聚类原论文摘要",
+      "url": "https://www.jmlr.org/papers/v2/horn01ar1.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    }
+  ],
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "not installed",
+      "scikit-learn": "not installed"
+    },
+    "seed": 2026,
+    "ran_at": "2026-11-25T08:40:58.245131-06:00",
+    "command": "python3 examples/20_svm.py",
+    "notes": "Actually executed on box. scipy/sklearn not installed; manual NumPy or standard-library fallback, not their APIs."
+  },
+  "zh_char_count_est": 1524,
+  "notes": "Final submission awaits parent review; no user-machine files changed. All numerical output is synthetic, not empirical real-world measurements.",
+  "review_foci_verification": [
+    {
+      "focus": "SVM主体是监督分类与回归，不是普通聚类",
+      "status": "covered",
+      "location": "第一、二节监督分类与SVR",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "若讲支持向量聚类（SVC），须作为独立拓展，不得与K-means混称“SVM聚类分析”",
+      "status": "covered",
+      "location": "第二节独立小节澄清sklearn SVC与Support Vector Clustering，另列KMeans/DBSCAN",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "间隔、核函数与尺度敏感性",
+      "status": "covered",
+      "location": "第二节margin、C、kernel/gamma与尺度；第四节原/对偶可行最优核验",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    }
+  ],
+  "schema_validation": {
+    "status": "passed",
+    "schema_path": "schema/evidence.schema.json",
+    "method": "Standard-library recursive validation of every keyword present in current schema; jsonschema package unavailable; no installs",
+    "checked_keywords": [
+      "$schema",
+      "additionalProperties",
+      "description",
+      "enum",
+      "items",
+      "minItems",
+      "minLength",
+      "pattern",
+      "properties",
+      "required",
+      "title",
+      "type"
+    ],
+    "official_jsonschema_library_used": false
+  }
+}

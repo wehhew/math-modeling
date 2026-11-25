@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>层次分析法（AHP）</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 层次分析法（AHP）</nav>
+<article>
+<h1 id="01_ahp-层次分析法-AHP">01_ahp：层次分析法（AHP）</h1>
+<p>作者：数模论文与评审导师。本文用合成数据解释方法，不代表真实专家意见或实证结果。</p>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>层次分析法把“哪个好”拆成“按哪些标准比较、各标准多重要、各方案在标准下表现怎样”。例如选设备时，可靠性、经济性、维护便利性不能直接相加，先要明确取舍。AHP的主要输入是分层结构和成对比较判断，输出是相对权重、方案优先度以及判断的一致性指标。权重表达当前决策者在当前目标下的偏好，不是从自然界发现的客观常数，也不是某指标造成结果的贡献率。</p>
+<p>具体操作分五步：确定目标与候选方案；划分准则和必要的子准则；在同一个父节点下两两比较；计算各判断矩阵的权重并检查一致性；将局部权重沿层级相乘、对路径求和，得到总排序。应先排除不满足法规、安全等硬约束的方案，再做偏好评价，不能让廉价抵消不合格。</p>
+<p>常用Saaty标度以1表示同等重要，3、5、7、9分别表示中等、强、很强、极端重要，2、4、6、8作中间值；反方向使用倒数。例如可靠性相对经济性填3，经济性相对可靠性就填1/3。每次必须问“相对于哪个目标”，不能把指标数值比、重要程度和满意度混为一谈。专家来源、比较依据、分歧处理应留档，合成判断不得写成“访谈专家所得”。</p>
+<h2 id="二-原理">二、原理</h2>
+<p>设同层有n个因素，判断矩阵为A=(a_ij)。其中a_ij>0，a_ii=1，a_ji=1/a_ij，称正互反矩阵。理想情况下，若真实偏好比为w_i/w_j，则a_ij a_jk=a_ik；这叫乘法一致性。现实判断常有矛盾，AHP用主特征向量综合这些比值：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>A</mi><mi>w</mi><mo>=</mo><msub><mi>λ</mi><mo lspace="0.16em" rspace="0.16em">max</mo></msub><mi>w</mi><mo>,</mo><mspace width="2em"/><msub><mi>w</mi><mi>i</mi></msub><mo>&gt;</mo><mn>0</mn><mo>,</mo><mspace width="1em"/><munderover><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>w</mi><mi>i</mi></msub><mo>=</mo><mn>1.</mn></mrow></math>
+<p>λ_max是最大特征值，w是归一化后的正主特征向量。对严格正矩阵，幂迭代可从正向量开始，重复w←Aw/Σ_i(Aw)_i直至变化足够小。列归一化后求行均值、行几何平均也是常见估计，但一般不等于主特征向量；报告必须写明采用哪一种，不能把近似法结果冒充特征值法。</p>
+<p>对n≥3，计算一致性指标与比例：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>C</mi><mi>I</mi><mo>=</mo><mfrac><mrow><msub><mi>λ</mi><mo lspace="0.16em" rspace="0.16em">max</mo></msub><mo>-</mo><mi>n</mi></mrow><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></mfrac><mo>,</mo><mspace width="2em"/><mi>C</mi><mi>R</mi><mo>=</mo><mfrac><mrow><mi>C</mi><mi>I</mi></mrow><mrow><mi>R</mi><msub><mi>I</mi><mi>n</mi></msub></mrow></mfrac><mi>.</mi></mrow></math>
+<p>完全一致时λ_max=n、CI=0。RI_n是同阶随机正互反矩阵CI的平均估计，不是数学恒定量。本文采用院校托管教材[1]的常用表：</p>
+<table><thead><tr><th>n</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr></thead><tbody>
+<tr><td>RI</td><td>0</td><td>0</td><td>0.58</td><td>0.90</td><td>1.12</td><td>1.24</td><td>1.32</td><td>1.41</td><td>1.45</td></tr>
+</tbody></table>
+<p>该教材描述的模拟约定是：从1—9及其倒数抽取判断值，构造500个正互反样本矩阵后求平均；此处沿用其表值，未重新模拟，教材未给随机种子等完整细节。换采样分布、规模或文献版本可能得到不同RI，必须连表注明来源。n=1、2时无需做上述CR检验，不能计算0/0。常见“CR<0.10可接受”是经验工作规则，不是正确性定理；CR很小只说明内部不太矛盾，并不证明指标合理或专家判断真实。超过阈值应复查矛盾来源，不应只为过关机械调数。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>AHP适合目标明确、层级可解释、因素数量不太多、需要专家偏好的选址、方案选择和综合评价赋权。每组n个因素要比较n(n−1)/2次，因素太多会加重认知负担；宜按有业务意义的结构分层，但不可为凑小矩阵随意拆分。多个专家可在共同标度下对对应判断值作几何平均并重新检验，也应保留分歧，不能简单把群体一致等同于人人一致。</p>
+<p>它不适合代替因果识别、时间序列预测或连续变量最优化；准则存在强反馈依赖时，普通树状层次也可能失真。与熵权法相比，AHP重视偏好，熵权重视样本差异，变异大不自动等于决策重要。与TOPSIS相比，AHP能从成对判断取权，TOPSIS擅长对已有指标矩阵排序，两者可衔接，但每段规则都需交代。</p>
+<p>易错点包括：填完上三角后未取倒数；将不同父节点下的局部权重直接比较；重复设置“价格”和“经济性”导致双重计权；只检验一个矩阵却宣称全模型一致；新增方案后不复核排序。论文应报告原矩阵、权重、CI/CR、权重扰动后的排序，而不是只展示一张饼图。</p>
+<h2 id="四-示例">四、示例</h2>
+<p><strong>【合成示例】选择设备甲或乙。</strong> 目标是设备综合适用性，三个准则依次为可靠性C1、经济性C2、维护便利性C3。假定比较判断为：C1比C2重要3倍，C1比C3重要5倍，C2比C3重要2倍。矩阵为：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>A</mi><mo>=</mo><mrow><mo>(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>3</mn></mtd><mtd><mn>5</mn></mtd></mtr><mtr><mtd><mrow><mn>1</mn><mo>/</mo><mn>3</mn></mrow></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mrow><mn>1</mn><mo>/</mo><mn>5</mn></mrow></mtd><mtd><mrow><mn>1</mn><mo>/</mo><mn>2</mn></mrow></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow><mi>.</mi></mrow></math>
+<p>因为3×2=6≠5，矩阵并非完全一致。以w^(0)=(1/3,1/3,1/3)开始做上述幂迭代，脚本的停止标准是相邻权重最大差小于10^−14，得到：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>w</mi><mo>=</mo><mo stretchy="false">(</mo><mn>0.648329014</mn><mo>,</mo><mspace width="0.25em"/><mn>0.229650794</mn><mo>,</mo><mspace width="0.25em"/><mn>0.122020192</mn><mo stretchy="false">)</mo><mi>.</mi></mrow></math>
+<p>可逐行核对Aw。例如第一项为0.648329014+3×0.229650794+5×0.122020192≈1.947382357；其余两项约为0.689800850、0.366511392。分别除以对应w_i，均约为3.003694598，故：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>C</mi><mi>I</mi><mo>=</mo><mo stretchy="false">(</mo><mn>3.003694598</mn><mo>-</mo><mn>3</mn><mo stretchy="false">)</mo><mo>/</mo><mn>2</mn><mo>=</mo><mn>0.001847299</mn><mo>,</mo><mspace width="1em"/><mi>C</mi><mi>R</mi><mo>=</mo><mn>0.001847299</mn><mo>/</mo><mn>0.58</mn><mo>=</mo><mn>0.003184998.</mn></mrow></math>
+<p>按本文0.10规则可接受，但这不是设备性能通过检验。再假定甲相对乙在三个准则下的成对优势分别为2、1/2、1。每个二阶矩阵都为[[1,q],[1/q,1]]，对应甲乙局部权重是[q/(1+q),1/(1+q)]，因此依次得到(2/3,1/3)、(1/3,2/3)、(1/2,1/2)。这些判断同样是教学设定。</p>
+<p>甲的总优先度为0.648329014×2/3+0.229650794×1/3+0.122020192×1/2=0.569779703；乙为0.430220297。因此在这组偏好和局部判断下，甲排在乙之前。不能改写成“甲比乙真实效益高13.96%”，优先度差不具有这种效益含义。</p>
+<p>复算命令：<code>python3 examples/01_ahp.py</code>。脚本已实际运行，检查正互反性、权重和及特征方程残差，最大残差约1.11×10^−16。此例只验证计算链条；未开展真实专家调查、完整权重敏感性研究或外部有效性验证。</p>
+<p><strong>参考来源（本次实际读取核对）</strong></p>
+<p>[1] 茂名职业技术学院域名托管，《第八章 层次分析法》，PDF印刷页167—170。文件未在所核页面明确署作者，故不补作者。核对主特征向量、CI/CR、RI表与500矩阵说明：<https://www.mmpt.edu.cn/__local/7/23/9A/9E8C8EE1152226DD9FCB663FBC5_D2BDFFB3_2930E.pdf?e=.pdf>。</p>
+<p>[2] Scientific Reports，文章“Mapping the groundwater potential zones in mountainous areas of Southern China using GIS, AHP, and fuzzy AHP”的表3。已读取并交叉核对n=3—9表值，未以此代替原教材的模拟约定：<https://www.nature.com/articles/s41598-025-01837-y/tables/3>。本文只使用表中已核对的部分。</p>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

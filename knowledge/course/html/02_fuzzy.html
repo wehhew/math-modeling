@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模糊综合评价</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 模糊综合评价</nav>
+<article>
+<h1 id="02_fuzzy-模糊综合评价">02_fuzzy：模糊综合评价</h1>
+<p>作者：数模论文与评审导师。本文示例全部为合成设定，不含实际问卷或实际服务评价。</p>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>“服务好不好”“风险高不高”常没有天然清晰的边界。模糊综合评价用隶属度表示一个对象符合某个评价等级的程度，再综合多个因素，形成等级支持向量或综合分数。它解决的是边界渐变条件下的评价表达问题，不是把缺失数据随意补齐，也不是自动预测未来。</p>
+<p>开始前应准备四样东西：因素集U，例如响应、准确、沟通；等级集V，例如优、良、差；权重向量w；单因素隶属矩阵R。R的每一行对应一个因素，每一列对应一个等级，元素r_ij表示对象在因素i上属于等级j的程度。输出B按同一等级顺序排列。只有明确定义指标、等级和测量过程，数字才有解释。</p>
+<p>实务步骤是：明确评价对象和用途；建立不重复的指标体系；为指标规定方向与可重复的隶属函数或评分汇总规则；确定并说明权重；选择合成算子；输出完整B，再按事先约定作等级判定或分数化；最后检查阈值、权重和算子改变是否影响结论。不能先想要“优秀”，再反推权重与隶属函数。</p>
+<h2 id="二-原理">二、原理</h2>
+<p>一个模糊集合由隶属函数μ(x)∈[0,1]描述。例如“温暖”的隶属度0.7表示当前温度在给定语义标准下符合“温暖”的程度，不表示明天有70%概率温暖。概率描述随机事件发生的不确定性；模糊隶属度描述概念边界的渐变。即使某个例子中各等级隶属度相加为1，也不能由此把它们直接当作统计概率。</p>
+<p>本章采用非负权重w_i且Σ_i w_i=1，使用<strong>加权平均型合成</strong>：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>B</mi><mo>=</mo><mi>w</mi><mi>R</mi><mo>,</mo><mspace width="2em"/><msub><mi>b</mi><mi>j</mi></msub><mo>=</mo><munderover><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><msub><mi>w</mi><mi>i</mi></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>.</mi></mrow></math>
+<p>m是因素数，j遍历等级。本例额外规定每行Σ_j r_ij=1，于是Σ_j b_j=1。这是我们选定划分规则带来的性质，并非所有模糊集合都要求隶属度和为1。该算子允许补偿：一个因素较好能部分抵消另一个因素较差。</p>
+<p>另一常见算子是<strong>最大—最小型（max-min）</strong>：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>b</mi><mi>j</mi></msub><mo>=</mo><munder><mo lspace="0.16em" rspace="0.16em">max</mo><mi>i</mi></munder><mo lspace="0.16em" rspace="0.16em">min</mo><mo stretchy="false">(</mo><msub><mi>w</mi><mi>i</mi></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo><mi>.</mi></mrow></math>
+<p>它先用权重对支持程度截断，再保留最强的一项，不等于矩阵乘法。还有max-product，即b_j=max_i(w_i r_ij)，同样不同于求和。不同教材对M(·,·)的命名不总相同，因此必须直接写明公式，不能只写“作模糊运算”。max-min结果一般不保证和为1，若另外归一化，应说明目的和新增约定。</p>
+<p>隶属函数可取三角形、梯形、肩型等，但参数必须来自可解释的标准或校准过程。比如三角函数在中心点取1、两端取0、中间线性变化；不是因为软件提供某函数，就证明该函数适合业务。专家给出的等级票数比例可作为一种构建R的约定，比例来自投票也不意味着最终B就是对象真实等级的后验概率。</p>
+<p>等级输出常用最大隶属原则，取B中最大分量对应的等级；若各等级预先给代表分s_j，也可计算S=Σ_j b_j s_j。两者回答的问题不同：前者给最受支持的等级，后者是在指定编码下压缩的信息。数值编码改动可能改变综合分，等级边界应另行规定，不能把77分自动认定为某个有法律效力的等级。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>适合满意度、设施适宜性、环境质量等具有语言等级和渐变边界的多因素评价。它可以与AHP衔接：AHP确定偏好权重，模糊评价描述等级符合程度；但AHP的比较判断与隶属函数不能互相代替。与TOPSIS相比，模糊评价更重视预设等级标准，TOPSIS通常比较当前候选方案对理想点的相对距离。与分类器相比，此处没有通过训练集学习类别，也没有自动获得分类准确率。</p>
+<p>不适合用来估计事故概率、替代统计显著性检验，或直接证明某因素导致结果。强制安全底线也不宜交给加权补偿，应先设否决规则。指标高度重叠时，简单加权会重复计分；等级函数由专家随意确定时，输出精确到小数点后很多位也没有相应可信度。</p>
+<p>常见错误是把R转置、打乱等级顺序、把成本指标沿错误方向映射、混用max-min和加权平均的结果、只给最后总分不公开R。还应检查缺失项处理：缺一个因素时悄悄把剩余权重重新放大，会改变原评价含义。建议同时保留各因素原始值、隶属向量与聚合结果，以便复核。</p>
+<h2 id="四-示例">四、示例</h2>
+<p><strong>【合成示例】评价一次服务。</strong> 三因素依次为响应、准确、沟通，均已在各自固定量表上转成“越大越好”的0—100分，原始得分x=(85,75,60)，权重w=(0.5,0.3,0.2)。等级列顺序严格为(优,良,差)。为演示计算，约定60、80、100为三个锚点，边界采用肩型，定义：</p>
+<ul>
+<li>0≤x≤60：μ=(0,0,1)；</li>
+<li>60<x≤80：μ=(0,(x−60)/20,(80−x)/20)；</li>
+<li>80<x≤100：μ=((x−80)/20,(100−x)/20,0)。</li>
+</ul>
+<p>函数在连接处连续，80分时完全符合“良”。这些锚点是教学约定，不声称是行业标准。依次代入，85分得到((85−80)/20,(100−85)/20,0)=(0.25,0.75,0)；75分得到(0,0.75,0.25)；60分得到(0,0,1)。因此：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>R</mi><mo>=</mo><mrow><mo>(</mo><mtable><mtr><mtd><mn>0.25</mn></mtd><mtd><mn>0.75</mn></mtd><mtd><mn>0</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>0.75</mn></mtd><mtd><mn>0.25</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow><mi>.</mi></mrow></math>
+<p>采用本例指定的加权平均，逐列计算：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mtable columnalign="right left" columnspacing="0 0.8em"><mtr><mtd><msub><mi>b</mi><mi>优</mi></msub></mtd><mtd><mrow><mo>=</mo><mn>0.5</mn><mo>×</mo><mn>0.25</mn><mo>+</mo><mn>0.3</mn><mo>×</mo><mn>0</mn><mo>+</mo><mn>0.2</mn><mo>×</mo><mn>0</mn><mo>=</mo><mn>0.125</mn><mo>,</mo></mrow></mtd></mtr><mtr><mtd><msub><mi>b</mi><mi>良</mi></msub></mtd><mtd><mrow><mo>=</mo><mn>0.5</mn><mo>×</mo><mn>0.75</mn><mo>+</mo><mn>0.3</mn><mo>×</mo><mn>0.75</mn><mo>+</mo><mn>0.2</mn><mo>×</mo><mn>0</mn><mo>=</mo><mn>0.600</mn><mo>,</mo></mrow></mtd></mtr><mtr><mtd><msub><mi>b</mi><mi>差</mi></msub></mtd><mtd><mrow><mo>=</mo><mn>0.5</mn><mo>×</mo><mn>0</mn><mo>+</mo><mn>0.3</mn><mo>×</mo><mn>0.25</mn><mo>+</mo><mn>0.2</mn><mo>×</mo><mn>1</mn><mo>=</mo><mn>0.275.</mn></mrow></mtd></mtr></mtable></math>
+<p>B=(0.125,0.600,0.275)，和为1。最大分量是0.600，因此按最大隶属原则判为“良”；这不表示服务有60%概率为良。若事先规定等级代表分s=(100,80,60)，则S=0.125×100+0.600×80+0.275×60=77。由于60分以下都映射为差，本规则会丢失该区间内部差异，这也是模型需要说明的局限。</p>
+<p>用同一输入对照max-min：优为max(0.25,0,0)=0.25；良为max(0.5,0.3,0)=0.5；差为max(0,0.25,0.2)=0.25。得到(0.25,0.50,0.25)，与加权平均不同。本次恰好也和为1，不代表该算子总有此性质；例如只考虑一行权重1、该行隶属向量(0.8,0.8)，输出和就为1.6。这种重叠在一般模糊集合中允许，但不是本例的归一化划分。</p>
+<p>复算命令：<code>python3 examples/02_fuzzy.py</code>。脚本已实跑，逐项生成R，核对行和、B和77分，并输出max-min对照值。计算可复现不等于量表有效，实际使用还须验证指标与等级函数。</p>
+<p><strong>参考来源（本次实际读取核对）</strong></p>
+<p>[1] CMU托管的Fuzzy Logic FAQ，第10问，1994年版本。用于核对隶属度与概率的语义和加法性质区别，不采用其中对不同理论关系的泛化表述：<https://www.cs.cmu.edu/Groups/AI/html/faqs/ai/fuzzy/part1/faq-doc-10.html>。</p>
+<p>[2] scikit-fuzzy开发团队，官方fuzzymath API文档。已读取maxmin_composition与maxprod_composition条目，核对它们是不同关系合成操作：<https://scikit-fuzzy.readthedocs.io/en/latest/api/skfuzzy.fuzzymath.html>。</p>
+<p>[3] scikit-fuzzy官方membership API文档，核对三角形、梯形与肩型函数的参数要求：<https://scikit-fuzzy.readthedocs.io/en/latest/api/skfuzzy.membership.html>。本例分段函数及权重为明确给定的教学构造，并非该软件文档中的实证模型。</p>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

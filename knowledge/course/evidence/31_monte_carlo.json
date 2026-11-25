@@ -1,0 +1,298 @@
+{
+  "id": "31_monte_carlo",
+  "status": "passed",
+  "executed_at": "2026-11-25T08:40:58.646318-06:00",
+  "timezone": "America/Chicago",
+  "command": "python3 examples/31_monte_carlo.py",
+  "working_directory": ".",
+  "exit_code": 0,
+  "dependencies": {
+    "python": "3.13.5",
+    "executable": "/usr/bin/python3",
+    "numpy": "2.5.5",
+    "scipy": "not installed",
+    "scikit-learn": "not installed"
+  },
+  "seed": 2026,
+  "data_source": "Self-constructed synthetic teaching data; no external dataset",
+  "input": {
+    "source": "synthetic independent Uniform(0,1) pseudo-random draws",
+    "integrand": "u**2",
+    "analytic_integral": 0.3333333333333333
+  },
+  "parameters": {
+    "N": [
+      100,
+      1000,
+      10000
+    ],
+    "generator": "numpy.default_rng / PCG64",
+    "interval": "asymptotic normal, z=1.96",
+    "sample_std_ddof": 1,
+    "nested_prefixes": true
+  },
+  "output": {
+    "first_five_u": [
+      0.17893481367543618,
+      0.6399131657151546,
+      0.4672684011434851,
+      0.37050052710804804,
+      0.3549173343096512
+    ],
+    "first_five_squares": [
+      0.032017667545063064,
+      0.40948885965559084,
+      0.2183397587071889,
+      0.13727064058734145,
+      0.12596631419346874
+    ],
+    "estimates": [
+      {
+        "N": 100,
+        "estimate": 0.33653176617524383,
+        "standard_error": 0.027938067586709255,
+        "theoretical_se": 0.029814239699997195,
+        "ci95_normal": [
+          0.2817731537052937,
+          0.39129037864519395
+        ],
+        "absolute_error": 0.0031984328419105146,
+        "contains_truth": true
+      },
+      {
+        "N": 1000,
+        "estimate": 0.35364799628011845,
+        "standard_error": 0.009474917696723586,
+        "theoretical_se": 0.009428090415820633,
+        "ci95_normal": [
+          0.3350771575945402,
+          0.3722188349656967
+        ],
+        "absolute_error": 0.020314662946785134,
+        "contains_truth": false
+      },
+      {
+        "N": 10000,
+        "estimate": 0.3384511365041827,
+        "standard_error": 0.0030006574157946126,
+        "theoretical_se": 0.00298142396999972,
+        "ci95_normal": [
+          0.33256984796922523,
+          0.34433242503914013
+        ],
+        "absolute_error": 0.0051178031708493665,
+        "contains_truth": true
+      }
+    ]
+  },
+  "checks": {
+    "samples_in_range": true,
+    "estimates_bounded": true,
+    "theoretical_se_ratio": true
+  },
+  "warnings": [
+    "Normal interval is approximate; coverage of any one interval is not guaranteed.",
+    "Nested N estimates share draws and are not independent repetitions."
+  ],
+  "stdout": "{\"seed\": 2026, \"input\": {\"source\": \"synthetic independent Uniform(0,1) pseudo-random draws\", \"integrand\": \"u**2\", \"analytic_integral\": 0.3333333333333333}, \"parameters\": {\"N\": [100, 1000, 10000], \"generator\": \"numpy.default_rng / PCG64\", \"interval\": \"asymptotic normal, z=1.96\", \"sample_std_ddof\": 1, \"nested_prefixes\": true}, \"output\": {\"first_five_u\": [0.17893481367543618, 0.6399131657151546, 0.4672684011434851, 0.37050052710804804, 0.3549173343096512], \"first_five_squares\": [0.032017667545063064, 0.40948885965559084, 0.2183397587071889, 0.13727064058734145, 0.12596631419346874], \"estimates\": [{\"N\": 100, \"estimate\": 0.33653176617524383, \"standard_error\": 0.027938067586709255, \"theoretical_se\": 0.029814239699997195, \"ci95_normal\": [0.2817731537052937, 0.39129037864519395], \"absolute_error\": 0.0031984328419105146, \"contains_truth\": true}, {\"N\": 1000, \"estimate\": 0.35364799628011845, \"standard_error\": 0.009474917696723586, \"theoretical_se\": 0.009428090415820633, \"ci95_normal\": [0.3350771575945402, 0.3722188349656967], \"absolute_error\": 0.020314662946785134, \"contains_truth\": false}, {\"N\": 10000, \"estimate\": 0.3384511365041827, \"standard_error\": 0.0030006574157946126, \"theoretical_se\": 0.00298142396999972, \"ci95_normal\": [0.33256984796922523, 0.34433242503914013], \"absolute_error\": 0.0051178031708493665, \"contains_truth\": true}]}, \"checks\": {\"samples_in_range\": true, \"estimates_bounded\": true, \"theoretical_se_ratio\": true}, \"warnings\": [\"Normal interval is approximate; coverage of any one interval is not guaranteed.\", \"Nested N estimates share draws and are not independent repetitions.\"]}\n",
+  "stderr": "",
+  "script_sha256": "032d64abeacd51160c12baeb2c30f6c5441081758309c2600af361557a5c6d8a",
+  "sources": [
+    {
+      "url": "https://numpy.org/doc/stable/reference/random/generator.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    },
+    {
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.std.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    },
+    {
+      "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": null
+    }
+  ],
+  "verification": {
+    "script_actually_executed": true,
+    "json_parse": true,
+    "assertions_passed": true,
+    "article_numbers_backfilled": true,
+    "replay_verified": true,
+    "article_json_excerpt_matches": true,
+    "exact_four_sections": true,
+    "chinese_character_count": 1701,
+    "script_hash_verified": true,
+    "dependency_install_performed": false,
+    "scope": "Only eight assigned chapter/example/evidence files written",
+    "final_audit_at": "2026-11-25T08:42:13.693567-06:00"
+  },
+  "limitations": "SciPy and scikit-learn are not installed. NumPy/manual algorithm demonstrations are not claims of running their APIs. ODE has optional solve_ivp path explicitly marked not_run when absent.",
+  "chapter_id": "31_monte_carlo",
+  "title": "蒙特卡洛方法",
+  "author_role": "computing",
+  "author_agent_id": "55a53801-4e34-4138-91a7-8345a5ebc77b",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/31_monte_carlo.py",
+  "code_ran": true,
+  "inputs": {
+    "data": {
+      "source": "synthetic independent Uniform(0,1) pseudo-random draws",
+      "integrand": "u**2",
+      "analytic_integral": 0.3333333333333333
+    },
+    "parameters": {
+      "N": [
+        100,
+        1000,
+        10000
+      ],
+      "generator": "numpy.default_rng / PCG64",
+      "interval": "asymptotic normal, z=1.96",
+      "sample_std_ddof": 1,
+      "nested_prefixes": true
+    },
+    "seed": 2026
+  },
+  "expected_outputs": {
+    "first_five_u": [
+      0.17893481367543618,
+      0.6399131657151546,
+      0.4672684011434851,
+      0.37050052710804804,
+      0.3549173343096512
+    ],
+    "first_five_squares": [
+      0.032017667545063064,
+      0.40948885965559084,
+      0.2183397587071889,
+      0.13727064058734145,
+      0.12596631419346874
+    ],
+    "estimates": [
+      {
+        "N": 100,
+        "estimate": 0.33653176617524383,
+        "standard_error": 0.027938067586709255,
+        "theoretical_se": 0.029814239699997195,
+        "ci95_normal": [
+          0.2817731537052937,
+          0.39129037864519395
+        ],
+        "absolute_error": 0.0031984328419105146,
+        "contains_truth": true
+      },
+      {
+        "N": 1000,
+        "estimate": 0.35364799628011845,
+        "standard_error": 0.009474917696723586,
+        "theoretical_se": 0.009428090415820633,
+        "ci95_normal": [
+          0.3350771575945402,
+          0.3722188349656967
+        ],
+        "absolute_error": 0.020314662946785134,
+        "contains_truth": false
+      },
+      {
+        "N": 10000,
+        "estimate": 0.3384511365041827,
+        "standard_error": 0.0030006574157946126,
+        "theoretical_se": 0.00298142396999972,
+        "ci95_normal": [
+          0.33256984796922523,
+          0.34433242503914013
+        ],
+        "absolute_error": 0.0051178031708493665,
+        "contains_truth": true
+      }
+    ]
+  },
+  "reproduction_steps": [
+    "Use Python 3.13.5 with existing NumPy 2.5.5; do not install packages.",
+    "python3 examples/31_monte_carlo.py",
+    "Parse stdout as JSON; confirm exit code 0 and every checks value true.",
+    "Compare output against expected_outputs with float tolerance 1e-10; see warnings and optional SciPy branch status."
+  ],
+  "references": [
+    {
+      "title": "NumPy Generator、default_rng 与版本说明",
+      "url": "https://numpy.org/doc/stable/reference/random/generator.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "NumPy std 与 ddof",
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.std.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "NIST 均值置信区间与覆盖含义",
+      "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    }
+  ],
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "not installed",
+      "scikit-learn": "not installed"
+    },
+    "seed": 2026,
+    "ran_at": "2026-11-25T08:40:58.646318-06:00",
+    "command": "python3 examples/31_monte_carlo.py",
+    "notes": "Actually executed on box. scipy/sklearn not installed; manual NumPy or standard-library fallback, not their APIs."
+  },
+  "zh_char_count_est": 1701,
+  "notes": "Final submission awaits parent review; no user-machine files changed. All numerical output is synthetic, not empirical real-world measurements.",
+  "review_foci_verification": [
+    {
+      "focus": "误差量级约 1/sqrt(N)",
+      "status": "covered",
+      "location": "第二节独立同分布有限方差推导1/sqrt(N)，第四节多N实跑与不覆盖实例",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "必须固定种子以便复现",
+      "status": "covered",
+      "location": "第一节与脚本固定SEED=2026，记录PCG64和NumPy版本",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "估计量定义与样本量",
+      "status": "covered",
+      "location": "第二节估计量与标准误定义，第四节N=100/1000/10000及前缀相关性",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    }
+  ],
+  "schema_validation": {
+    "status": "passed",
+    "schema_path": "schema/evidence.schema.json",
+    "method": "Standard-library recursive validation of every keyword present in current schema; jsonschema package unavailable; no installs",
+    "checked_keywords": [
+      "$schema",
+      "additionalProperties",
+      "description",
+      "enum",
+      "items",
+      "minItems",
+      "minLength",
+      "pattern",
+      "properties",
+      "required",
+      "title",
+      "type"
+    ],
+    "official_jsonschema_library_used": false
+  }
+}

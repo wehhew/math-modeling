@@ -1,0 +1,251 @@
+{
+  "chapter_id": "05_regression",
+  "author": "数模统计与预测导师",
+  "created_at": "2026-11-25T08:33:57.512053-06:00",
+  "data_kind": "全为明确构造的合成教学数据，非实测、非文献实验",
+  "sources": [
+    {
+      "title": "scikit-learn线性模型官方文档",
+      "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+      "verification": "本轮WebFetch成功读取",
+      "verified_scope": "核对OLS平方残差目标、共线性与Ridge惩罚"
+    }
+  ],
+  "inputs": {
+    "train_x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "train_y": [
+      1.0,
+      2.0,
+      2.0,
+      4.0,
+      4.0
+    ],
+    "test_x": [
+      5.0,
+      6.0
+    ],
+    "test_y": [
+      5.0,
+      7.0
+    ]
+  },
+  "outputs": {
+    "synthetic": true,
+    "train_x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "train_y": [
+      1.0,
+      2.0,
+      2.0,
+      4.0,
+      4.0
+    ],
+    "test_x": [
+      5.0,
+      6.0
+    ],
+    "test_y": [
+      5.0,
+      7.0
+    ],
+    "intercept": 0.9999999999999988,
+    "slope": 0.8000000000000004,
+    "train_sse": 0.8,
+    "train_rmse": 0.4,
+    "test_predictions": [
+      5.000000000000001,
+      5.800000000000002
+    ],
+    "test_rmse": 0.8485281374238559,
+    "baseline_rmse": 3.5440090293338704,
+    "test_r2": 0.2800000000000019
+  },
+  "execution": {
+    "method": "实际运行独立Python脚本，内置assert断言通过；文档另有可跟算推导",
+    "command": "python3 examples/05_regression.py",
+    "resolved_interpreter": "/usr/bin/python3",
+    "returncode": 0,
+    "stdout": "{\"synthetic\": true, \"train_x\": [0.0, 1.0, 2.0, 3.0, 4.0], \"train_y\": [1.0, 2.0, 2.0, 4.0, 4.0], \"test_x\": [5.0, 6.0], \"test_y\": [5.0, 7.0], \"intercept\": 0.9999999999999988, \"slope\": 0.8000000000000004, \"train_sse\": 0.8, \"train_rmse\": 0.4, \"test_predictions\": [5.000000000000001, 5.800000000000002], \"test_rmse\": 0.8485281374238559, \"baseline_rmse\": 3.5440090293338704, \"test_r2\": 0.2800000000000019}",
+    "stderr": "",
+    "dependencies": {
+      "python": "3.13.5",
+      "numpy": "2.5.5"
+    },
+    "installation_note": "python命令不存在；python3可用。scipy缺失，pip --user受PEP668环境管理限制，未强行安装或更改系统。改用现有NumPy实现，非伪装为sklearn/statsmodels运行。"
+  },
+  "verification_status": "已实跑且独立重跑一致；正文关键数值核验通过；当前统一evidence schema校验通过（自写完整关键词校验器）",
+  "risks_and_not_run": [
+    "仅5个训练点及2个外推测试点；指标不稳定；无因果含义",
+    "未运行置信区间、正则化调参和真实外部验证"
+  ],
+  "title": "回归预测",
+  "author_role": "statistics",
+  "author_agent_id": "6a93fc98-3ec8-4900-9aa4-5037ddee41e0",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/05_regression.py",
+  "code_ran": true,
+  "expected_outputs": {
+    "synthetic": true,
+    "train_x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "train_y": [
+      1.0,
+      2.0,
+      2.0,
+      4.0,
+      4.0
+    ],
+    "test_x": [
+      5.0,
+      6.0
+    ],
+    "test_y": [
+      5.0,
+      7.0
+    ],
+    "intercept": 0.9999999999999988,
+    "slope": 0.8000000000000004,
+    "train_sse": 0.8,
+    "train_rmse": 0.4,
+    "test_predictions": [
+      5.000000000000001,
+      5.800000000000002
+    ],
+    "test_rmse": 0.8485281374238559,
+    "baseline_rmse": 3.5440090293338704,
+    "test_r2": 0.2800000000000019
+  },
+  "reproduction_steps": [
+    "确认Python 3与NumPy可导入；不需要scipy/sklearn/statsmodels。",
+    "执行：python3 examples/05_regression.py",
+    "查看输出JSON与章节四节手算；脚本中assert应无异常并以退出码0结束。",
+    "按evidence中输入逐步复算；文档中的有限小数是实跑结果的舍入，并非额外精度声明。"
+  ],
+  "references": [
+    {
+      "title": "scikit-learn线性模型官方文档",
+      "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+      "accessed_on": "2026-11-25",
+      "notes": "本轮WebFetch成功读取；核对OLS平方残差目标、共线性与Ridge惩罚"
+    }
+  ],
+  "zh_char_count_est": 1554,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5"
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:14.997562-06:00",
+    "command": "python3 examples/05_regression.py",
+    "notes": "独立重跑成功，全部assert通过。仅NumPy实现；未调用通用ARIMA或sklearn算法。"
+  },
+  "document_checks": {
+    "sections": "四主节标题及顺序通过",
+    "synthetic_label": true,
+    "zh_char_count": 1554,
+    "numeric_checks": [
+      {
+        "output_key": "train_rmse",
+        "index": null,
+        "rounded_value": "0.400000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "test_predictions",
+        "index": 0,
+        "rounded_value": "5.000000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "test_predictions",
+        "index": 1,
+        "rounded_value": "5.800000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "test_rmse",
+        "index": null,
+        "rounded_value": "0.848528",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "baseline_rmse",
+        "index": null,
+        "rounded_value": "3.544009",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "test_r2",
+        "index": null,
+        "rounded_value": "0.280000",
+        "found_in_markdown": true
+      }
+    ],
+    "hand_calculations": "正文提供的推导已逐式对照；浮点零不要求绝对等于0",
+    "standards_read": "standards.md",
+    "catalog_review_foci": [
+      {
+        "focus": "区分回归、拟合与预测三个概念",
+        "coverage": "一节区分回归/拟合/插值与泛化；二节给误差假设"
+      },
+      {
+        "focus": "训练/验证划分与泄漏",
+        "coverage": "一、三节规定训练/验证/测试及组/时序划分"
+      },
+      {
+        "focus": "不把相关写成因果",
+        "coverage": "一、三节声明相关不等于因果"
+      },
+      {
+        "focus": "须有朴素基线比较",
+        "coverage": "四节实算训练均值基线RMSE"
+      }
+    ],
+    "scope": "只审核并写入本人七章21文件；未运行共享总审核脚本以免产生其他文件"
+  },
+  "file_hashes_sha256": {
+    "markdown": "9499dd25f886bf7a2cd49a9426c920093a5e0dce601fc05afb3bcf14c86b54f5",
+    "example": "152fb4c2f64624a195b297da2fa2dd2d025aa1a1c416e36e1eb34e9879e68d04"
+  },
+  "notes": "作者为角色标识，不伪造人名；合成输入非实测。完整风险及未跑项目见risks_and_not_run。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "schema_sha256": "3bd66a890f3109bb575a1825da411f036af504a902ff1a6c60e23c92bb393064",
+    "result": "passed",
+    "errors": [],
+    "validator": "内存运行的自写Python校验器，完整覆盖当前schema全部断言关键词；jsonschema库未安装，未冒称运行该库",
+    "supported_assertions": [
+      "type（含联合类型）",
+      "required",
+      "additionalProperties",
+      "properties",
+      "pattern",
+      "minLength",
+      "enum",
+      "items",
+      "minItems"
+    ],
+    "negative_tests_passed": 7,
+    "validated_at": "2026-11-25T08:39:43.281969-06:00"
+  }
+}

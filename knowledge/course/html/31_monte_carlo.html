@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>蒙特卡洛方法</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 蒙特卡洛方法</nav>
+<article>
+<h1 id="31-蒙特卡洛方法-用抽样估计-并诚实报告不确定性">31 蒙特卡洛方法：用抽样估计，并诚实报告不确定性</h1>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>蒙特卡洛方法通过随机抽样近似概率、期望或积分。它不是“不断随机试到想要答案”，而是先定义一个具有正确期望的随机量，再用样本平均估计，并衡量抽样波动。输入需要明确分布、被估计量、样本数、随机数生成器和种子；输出应包含点估计、标准误或适当区间，而不只是一个看似精确的小数。</p>
+<p>常见流程为：把问题写成期望；确认能够正确抽样；生成样本；计算每次试验的统计量；汇总均值及方差；估计不确定性；与解析小例或其他数值法对照；最后检查计算预算与模型假设。本章只抽一万个点，分多个样本数比较，不做巨量实验，也不把随机波动包装成算法必然规律。</p>
+<p>伪随机数是确定性算法生成的序列，不是物理真随机。固定种子 2026 是为了让相同代码、相同版本环境可复核，不意味着该种子代表全部可能结果。NumPy 的 default_rng 创建 Generator，当前默认使用 PCG64；版本间随机流不承诺永久一致，所以证据同时记录版本，不能只记种子而忽略生成器和调用顺序。</p>
+<h2 id="二-原理">二、原理</h2>
+<h3 id="从积分到估计量">从积分到估计量</h3>
+<p>目标为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi><mo>=</mo><msubsup><mo largeop="true" movablelimits="false">∫</mo><mn>0</mn><mn>1</mn></msubsup><msup><mi>u</mi><mn>2</mn></msup><mspace width="0.17em"/><mi>d</mi><mi>u</mi><mo>=</mo><mn>1</mn><mo>/</mo><mn>3</mn></mrow></math>。令 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>U</mi><mo>∼</mo><mi mathvariant="normal">Uniform</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></math>，则 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi><mo>=</mo><mi>E</mi><mo stretchy="false">[</mo><msup><mi>U</mi><mn>2</mn></msup><mo stretchy="false">]</mo></mrow></math>。生成近似独立同分布的 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>U</mi><mi>N</mi></msub></mrow></math>，令 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mi>i</mi></msub><mo>=</mo><msubsup><mi>U</mi><mi>i</mi><mn>2</mn></msubsup></mrow></math>，估计量 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mi>I</mi><mo>ˆ</mo></mover><mi>N</mi></msub><mo>=</mo><msup><mi>N</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><msub><mo largeop="true" movablelimits="false">∑</mo><mi>i</mi></msub><msub><mi>V</mi><mi>i</mi></msub></mrow></math>。<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>N</mi></math> 是抽样次数，不是积分网格数；样本无须均匀排在固定间隔上。</p>
+<p>这里 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo stretchy="false">[</mo><mi>V</mi><mo stretchy="false">]</mo><mo>=</mo><mn>1</mn><mo>/</mo><mn>3</mn></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo stretchy="false">[</mo><msup><mi>V</mi><mn>2</mn></msup><mo stretchy="false">]</mo><mo>=</mo><mi>E</mi><mo stretchy="false">[</mo><msup><mi>U</mi><mn>4</mn></msup><mo stretchy="false">]</mo><mo>=</mo><mn>1</mn><mo>/</mo><mn>5</mn></mrow></math>，故 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>σ</mi><mn>2</mn></msup><mo>=</mo><mi mathvariant="normal">Var</mi><mo stretchy="false">(</mo><mi>V</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo>/</mo><mn>5</mn><mo>-</mo><mn>1</mn><mo>/</mo><mn>9</mn><mo>=</mo><mn>4</mn><mo>/</mo><mn>45</mn></mrow></math>。在独立、同分布、有限方差条件下，平均值方差为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>σ</mi><mn>2</mn></msup><mo>/</mo><mi>N</mi></mrow></math>，标准误为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>σ</mi><mo>/</mo><msqrt><mi>N</mi></msqrt></mrow></math>。要把典型标准误减半，通常需要约四倍样本；减到十分之一需约一百倍样本，而不是十倍。</p>
+<p>真实问题往往不知道 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>σ</mi></math>，可用样本标准差 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mo>=</mo><msqrt><mrow><mo largeop="true" movablelimits="false">∑</mo><mo stretchy="false">(</mo><msub><mi>V</mi><mi>i</mi></msub><mo>-</mo><mover accent="true"><mi>V</mi><mo>¯</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>/</mo><mo stretchy="false">(</mo><mi>N</mi><mo>-</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msqrt></mrow></math> 估计，于是 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>S</mi><mi>E</mi></mrow><mo>ˆ</mo></mover><mo>=</mo><mi>s</mi><mo>/</mo><msqrt><mi>N</mi></msqrt></mrow></math>。脚本用 <code>std(ddof=1)</code>，其中 ddof 为一使方差分母为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>-</mo><mn>1</mn></mrow></math>；默认 ddof 为零，两者不能不加说明混用。标准差描述单次样本的离散程度，标准误描述样本均值的波动，它们不是一回事。</p>
+<h3 id="区间不是单次正确保证">区间不是单次正确保证</h3>
+<p>中心极限定理在合适条件下使样本均值近似正态，本章用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>I</mi><mo>ˆ</mo></mover><mo>±</mo><mn>1.96</mn><mover accent="true"><mrow><mi>S</mi><mi>E</mi></mrow><mo>ˆ</mo></mover></mrow></math> 构造近似百分之九十五区间。此积分变量并非正态，所以这不是有限样本精确覆盖区间；正态总体的未知方差均值常用 t 区间，本例只用大样本正态近似，不能把 NIST 的精确正态情形直接当成全部依据。</p>
+<p>置信水平描述重复按相同程序抽样、构造区间时的长期覆盖表现；对已算出的一条区间，真值要么在里面、要么不在，不能保证必覆盖，也不宜说“固定真值此刻有百分之九十五概率在区间内”。本例特意如实展示一次未覆盖，不换种子掩盖它。</p>
+<p>大数定律支持样本数增大时的收敛，不表示单次误差随每一次增加样本都单调下降。<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>/</mo><msqrt><mi>N</mi></msqrt></mrow></math> 是满足条件下标准误的量级，不是已知单次绝对误差的上界。相关样本会改变有效样本量；重尾导致无限方差时，上述方差和区间论证也可能失效。MCMC 的相关链不能直接无脑套独立样本标准误。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>当维度高、形状复杂、解析积分困难或模拟本身自然产生随机量时，蒙特卡洛很有用，例如系统可靠性、排队损失、风险传播与复杂几何体积估计。它对维度的误差阶不直接出现指数项，但每个样本的成本和方差仍可能随维度变大，不能简单宣称高维问题都便宜。</p>
+<p>本章的一维光滑积分，用解析公式或常规求积通常更高效；选它是为核验而不是显示蒙特卡洛最优。稀有事件若几乎从不出现，普通采样会极低效，可能需重要性抽样等方差缩减；但必须正确加权。抽样分布错了、模拟模型错了、遗漏系统性风险时，更多样本只会把错误答案算得更稳定。</p>
+<p>与元胞自动机相比，蒙特卡洛强调概率抽样和统计误差，元胞强调局部状态演化，两者可组合但不等同。与确定性优化相比，估计期望也不是寻找最大值，不能把“抽到一个好点”当作证明全局最优。</p>
+<h2 id="四-示例">四、示例</h2>
+<p>【合成示例】从 Uniform(0,1) 抽一万个数，对前一百、前一千、全部一万个分别估计积分。为了节省计算，三种规模使用同一批样本的前缀，因此三个估计之间相关，并不是三次独立重复；每个前缀内部仍按独立抽样模型分析。</p>
+<p>可先手算前三个样本贡献：约 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>0.178935</mn><mn>2</mn></msup><mo>=</mo><mn>0.032018</mn></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>0.639913</mn><mn>2</mn></msup><mo>=</mo><mn>0.409489</mn></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>0.467268</mn><mn>2</mn></msup><mo>=</mo><mn>0.218340</mn></mrow></math>。它们的平均约为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>0.219949</mn></math>；这只是前三点均值，不是整百点估计。完整统计量必须把相应前缀都纳入求和。理论上 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>=</mo><mn>100</mn></mrow></math> 的标准误约为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>0.029814</mn></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>=</mo><mn>10000</mn></mrow></math> 则约 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>0.002981</mn></math>，相差十倍。</p>
+<pre><code>{
+  &quot;first_five_u&quot;: [
+    0.17893481367543618,
+    0.6399131657151546,
+    0.4672684011434851,
+    0.37050052710804804,
+    0.3549173343096512
+  ],
+  &quot;first_five_squares&quot;: [
+    0.032017667545063064,
+    0.40948885965559084,
+    0.2183397587071889,
+    0.13727064058734145,
+    0.12596631419346874
+  ],
+  &quot;estimates&quot;: [
+    {
+      &quot;N&quot;: 100,
+      &quot;estimate&quot;: 0.33653176617524383,
+      &quot;standard_error&quot;: 0.027938067586709255,
+      &quot;theoretical_se&quot;: 0.029814239699997195,
+      &quot;ci95_normal&quot;: [
+        0.2817731537052937,
+        0.39129037864519395
+      ],
+      &quot;absolute_error&quot;: 0.0031984328419105146,
+      &quot;contains_truth&quot;: true
+    },
+    {
+      &quot;N&quot;: 1000,
+      &quot;estimate&quot;: 0.35364799628011845,
+      &quot;standard_error&quot;: 0.009474917696723586,
+      &quot;theoretical_se&quot;: 0.009428090415820633,
+      &quot;ci95_normal&quot;: [
+        0.3350771575945402,
+        0.3722188349656967
+      ],
+      &quot;absolute_error&quot;: 0.020314662946785134,
+      &quot;contains_truth&quot;: false
+    },
+    {
+      &quot;N&quot;: 10000,
+      &quot;estimate&quot;: 0.3384511365041827,
+      &quot;standard_error&quot;: 0.0030006574157946126,
+      &quot;theoretical_se&quot;: 0.00298142396999972,
+      &quot;ci95_normal&quot;: [
+        0.33256984796922523,
+        0.34433242503914013
+      ],
+      &quot;absolute_error&quot;: 0.0051178031708493665,
+      &quot;contains_truth&quot;: true
+    }
+  ]
+}</code></pre>
+<p>实际一千点估计的绝对误差反而比一百点更大，而且近似区间未包含三分之一；这既不是程序一定有错，也不是置信区间毫无意义，而是说明单次误差和覆盖没有确定保证。一万点区间包含真值，但同样不能据一次命中宣称覆盖率已经验证。</p>
+<p>验收只断言样本落在合法区间、估计在零和一之间、理论标准误比例为十，不断言误差必须单调下降，也不要求每条区间覆盖。练习可先估算要把理论标准误再减半需多少点，再改变样本预算；若要估计实际覆盖率，需要多次独立重复并报告重复数，不能复用本例三个相关前缀充当覆盖率研究。</p>
+<h3 id="重跑与验收记录">重跑与验收记录</h3>
+<p>命令：<code>python3 examples/31_monte_carlo.py</code>。依赖 Python 3.13.5、NumPy 2.5.5，无安装步骤。数据均自造；本例使用 <code>np.random.default_rng(2026)</code> 初始化生成器，并用 <code>rng.random(10000)</code> 抽样，再以同一批样本的前 100、1000、10000 个值估计积分，会消耗随机数。以上数字来自本次实际执行，退出码零、断言通过。重跑应输出合法 JSON，<code>checks</code> 全为 true；逐项对照 <code>output</code>，浮点末位允许微小差异。完整输入、参数、stdout、版本、警示与来源核验见 <code>../evidence/31_monte_carlo.json</code>。脚本不读写其他课程文件，不把教学模拟当现实实测。</p>
+<h3 id="参考资料-本轮已用-WebFetch-核实可读">参考资料（本轮已用 WebFetch 核实可读）</h3>
+<ul>
+<li><a href="https://numpy.org/doc/stable/reference/random/generator.html">NumPy Generator、default_rng 与版本说明</a>。</li>
+<li><a href="https://numpy.org/doc/stable/reference/generated/numpy.std.html">NumPy std 与 ddof</a>。</li>
+<li><a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm">NIST 均值置信区间与覆盖含义</a>。</li>
+</ul>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

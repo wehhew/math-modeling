@@ -1,0 +1,7 @@
+{
+  "sense": "minimize",
+  "variables": [{"name": "x", "type": "continuous", "lb": 0, "ub": 1}],
+  "objective": {"x": 1},
+  "constraints": [{"name": "too", "coefs": {"x": 1}, "sense": ">=", "rhs": 2}],
+  "time_limit_sec": 5
+}

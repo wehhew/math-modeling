@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>灰色关联分析</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 灰色关联分析</nav>
+<article>
+<h1 id="23_grey_relation-灰色关联分析">23_grey_relation：灰色关联分析</h1>
+<p>作者：数模论文与评审导师。本文限定为Deng型关联系数的加权评价，不把各种“灰关联”变体混成一个公式；所有算例数据均为合成。</p>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>灰色关联分析通过比较序列或方案与参考序列的接近程度，给出关联度。参考序列可以是按时间排列的目标轨迹，也可以是多指标评价中的理想方案。这里主要讲后者：用当前指标最佳值构成理想参考，再看每个候选方案有多接近。</p>
+<p>“灰”常用于描述信息不完全，但这不意味着缺数也可以直接计算，更不表示少量数据一定足以可靠决策。方法仍要求明确的数据来源、可比口径、方向规则和参考标准。输入包括方案—指标矩阵、各指标方向、参考序列、权重和分辨系数ρ；输出是各坐标的关联系数以及综合关联度，通常按关联度从大到小排序。</p>
+<p>使用步骤应固定为：明确比较对象和参考含义；处理缺失与异常；无量纲化并统一优劣方向；构造参考序列；计算绝对差矩阵；在全矩阵上寻找差的最小值和最大值；计算关联系数；按权重汇总；检验ρ、权重和预处理变化的影响。报告“灰关联度为0.8”而不公开参考、极值范围和预处理方法，别人无法复算。</p>
+<h2 id="二-原理">二、原理</h2>
+<p>设x_ij为方案i在指标j上的原始值，i=1,…,m，j=1,…,n。本章采用按列极差变换，a_j=min_i x_ij，b_j=max_i x_ij。对于效益型指标，z_ij=(x_ij−a_j)/(b_j−a_j)；成本型指标，z_ij=(b_j−x_ij)/(b_j−a_j)。这样z∈[0,1]且越大越好。常量列b_j=a_j会除零，应删除并重定权重或另立规则，不应无解释地用软件填0。</p>
+<p>该变换适合当前候选集的单调型指标。若比较时间轨迹，有时采用初值化z_i(k)=x_i(k)/x_i(1)，前提是首值非零且基期有实际含义；它强调相对基期变化，不等于极差变换。均值化、初值化、极差化各有解释，不能只笼统写“标准化”，也不能把不同变换后的关联度直接比较。</p>
+<p>对于本章决策评价，定义参考z_0=(1,…,1)，绝对差为Δ_ij=|z_0j−z_ij|，并定义<strong>全局</strong>极值：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>Δ</mi><mo lspace="0.16em" rspace="0.16em">min</mo></msub><mo>=</mo><munder><mo lspace="0.16em" rspace="0.16em">min</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></munder><msub><mi>Δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mspace width="2em"/><msub><mi>Δ</mi><mo lspace="0.16em" rspace="0.16em">max</mo></msub><mo>=</mo><munder><mo lspace="0.16em" rspace="0.16em">max</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></munder><msub><mi>Δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>.</mi></mrow></math>
+<p>这里同时遍历所有候选方案和所有指标，不是每个方案各自找最大最小；不把参考序列额外当成待排序方案参与权重计算。关联系数与加权关联度为：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>ξ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>Δ</mi><mo lspace="0.16em" rspace="0.16em">min</mo></msub><mo>+</mo><mi>ρ</mi><msub><mi>Δ</mi><mo lspace="0.16em" rspace="0.16em">max</mo></msub></mrow><mrow><msub><mi>Δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><mi>ρ</mi><msub><mi>Δ</mi><mo lspace="0.16em" rspace="0.16em">max</mo></msub></mrow></mfrac><mo>,</mo><mspace width="2em"/><msub><mi>Γ</mi><mi>i</mi></msub><mo>=</mo><munderover><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>w</mi><mi>j</mi></msub><msub><mi>ξ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mspace width="1em"/><msub><mi>w</mi><mi>j</mi></msub><mo>≥</mo><mn>0</mn><mo>,</mo><mspace width="0.25em"/><munder><mo largeop="true" movablelimits="false">∑</mo><mi>j</mi></munder><msub><mi>w</mi><mi>j</mi></msub><mo>=</mo><mn>1.</mn></mrow></math>
+<p>ρ是分辨系数，本文取0<ρ≤1，常用0.5，但不是统计估计出来的最佳常数。部分文献把范围写作[0,1]；本文排除0，是为了避免Δ_min=0且某个Δ_ij=0时出现0/0。若Δ_max=0，则所有比较值都与参考完全重合，公式仍为0/0，应按预先约定报告所有关联度为1且并列，不可机械代入。</p>
+<p>在Δ_max>0时，关联系数为正，差越小，系数越大。在本例Δ_min=0下，ξ=ρ/(Δ+ρ)，ρ增大使非零差对应的系数向1靠拢、压缩对比；减小ρ会更突出非常接近参考的位置。不能简单说ρ越小就“越准确”，更不能看到想要的排名后选择ρ。不同方案的加权关联度对ρ的反应可能不同，排序可能改变。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>可用于多指标方案评价、工艺参数组合比较，也可描述同频且对齐序列相对参考轨迹的接近程度。若坐标是时间，必须交代采样间隔、基期和滞后；把季度数据与月度数据直接逐点比，或者忽略延迟响应，会制造无意义的相似程度。缺失值需独立处理并披露，公式不会自动识别缺失机制。</p>
+<p>灰关联<strong>不是Pearson相关系数，也不是因果强度</strong>。Pearson用中心化协方差衡量线性共同变化，可正可负；这里的ξ和Γ是特定变换下对参考的正向接近指标。共同趋势、规模或归一化方式都能影响结果，Γ高不能证明“该因素驱动了目标”，更不能写成“因果贡献率为Γ”。如果需要预测，还须建立预测模型并用留出数据检验，排序本身没有预测误差指标。</p>
+<p>与TOPSIS相比，本章先将绝对差转成有界系数再加权；TOPSIS在加权坐标空间计算正负理想点距离。两者不必给出相同排序。与灰色预测GM(1,1)相比，本章没有累加生成、微分方程或未来值外推，不能把“灰色”二字当作可互换的理由。</p>
+<p>易错点包括：各行各算一套Δ_max导致失去统一尺度；成本方向未翻转；把参考包含在哪个集合中说不清；不同指标单位未处理；只报告ρ=0.5而称结果稳定。对于新增候选、极端值和权重来源，也应检查排序是否依赖少数设定。</p>
+<h2 id="四-示例">四、示例</h2>
+<p><strong>【合成示例】按性能和成本比较A、B、C。</strong> 性能越大越好，成本越小越好，权重预先设为(0.6,0.4)：</p>
+<table><thead><tr><th>方案</th><th>性能分</th><th>成本（万元）</th></tr></thead><tbody>
+<tr><td>A</td><td>80</td><td>10</td></tr>
+<tr><td>B</td><td>70</td><td>6</td></tr>
+<tr><td>C</td><td>90</td><td>14</td></tr>
+</tbody></table>
+<p>性能最小70、最大90，成本最小6、最大14。A的性能变换为(80−70)/(90−70)=0.5，成本变换为(14−10)/(14−6)=0.5。同理：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>Z</mi><mo>=</mo><mrow><mo>(</mo><mtable><mtr><mtd><mn>0.5</mn></mtd><mtd><mn>0.5</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr></mtable><mo>)</mo></mrow><mo>,</mo><mspace width="1em"/><msub><mi>z</mi><mn>0</mn></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo stretchy="false">)</mo><mo>,</mo><mspace width="1em"/><mi>Δ</mi><mo>=</mo><mrow><mo>(</mo><mtable><mtr><mtd><mn>0.5</mn></mtd><mtd><mn>0.5</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow><mi>.</mi></mrow></math>
+<p>遍历Δ的全部六个元素，Δ_min=0、Δ_max=1。取ρ=0.5，则Δ=0、0.5、1时，关联系数分别为0.5/0.5=1、0.5/1=0.5、0.5/1.5=1/3。系数矩阵为：</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>Ξ</mi><mo>=</mo><mrow><mo>(</mo><mtable><mtr><mtd><mn>0.5</mn></mtd><mtd><mn>0.5</mn></mtd></mtr><mtr><mtd><mrow><mn>1</mn><mo>/</mo><mn>3</mn></mrow></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mrow><mn>1</mn><mo>/</mo><mn>3</mn></mrow></mtd></mtr></mtable><mo>)</mo></mrow><mi>.</mi></mrow></math>
+<p>逐行加权，Γ_A=0.6×0.5+0.4×0.5=0.5；Γ_B=0.6×1/3+0.4×1=0.6；Γ_C=0.6×1+0.4×1/3=11/15≈0.733333333。因此本规则下C>B>A。Γ_C不是73.33%的成功概率，也不是性能导致成功的贡献份额。</p>
+<p>为核对ρ的影响，保持数据与权重不变，另算两组：</p>
+<table><thead><tr><th>ρ</th><th>Γ_A</th><th>Γ_B</th><th>Γ_C</th><th>排序</th></tr></thead><tbody>
+<tr><td>0.25</td><td>0.333333333</td><td>0.520000000</td><td>0.680000000</td><td>C>B>A</td></tr>
+<tr><td>0.50</td><td>0.500000000</td><td>0.600000000</td><td>0.733333333</td><td>C>B>A</td></tr>
+<tr><td>1.00</td><td>0.666666667</td><td>0.700000000</td><td>0.800000000</td><td>C>B>A</td></tr>
+</tbody></table>
+<p>例如ρ=0.25时A各项系数为0.25/(0.5+0.25)=1/3。只能说这三个已计算取值下排名一致，不能据此宣称所有ρ、所有权重都稳健。复算命令：<code>python3 examples/23_grey_relation.py</code>。已实跑主例与三组ρ，脚本含常量列、ρ范围和Δ_max=0的保护处理；未开展外部数据验证。</p>
+<p><strong>参考来源（本次实际读取核对）</strong></p>
+<p>[1] Thanh Nguyen, Asim Bhatti, Samuel Yang, Saeid Nahavandi，2016，“RNA-Seq Count Data Modelling by Grey Relational Analysis and Nonparametric Gaussian Process”，PLOS ONE 11(10):e0164766。已读取PMC全文中Grey relational analysis部分的四步：极差同向化、参考序列、全局差极值系数及加权关联度。这里只借用清楚公开的方法定义，不声称生物医学实证可迁移到本例：<https://pmc.ncbi.nlm.nih.gov/articles/PMC5082617/>。</p>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

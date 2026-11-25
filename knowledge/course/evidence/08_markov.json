@@ -1,0 +1,289 @@
+{
+  "chapter_id": "08_markov",
+  "author": "数模统计与预测导师",
+  "created_at": "2026-11-25T08:33:57.692289-06:00",
+  "data_kind": "全为明确构造的合成教学数据，非实测、非文献实验",
+  "sources": [
+    {
+      "title": "ProbabilityCourse在线教材，11.2.6",
+      "url": "https://probabilitycourse.com/chapter11/11_2_6_stationary_and_limiting_distributions.php",
+      "verification": "本轮WebFetch成功读取",
+      "verified_scope": "核对行概率向量、平稳与极限分布、不可约及非周期条件"
+    }
+  ],
+  "inputs": {
+    "counts": [
+      [
+        8.0,
+        2.0
+      ],
+      [
+        3.0,
+        7.0
+      ]
+    ],
+    "p0": [
+      1.0,
+      0.0
+    ]
+  },
+  "outputs": {
+    "synthetic": true,
+    "counts": [
+      [
+        8.0,
+        2.0
+      ],
+      [
+        3.0,
+        7.0
+      ]
+    ],
+    "P": [
+      [
+        0.8,
+        0.2
+      ],
+      [
+        0.3,
+        0.7
+      ]
+    ],
+    "p0": [
+      1.0,
+      0.0
+    ],
+    "p1": [
+      0.8,
+      0.2
+    ],
+    "p2": [
+      0.7000000000000002,
+      0.30000000000000004
+    ],
+    "stationary": [
+      0.5999999999999996,
+      0.4
+    ],
+    "p20": [
+      0.6000003814697271,
+      0.3999996185302737
+    ],
+    "periodic_counterexample_steps": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ]
+  },
+  "execution": {
+    "method": "实际运行独立Python脚本，内置assert断言通过；文档另有可跟算推导",
+    "command": "python3 examples/08_markov.py",
+    "resolved_interpreter": "/usr/bin/python3",
+    "returncode": 0,
+    "stdout": "{\"synthetic\": true, \"counts\": [[8.0, 2.0], [3.0, 7.0]], \"P\": [[0.8, 0.2], [0.3, 0.7]], \"p0\": [1.0, 0.0], \"p1\": [0.8, 0.2], \"p2\": [0.7000000000000002, 0.30000000000000004], \"stationary\": [0.5999999999999996, 0.4], \"p20\": [0.6000003814697271, 0.3999996185302737], \"periodic_counterexample_steps\": [[0.0, 1.0], [1.0, 0.0], [0.0, 1.0], [1.0, 0.0]]}",
+    "stderr": "",
+    "dependencies": {
+      "python": "3.13.5",
+      "numpy": "2.5.5"
+    },
+    "installation_note": "python命令不存在；python3可用。scipy缺失，pip --user受PEP668环境管理限制，未强行安装或更改系统。改用现有NumPy实现，非伪装为sklearn/statsmodels运行。"
+  },
+  "verification_status": "已实跑且独立重跑一致；正文关键数值核验通过；当前统一evidence schema校验通过（自写完整关键词校验器）",
+  "risks_and_not_run": [
+    "转移计数为合成；没有对真实序列检验齐次性与马尔科夫性",
+    "未执行参数不确定性、平滑或区间估计"
+  ],
+  "title": "马尔可夫预测",
+  "author_role": "statistics",
+  "author_agent_id": "6a93fc98-3ec8-4900-9aa4-5037ddee41e0",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/08_markov.py",
+  "code_ran": true,
+  "expected_outputs": {
+    "synthetic": true,
+    "counts": [
+      [
+        8.0,
+        2.0
+      ],
+      [
+        3.0,
+        7.0
+      ]
+    ],
+    "P": [
+      [
+        0.8,
+        0.2
+      ],
+      [
+        0.3,
+        0.7
+      ]
+    ],
+    "p0": [
+      1.0,
+      0.0
+    ],
+    "p1": [
+      0.8,
+      0.2
+    ],
+    "p2": [
+      0.7000000000000002,
+      0.30000000000000004
+    ],
+    "stationary": [
+      0.5999999999999996,
+      0.4
+    ],
+    "p20": [
+      0.6000003814697271,
+      0.3999996185302737
+    ],
+    "periodic_counterexample_steps": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ]
+  },
+  "reproduction_steps": [
+    "确认Python 3与NumPy可导入；不需要scipy/sklearn/statsmodels。",
+    "执行：python3 examples/08_markov.py",
+    "查看输出JSON与章节四节手算；脚本中assert应无异常并以退出码0结束。",
+    "按evidence中输入逐步复算；文档中的有限小数是实跑结果的舍入，并非额外精度声明。"
+  ],
+  "references": [
+    {
+      "title": "ProbabilityCourse在线教材，11.2.6",
+      "url": "https://probabilitycourse.com/chapter11/11_2_6_stationary_and_limiting_distributions.php",
+      "accessed_on": "2026-11-25",
+      "notes": "本轮WebFetch成功读取；核对行概率向量、平稳与极限分布、不可约及非周期条件"
+    }
+  ],
+  "zh_char_count_est": 1548,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5"
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:15.148706-06:00",
+    "command": "python3 examples/08_markov.py",
+    "notes": "独立重跑成功，全部assert通过。仅NumPy实现；未调用通用ARIMA或sklearn算法。"
+  },
+  "document_checks": {
+    "sections": "四主节标题及顺序通过",
+    "synthetic_label": true,
+    "zh_char_count": 1548,
+    "numeric_checks": [
+      {
+        "output_key": "p2",
+        "index": 0,
+        "rounded_value": "0.700000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "p2",
+        "index": 1,
+        "rounded_value": "0.300000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "stationary",
+        "index": 0,
+        "rounded_value": "0.600000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "stationary",
+        "index": 1,
+        "rounded_value": "0.400000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "p20",
+        "index": 0,
+        "rounded_value": "0.600000381470",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "p20",
+        "index": 1,
+        "rounded_value": "0.399999618530",
+        "found_in_markdown": true
+      }
+    ],
+    "hand_calculations": "正文提供的推导已逐式对照；浮点零不要求绝对等于0",
+    "standards_read": "standards.md",
+    "catalog_review_foci": [
+      {
+        "focus": "状态定义必须可操作",
+        "coverage": "一、四节给每日二值告警状态约定"
+      },
+      {
+        "focus": "齐次（时齐）假设及其不适用情形",
+        "coverage": "一节讨论齐次性、运行时长/策略变化等不适用情形"
+      },
+      {
+        "focus": "转移矩阵估计与平衡分布的条件",
+        "coverage": "二、四节给计数估计、平稳存在/唯一/收敛及周期反例"
+      }
+    ],
+    "scope": "只审核并写入本人七章21文件；未运行共享总审核脚本以免产生其他文件"
+  },
+  "file_hashes_sha256": {
+    "markdown": "40f4cf0fbc09ed7c8b2de2bcbbdf50a56243530c768d619f80e13a5979f45950",
+    "example": "5d6efb55b630d149348966edbda815d28955069ec08e2e90f6643ea91edb9476"
+  },
+  "notes": "作者为角色标识，不伪造人名；合成输入非实测。完整风险及未跑项目见risks_and_not_run。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "schema_sha256": "3bd66a890f3109bb575a1825da411f036af504a902ff1a6c60e23c92bb393064",
+    "result": "passed",
+    "errors": [],
+    "validator": "内存运行的自写Python校验器，完整覆盖当前schema全部断言关键词；jsonschema库未安装，未冒称运行该库",
+    "supported_assertions": [
+      "type（含联合类型）",
+      "required",
+      "additionalProperties",
+      "properties",
+      "pattern",
+      "minLength",
+      "enum",
+      "items",
+      "minItems"
+    ],
+    "negative_tests_passed": 7,
+    "validated_at": "2026-11-25T08:39:43.283212-06:00"
+  }
+}

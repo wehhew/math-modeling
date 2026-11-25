@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChapterEvidence",
+  "type": "object",
+  "required": [
+    "chapter_id",
+    "title",
+    "author_role",
+    "example_kind",
+    "synthetic_data",
+    "code_ran",
+    "inputs",
+    "expected_outputs",
+    "reproduction_steps",
+    "references"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "chapter_id": { "type": "string", "pattern": "^[0-9]{2}_[a-z0-9_]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "author_role": { "type": "string", "enum": ["writing", "statistics", "computing", "models", "coach"] },
+    "author_agent_id": { "type": "string" },
+    "example_kind": { "type": "string", "enum": ["hand_calc", "python", "both"] },
+    "synthetic_data": { "type": "boolean" },
+    "synthetic_label": { "type": "string", "description": "如【合成示例】" },
+    "code_path": { "type": ["string", "null"] },
+    "code_ran": { "type": "boolean" },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ran", "not_ran", "not_applicable"] },
+        "python": { "type": ["string", "null"] },
+        "packages": { "type": "object" },
+        "seed": { "type": ["integer", "string", "null"] },
+        "ran_at": { "type": ["string", "null"] },
+        "command": { "type": ["string", "null"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "inputs": { "description": "示例输入，须足以复算" },
+    "expected_outputs": { "description": "关键数值或结构化结果，须与正文一致且可复算" },
+    "reproduction_steps": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "references": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["title", "url"],
+        "properties": {
+          "title": { "type": "string" },
+          "url": { "type": "string" },
+          "accessed_on": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "zh_char_count_est": { "type": ["integer", "null"] },
+    "notes": { "type": "string" }
+  }
+}

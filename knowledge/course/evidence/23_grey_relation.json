@@ -1,0 +1,320 @@
+{
+  "chapter_id": "23_grey_relation",
+  "title": "灰色关联分析",
+  "author_role": "writing",
+  "author": "数模论文与评审导师",
+  "author_name": "数模论文与评审导师",
+  "author_agent_id": "42d1a90d-8c74-47d9-8e27-d2e95e2f3503",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/23_grey_relation.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:46-06:00",
+    "command": "python3 examples/23_grey_relation.py",
+    "notes": "仅Python标准库，无随机数；本次再次独立运行脚本，exit_code=0，内置断言通过。"
+  },
+  "inputs": {
+    "X": [
+      [
+        80,
+        10
+      ],
+      [
+        70,
+        6
+      ],
+      [
+        90,
+        14
+      ]
+    ],
+    "alternatives": [
+      "A",
+      "B",
+      "C"
+    ],
+    "benefit": [
+      true,
+      false
+    ],
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "normalization": "column min-max; cost reversed",
+    "reference": [
+      1,
+      1
+    ],
+    "delta_extrema_scope": "all alternatives and all criteria",
+    "rho": 0.5,
+    "rho_sensitivity": [
+      0.25,
+      0.5,
+      1.0
+    ]
+  },
+  "expected_outputs": {
+    "X": [
+      [
+        80.0,
+        10.0
+      ],
+      [
+        70.0,
+        6.0
+      ],
+      [
+        90.0,
+        14.0
+      ]
+    ],
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "benefit": [
+      true,
+      false
+    ],
+    "Z": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "reference": [
+      1.0,
+      1.0
+    ],
+    "delta": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    "delta_min": 0.0,
+    "delta_max": 1.0,
+    "rho": 0.5,
+    "coefficients": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.3333333333333333,
+        1.0
+      ],
+      [
+        1.0,
+        0.3333333333333333
+      ]
+    ],
+    "grades": [
+      0.5,
+      0.6,
+      0.7333333333333333
+    ],
+    "sensitivity": {
+      "0.25": [
+        0.3333333333333333,
+        0.52,
+        0.6799999999999999
+      ],
+      "0.5": [
+        0.5,
+        0.6,
+        0.7333333333333333
+      ],
+      "1.0": [
+        0.6666666666666666,
+        0.7,
+        0.8
+      ]
+    }
+  },
+  "actual_outputs": {
+    "X": [
+      [
+        80.0,
+        10.0
+      ],
+      [
+        70.0,
+        6.0
+      ],
+      [
+        90.0,
+        14.0
+      ]
+    ],
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "benefit": [
+      true,
+      false
+    ],
+    "Z": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "reference": [
+      1.0,
+      1.0
+    ],
+    "delta": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    "delta_min": 0.0,
+    "delta_max": 1.0,
+    "rho": 0.5,
+    "coefficients": [
+      [
+        0.5,
+        0.5
+      ],
+      [
+        0.3333333333333333,
+        1.0
+      ],
+      [
+        1.0,
+        0.3333333333333333
+      ]
+    ],
+    "grades": [
+      0.5,
+      0.6,
+      0.7333333333333333
+    ],
+    "sensitivity": {
+      "0.25": [
+        0.3333333333333333,
+        0.52,
+        0.6799999999999999
+      ],
+      "0.5": [
+        0.5,
+        0.6,
+        0.7333333333333333
+      ],
+      "1.0": [
+        0.6666666666666666,
+        0.7,
+        0.8
+      ]
+    }
+  },
+  "execution": {
+    "command": "python3 examples/23_grey_relation.py",
+    "exit_code": 0,
+    "stdout": "{\n  \"X\": [\n    [\n      80.0,\n      10.0\n    ],\n    [\n      70.0,\n      6.0\n    ],\n    [\n      90.0,\n      14.0\n    ]\n  ],\n  \"weights\": [\n    0.6,\n    0.4\n  ],\n  \"benefit\": [\n    true,\n    false\n  ],\n  \"Z\": [\n    [\n      0.5,\n      0.5\n    ],\n    [\n      0.0,\n      1.0\n    ],\n    [\n      1.0,\n      0.0\n    ]\n  ],\n  \"reference\": [\n    1.0,\n    1.0\n  ],\n  \"delta\": [\n    [\n      0.5,\n      0.5\n    ],\n    [\n      1.0,\n      0.0\n    ],\n    [\n      0.0,\n      1.0\n    ]\n  ],\n  \"delta_min\": 0.0,\n  \"delta_max\": 1.0,\n  \"rho\": 0.5,\n  \"coefficients\": [\n    [\n      0.5,\n      0.5\n    ],\n    [\n      0.3333333333333333,\n      1.0\n    ],\n    [\n      1.0,\n      0.3333333333333333\n    ]\n  ],\n  \"grades\": [\n    0.5,\n    0.6,\n    0.7333333333333333\n  ],\n  \"sensitivity\": {\n    \"0.25\": [\n      0.3333333333333333,\n      0.52,\n      0.6799999999999999\n    ],\n    \"0.5\": [\n      0.5,\n      0.6,\n      0.7333333333333333\n    ],\n    \"1.0\": [\n      0.6666666666666666,\n      0.7,\n      0.8\n    ]\n  }\n}\n",
+    "stderr": ""
+  },
+  "reproduction_steps": [
+    "阅读chapters/23_grey_relation.md中明确标记的合成输入和公式。",
+    "在Python 3环境运行：python3 examples/23_grey_relation.py",
+    "将JSON输出的全部中间值和expected_outputs比较，正文仅显示舍入结果。",
+    "审查例中前提与真实应用是否一致；计算通过不等于外部有效性成立。"
+  ],
+  "references": [
+    {
+      "title": "Thanh Nguyen, Asim Bhatti, Samuel Yang, Saeid Nahavandi (2016): RNA-Seq Count Data Modelling by Grey Relational Analysis and Nonparametric Gaussian Process",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5082617/",
+      "accessed_on": "2026-11-25",
+      "read_status": "opened_and_read",
+      "verification_status": "method_definition_checked",
+      "access_method": "WebFetch成功读取，逐段核对GRA-based feature selection四步",
+      "verified_content": [
+        "效益/成本极差变换",
+        "参考序列全1",
+        "全局差极值",
+        "关联系数及加权关联度",
+        "文献取分辨系数0.5"
+      ],
+      "notes": "PLOS ONE 11(10):e0164766开放论文。其范围写[0,1]，本章为避免rho=0的退化采用(0,1]并明示；未复现RNA-seq实验。"
+    }
+  ],
+  "source_verification_status": "列出来源均本次实际打开并读取相关定义；未核全文和未复现实验处单独说明。",
+  "manual_calculation": "正文给主例逐步算式、中间值及结论，并以实跑脚本交叉核对。",
+  "verification_status": "主例实跑通过；正文关键数值已对照；待协调者最终审稿。",
+  "review_foci_check": [
+    {
+      "focus": "灰色关联不是因果",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "也不是Pearson相关，须比较两者",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    },
+    {
+      "focus": "分辨系数等参数的影响与局限",
+      "status": "covered",
+      "location": "原理、使用场景、示例；以该主题文字定位"
+    }
+  ],
+  "zh_char_count_est": 1561,
+  "artifact_sha256": {
+    "markdown": "4d2f854eb06d300d4907728b4220d557b5204c4cd2abd81728178d0534bbf5cb",
+    "code": "4d8bf2a5fec8c32b28d109ffa7700f538057a2ab73afac3f18a3b71c4f8d3b8e"
+  },
+  "remaining_risks": [
+    "只验证三个rho取值下排序一致，不代表全参数稳健",
+    "参考序列、无量纲化和权重影响结论",
+    "未复现来源论文的生物医学应用"
+  ],
+  "notes": "只写本人五章的Markdown、脚本、证据；未修改共享标准、catalog或用户机；参考定义为释义非长段转载。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema.Draft202012Validator",
+    "result": "passed",
+    "validated_at": "2026-11-25T08:39:46-06:00"
+  }
+}

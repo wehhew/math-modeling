@@ -1,0 +1,1627 @@
+{
+  "schema_version": 1,
+  "project_id": "math-modeling-selection",
+  "title": "31 方法选型卡片",
+  "created_on": "2026-11-25",
+  "timezone": "America/Chicago",
+  "language": "zh-CN",
+  "course_root": "knowledge/course",
+  "course_catalog": "knowledge/course/catalog.json",
+  "course_method_index": "knowledge/course/docs/method-index.md",
+  "shared_knowledge_root": null,
+  "disclaimer": "本文件为全部 31 章讲义建立映射，便于按条件筛查。有映射并不表示每种方法都适合当前输入表，更不表示其中任何方法绝对最优。推荐必须基于适用条件与经人审的验证比较，禁止 AI 仅凭方法名称选定。",
+  "task_families": [
+    "regression",
+    "classification",
+    "time_series",
+    "clustering",
+    "evaluation",
+    "optimization",
+    "graph",
+    "mechanism_simulation"
+  ],
+  "role_in_selection_values": [
+    "primary_candidate",
+    "supporting_method"
+  ],
+  "selection_principle": "先用知识条件排除不适用方法，再在共享验证协议下比较候选与基线，最后人审；结论只报告在当前数据、指标与预算下的相对表现。",
+  "methods": [
+    {
+      "chapter_id": "01_ahp",
+      "order": 1,
+      "title": "层次分析法（AHP）",
+      "group": "评价决策",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/01_ahp.md",
+        "example": "examples/01_ahp.py",
+        "evidence": "evidence/01_ahp.json"
+      },
+      "catalog_review_foci": [
+        "一致性检验与RI表的适用条件与阶数限制",
+        "判断矩阵构造与标度",
+        "权重计算步骤可复算",
+        "不把主观权重写成客观真理"
+      ],
+      "task_families": [
+        "evaluation"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "only_if_criteria_and_judgments_exist",
+      "necessary_conditions": [
+        "有明确候选方案与可解释的准则层级",
+        "能获得成对比较或等价的专家偏好判断，且每组因素数量不大",
+        "硬约束方案应先剔除，再做偏好赋权"
+      ],
+      "exclusion_or_warnings": [
+        "不能代替因果识别、时间序列预测或连续变量最优化",
+        "权重是当前决策者的偏好，不是客观真理或贡献率",
+        "评价无标签，不能用分类准确率给 AHP 结果排名",
+        "准则强反馈时普通树状层次可能失真；因素过多会加重判断负担"
+      ],
+      "appropriate_validation": [
+        "报告判断矩阵、权重、CI/CR，并说明 RI 表阶数限制",
+        "做权重扰动后的排序敏感性",
+        "检查倒数一致性、重复计权与新增方案后的排序复核"
+      ],
+      "related_chapters": [
+        "02_fuzzy",
+        "03_topsis",
+        "17_normalization"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/01_ahp.md",
+        "example": "knowledge/course/examples/01_ahp.py",
+        "evidence": "knowledge/course/evidence/01_ahp.json"
+      }
+    },
+    {
+      "chapter_id": "02_fuzzy",
+      "order": 2,
+      "title": "模糊综合评价",
+      "group": "评价决策",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/02_fuzzy.md",
+        "example": "examples/02_fuzzy.py",
+        "evidence": "evidence/02_fuzzy.json"
+      },
+      "catalog_review_foci": [
+        "隶属度不是自动等于概率",
+        "评语集、因素集与合成算子要写清",
+        "与AHP/TOPSIS的分工与适用边界"
+      ],
+      "task_families": [
+        "evaluation"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "only_if_grades_and_membership_definable",
+      "necessary_conditions": [
+        "已定义因素集、评语等级集、权重和单因素隶属矩阵",
+        "指标、等级与测量过程可解释"
+      ],
+      "exclusion_or_warnings": [
+        "隶属度不是自动等于概率，也不能估计事故概率或替代显著性检验",
+        "这不是用训练集学习类别的分类器，没有分类准确率",
+        "安全底线不宜交给加权补偿，应先设否决规则",
+        "不可仅凭缺失后重归一权重改变评价含义而不说明"
+      ],
+      "appropriate_validation": [
+        "公开隶属矩阵与合成算子，并比较算子敏感性",
+        "核对成本型指标映射方向",
+        "保留原始值、隶属向量与聚合结果以便复核"
+      ],
+      "related_chapters": [
+        "01_ahp",
+        "03_topsis"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/02_fuzzy.md",
+        "example": "knowledge/course/examples/02_fuzzy.py",
+        "evidence": "knowledge/course/evidence/02_fuzzy.json"
+      }
+    },
+    {
+      "chapter_id": "03_topsis",
+      "order": 3,
+      "title": "逼近理想解排序法（TOPSIS）",
+      "group": "评价决策",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/03_topsis.md",
+        "example": "examples/03_topsis.py",
+        "evidence": "evidence/03_topsis.json"
+      },
+      "catalog_review_foci": [
+        "指标方向（效益型/成本型）必须正确处理",
+        "规范化与量纲/尺度",
+        "与AHP权重如何衔接（若使用）",
+        "排序对尺度和权重的敏感性"
+      ],
+      "task_families": [
+        "evaluation"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "only_if_indicator_matrix_and_directions_exist",
+      "necessary_conditions": [
+        "候选集已知，指标可测且效益/成本方向明确",
+        "权重有来源（业务约定、AHP 等），方法本身不自动给出“正确权重”"
+      ],
+      "exclusion_or_warnings": [
+        "允许指标补偿，不能用一个极好指标抵消绝对不合格指标",
+        "贴近度不是可跨候选集比较的绝对质量分，也不能当作选择概率",
+        "增加或删除方案可能改变归一化与理想点，出现排名逆转",
+        "评价无标签，不能用准确率排名"
+      ],
+      "appropriate_validation": [
+        "核对按列归一化与成本/效益方向",
+        "报告权重与尺度敏感性、并列容差",
+        "若与灰关联等结果不同，比较假设差异而非只选有利排序"
+      ],
+      "related_chapters": [
+        "01_ahp",
+        "17_normalization",
+        "23_grey_relation"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/03_topsis.md",
+        "example": "knowledge/course/examples/03_topsis.py",
+        "evidence": "knowledge/course/evidence/03_topsis.json"
+      }
+    },
+    {
+      "chapter_id": "04_neural_network",
+      "order": 4,
+      "title": "神经网络基础",
+      "group": "机器学习",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/04_neural_network.md",
+        "example": "examples/04_neural_network.py",
+        "evidence": "evidence/04_neural_network.json"
+      },
+      "catalog_review_foci": [
+        "只讲基础结构、训练要素与局限，不抢07的预测流程",
+        "过拟合、数据需求与不可解释性",
+        "与线性模型的适用比较"
+      ],
+      "task_families": [
+        "regression",
+        "classification"
+      ],
+      "role_in_selection": "supporting_method",
+      "suitable_for_plain_tabular_input": "sometimes_as_model_family",
+      "necessary_conditions": [
+        "样本相对充足，且有理由认为关系含非线性或特征交互",
+        "若用于预测，必须另遵第 07 章的流程与防泄漏协议，不能只用本章示例代替"
+      ],
+      "exclusion_or_warnings": [
+        "样本极少、必须严格解释每个系数、或已有可靠机理方程时，应先考虑线性、浅树或机理模型",
+        "权重不能直接解释为因果效应",
+        "不可用测试集选择训练轮数，也不得把训练误差小当成应用可靠"
+      ],
+      "appropriate_validation": [
+        "若进入预测比较：必须有正确切分、朴素/线性基线，以及与第 05/07 章一致的泄漏控制",
+        "报告超参数来源，避免把测试集当验证集"
+      ],
+      "related_chapters": [
+        "05_regression",
+        "07_nn_forecast",
+        "17_normalization"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/04_neural_network.md",
+        "example": "knowledge/course/examples/04_neural_network.py",
+        "evidence": "knowledge/course/evidence/04_neural_network.json"
+      }
+    },
+    {
+      "chapter_id": "05_regression",
+      "order": 5,
+      "title": "回归预测",
+      "group": "统计预测",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/05_regression.md",
+        "example": "examples/05_regression.py",
+        "evidence": "evidence/05_regression.json"
+      },
+      "catalog_review_foci": [
+        "区分回归、拟合与预测三个概念",
+        "训练/验证划分与泄漏",
+        "不把相关写成因果",
+        "须有朴素基线比较"
+      ],
+      "task_families": [
+        "regression"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "yes_if_labeled_numeric_target",
+      "necessary_conditions": [
+        "存在可观测的连续（或适当编码的）目标，以及预测时可获得的特征",
+        "特征不得包含决策时尚未产生的信息"
+      ],
+      "exclusion_or_warnings": [
+        "相关或回归系数不是因果或政策效应",
+        "不适合未经诊断的远外推、明显选择偏差或制度突变",
+        "不得只报告训练集拟合优度",
+        "离群点应核查来源，不得为提高指标任意删除"
+      ],
+      "appropriate_validation": [
+        "先按时间或分组（若存在）切分，再在训练折内预处理",
+        "必须与训练集均值/中位数等朴素基线在同一测试对象、同一损失下比较",
+        "检查残差结构；小样本须报告点误差与不稳定风险"
+      ],
+      "related_chapters": [
+        "16_fitting",
+        "17_normalization",
+        "06_time_series",
+        "24_pearson"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/05_regression.md",
+        "example": "knowledge/course/examples/05_regression.py",
+        "evidence": "knowledge/course/evidence/05_regression.json"
+      }
+    },
+    {
+      "chapter_id": "06_time_series",
+      "order": 6,
+      "title": "时间序列预测",
+      "group": "统计预测",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/06_time_series.md",
+        "example": "examples/06_time_series.py",
+        "evidence": "evidence/06_time_series.json"
+      },
+      "catalog_review_foci": [
+        "ARIMA等模型的平稳性与差分",
+        "时间方向的验证（不可随机打乱）",
+        "季节性/趋势的识别与局限"
+      ],
+      "task_families": [
+        "time_series"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "yes_if_time_ordered_series",
+      "necessary_conditions": [
+        "有明确时间顺序且口径相对稳定",
+        "声称季节性或周期时，样本须覆盖足够多个周期",
+        "外生变量在预测时刻必须是当时可获得的信息"
+      ],
+      "exclusion_or_warnings": [
+        "禁止随机打乱的交叉验证",
+        "趋势与自相关不是永久规律；结构变化后模型可能失效",
+        "MAPE 在真实值接近零时不可靠",
+        "不可先在整条序列上定阶或缩放再假装回测"
+      ],
+      "appropriate_validation": [
+        "时间方向划分或滚动起源验证，并保留最终测试段以防选模型乐观偏差",
+        "比较持平、均值、季节朴素等基线",
+        "检查残差、区间覆盖与窗口特征是否使用未来信息"
+      ],
+      "related_chapters": [
+        "05_regression",
+        "07_nn_forecast",
+        "08_markov"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/06_time_series.md",
+        "example": "knowledge/course/examples/06_time_series.py",
+        "evidence": "knowledge/course/evidence/06_time_series.json"
+      }
+    },
+    {
+      "chapter_id": "07_nn_forecast",
+      "order": 7,
+      "title": "神经网络预测",
+      "group": "统计预测",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/07_nn_forecast.md",
+        "example": "examples/07_nn_forecast.py",
+        "evidence": "evidence/07_nn_forecast.json"
+      },
+      "catalog_review_foci": [
+        "与04基础篇分工：本篇聚焦预测流程",
+        "时序或样本切分与防泄漏",
+        "与回归/ARIMA基线比较，不默认更优"
+      ],
+      "task_families": [
+        "time_series"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "yes_if_time_ordered_and_enough_samples",
+      "necessary_conditions": [
+        "先理解第 04 章基础，再按时间协议建模",
+        "频率相对固定；样本规模须能支撑网络训练",
+        "外生输入只能使用预测时已知的信息"
+      ],
+      "exclusion_or_warnings": [
+        "不得默认优于回归或时间序列基线",
+        "样本少时复杂网络通常不划算",
+        "教学合成例上的好分数不能外推到真实股价、客流等",
+        "选完结构后不可再按测试表现反复调参"
+      ],
+      "appropriate_validation": [
+        "与第 06 章相同的时间划分/滚动验证",
+        "必须比较持平、线性滞后等基线",
+        "缩放参数只来自过去窗口"
+      ],
+      "related_chapters": [
+        "04_neural_network",
+        "05_regression",
+        "06_time_series"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/07_nn_forecast.md",
+        "example": "knowledge/course/examples/07_nn_forecast.py",
+        "evidence": "knowledge/course/evidence/07_nn_forecast.json"
+      }
+    },
+    {
+      "chapter_id": "08_markov",
+      "order": 8,
+      "title": "马尔可夫预测",
+      "group": "统计预测",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/08_markov.md",
+        "example": "examples/08_markov.py",
+        "evidence": "evidence/08_markov.json"
+      },
+      "catalog_review_foci": [
+        "状态定义必须可操作",
+        "齐次（时齐）假设及其不适用情形",
+        "转移矩阵估计与平衡分布的条件"
+      ],
+      "task_families": [
+        "time_series"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "only_if_operable_states_exist",
+      "necessary_conditions": [
+        "状态定义可操作且数量有限",
+        "用当前状态近似概括历史依赖的假设可辩护",
+        "转移机制在估计期内大致时齐，或明确说明何时失效"
+      ],
+      "exclusion_or_warnings": [
+        "关心连续金额时回归通常更直接，不应无故离散化",
+        "状态不可直接观察时，普通马尔可夫链不够，需另议隐马尔可夫等",
+        "分档边界会改变结论，必须做敏感性分析"
+      ],
+      "appropriate_validation": [
+        "按时间估计转移矩阵，在后续时段评价状态分布或一步转移",
+        "检查时齐性是否被结构变化破坏",
+        "报告状态定义与分档敏感性"
+      ],
+      "related_chapters": [
+        "06_time_series",
+        "05_regression"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/08_markov.md",
+        "example": "knowledge/course/examples/08_markov.py",
+        "evidence": "knowledge/course/evidence/08_markov.json"
+      }
+    },
+    {
+      "chapter_id": "09_linear_programming",
+      "order": 9,
+      "title": "线性规划",
+      "group": "优化",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/09_linear_programming.md",
+        "example": "examples/09_linear_programming.py",
+        "evidence": "evidence/09_linear_programming.json"
+      },
+      "catalog_review_foci": [
+        "标准形：变量、目标、约束、单位",
+        "求解状态：最优/不可行/无界",
+        "敏感性或影子价格的正确解释"
+      ],
+      "task_families": [
+        "optimization"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_decision_model",
+      "necessary_conditions": [
+        "能写成决策变量、线性目标与线性约束，且单位一致",
+        "问题核心是在约束下做最好决定，而不是解释相关关系"
+      ],
+      "exclusion_or_warnings": [
+        "本应整数的人数、车辆等不得连续求解后再四舍五入交差",
+        "必须区分最优、不可行与无界，不可把求解失败只当成代码问题",
+        "输入表本身通常不够，还需要目标与约束的建模声明"
+      ],
+      "appropriate_validation": [
+        "报告求解器状态与可行解",
+        "检查约束是否用尽，并做关键系数敏感性或影子价格的正确解释",
+        "核验量纲"
+      ],
+      "related_chapters": [
+        "10_nonlinear_optimization",
+        "11_integer_programming",
+        "13_multiobjective"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/09_linear_programming.md",
+        "example": "knowledge/course/examples/09_linear_programming.py",
+        "evidence": "knowledge/course/evidence/09_linear_programming.json"
+      }
+    },
+    {
+      "chapter_id": "10_nonlinear_optimization",
+      "order": 10,
+      "title": "非线性优化",
+      "group": "优化",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/10_nonlinear_optimization.md",
+        "example": "examples/10_nonlinear_optimization.py",
+        "evidence": "evidence/10_nonlinear_optimization.json"
+      },
+      "catalog_review_foci": [
+        "凸与非凸的区别",
+        "非凸问题局部最优，不得称为已证全局最优",
+        "初值与求解状态"
+      ],
+      "task_families": [
+        "optimization"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_decision_model",
+      "necessary_conditions": [
+        "目标或约束确实非线性，并写清函数形式与定义域",
+        "须声明问题是否凸；非凸时不得把一次局部解称为已证全局最优"
+      ],
+      "exclusion_or_warnings": [
+        "求解状态不是成功时不得写成已求得最优（例如精度损失导致的非成功状态）",
+        "结果依赖初值时必须报告初值与多次启动",
+        "能写成线性或凸问题时应先用相应精确方法"
+      ],
+      "appropriate_validation": [
+        "报告求解状态、约束违反与目标值",
+        "非凸时多初值，并与解析驻点或简化模型对照（若有）",
+        "在预算内比较更简单的可解结构"
+      ],
+      "related_chapters": [
+        "09_linear_programming",
+        "14_metaheuristics"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/10_nonlinear_optimization.md",
+        "example": "knowledge/course/examples/10_nonlinear_optimization.py",
+        "evidence": "knowledge/course/evidence/10_nonlinear_optimization.json"
+      }
+    },
+    {
+      "chapter_id": "11_integer_programming",
+      "order": 11,
+      "title": "整数规划",
+      "group": "优化",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/11_integer_programming.md",
+        "example": "examples/11_integer_programming.py",
+        "evidence": "evidence/11_integer_programming.json"
+      },
+      "catalog_review_foci": [
+        "整数与连续松弛不可随便四舍五入",
+        "与0-1规划的包含关系要讲清",
+        "可行性检查"
+      ],
+      "task_families": [
+        "optimization"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_decision_model",
+      "necessary_conditions": [
+        "至少部分决策必须为整数，并能写成整数或混合整数模型",
+        "需要检查整数解的可行性，而不是只看连续松弛"
+      ],
+      "exclusion_or_warnings": [
+        "连续松弛再四舍五入不保证可行或最优",
+        "0-1 规划是整数规划的特例，不是另一套无关理论"
+      ],
+      "appropriate_validation": [
+        "报告可行性、目标值，以及求解器给出的最优隙或界（若有）",
+        "与连续松弛对照，说明差距",
+        "小规模实例可用枚举核验"
+      ],
+      "related_chapters": [
+        "09_linear_programming",
+        "12_binary_programming"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/11_integer_programming.md",
+        "example": "knowledge/course/examples/11_integer_programming.py",
+        "evidence": "knowledge/course/evidence/11_integer_programming.json"
+      }
+    },
+    {
+      "chapter_id": "12_binary_programming",
+      "order": 12,
+      "title": "0-1规划",
+      "group": "优化",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/12_binary_programming.md",
+        "example": "examples/12_binary_programming.py",
+        "evidence": "evidence/12_binary_programming.json"
+      },
+      "catalog_review_foci": [
+        "0-1是整数规划的特殊情形，不是另一套无关理论",
+        "逻辑与选择类约束的写法",
+        "不要与一般整数规划重复堆砌"
+      ],
+      "task_families": [
+        "optimization"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_decision_model",
+      "necessary_conditions": [
+        "决策为是否选择或逻辑成对关系，适合 0-1 变量",
+        "逻辑约束写法正确，并明确与一般整数规划的包含关系"
+      ],
+      "exclusion_or_warnings": [
+        "不要与第 11 章重复堆砌成两套理论",
+        "big-M 的尺度不当会造成数值与逻辑错误，必须说明 M 的依据"
+      ],
+      "appropriate_validation": [
+        "检查逻辑约束在所有 0-1 组合下的本意",
+        "小规模精确求解或枚举；大规模须报告界与预算",
+        "可行性检查同整数规划"
+      ],
+      "related_chapters": [
+        "11_integer_programming",
+        "14_metaheuristics"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/12_binary_programming.md",
+        "example": "knowledge/course/examples/12_binary_programming.py",
+        "evidence": "knowledge/course/evidence/12_binary_programming.json"
+      }
+    },
+    {
+      "chapter_id": "13_multiobjective",
+      "order": 13,
+      "title": "多目标优化",
+      "group": "优化",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/13_multiobjective.md",
+        "example": "examples/13_multiobjective.py",
+        "evidence": "evidence/13_multiobjective.json"
+      },
+      "catalog_review_foci": [
+        "Pareto最优与权衡，不把单一加权结果当成唯一客观解",
+        "分层、约束法或权衡曲线",
+        "与单目标规划的关系"
+      ],
+      "task_families": [
+        "optimization"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_decision_model",
+      "necessary_conditions": [
+        "至少两个互相冲突的目标，且每个目标可计算",
+        "需要展示权衡，而不是只交一个加权点"
+      ],
+      "exclusion_or_warnings": [
+        "一组权重的解不是唯一客观答案",
+        "加权和可能遗漏非支撑的 Pareto 点，需用 ε-约束等方法检查",
+        "权重尺度会改变结果，必须说明"
+      ],
+      "appropriate_validation": [
+        "报告一组权衡点或 Pareto 前沿的可复核样本",
+        "比较加权与约束法，检查是否找回遗漏点",
+        "做权重或 ε 的敏感性"
+      ],
+      "related_chapters": [
+        "09_linear_programming",
+        "10_nonlinear_optimization"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/13_multiobjective.md",
+        "example": "knowledge/course/examples/13_multiobjective.py",
+        "evidence": "knowledge/course/evidence/13_multiobjective.json"
+      }
+    },
+    {
+      "chapter_id": "14_metaheuristics",
+      "order": 14,
+      "title": "智能优化（元启发式）",
+      "group": "优化",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/14_metaheuristics.md",
+        "example": "examples/14_metaheuristics.py",
+        "evidence": "evidence/14_metaheuristics.json"
+      },
+      "catalog_review_foci": [
+        "无全局最优保证（除非问题结构另有证明）",
+        "须与可求解的精确方法或简单基线对照",
+        "随机种子与可复现"
+      ],
+      "task_families": [
+        "optimization"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_decision_model",
+      "necessary_conditions": [
+        "已说明精确方法在当前规模或预算下不可行，或仅作对照",
+        "必须同时运行可求解的精确方法或简单基线（若可能）",
+        "固定随机种子以便复现"
+      ],
+      "exclusion_or_warnings": [
+        "无额外结构证明时，不得宣称保证全局最优",
+        "问题是线性规划、凸非线性或规模允许枚举/分枝定界时，应先用精确方法",
+        "有限预算下可能错过已知全局解，必须如实报告"
+      ],
+      "appropriate_validation": [
+        "报告种子、预算、多次运行的分布，而不是只报一次最好值",
+        "与精确解、界或简单局部搜索对照",
+        "检查约束可行性，不能把抽到的好点当作证明"
+      ],
+      "related_chapters": [
+        "10_nonlinear_optimization",
+        "11_integer_programming",
+        "26_tsp",
+        "31_monte_carlo"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/14_metaheuristics.md",
+        "example": "knowledge/course/examples/14_metaheuristics.py",
+        "evidence": "knowledge/course/evidence/14_metaheuristics.json"
+      }
+    },
+    {
+      "chapter_id": "15_interpolation",
+      "order": 15,
+      "title": "插值",
+      "group": "数据处理",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/15_interpolation.md",
+        "example": "examples/15_interpolation.py",
+        "evidence": "evidence/15_interpolation.json"
+      },
+      "catalog_review_foci": [
+        "插值与拟合的区别：过点 vs 近似",
+        "外推风险",
+        "常见方法的适用与振荡问题"
+      ],
+      "task_families": [
+        "regression"
+      ],
+      "role_in_selection": "supporting_method",
+      "suitable_for_plain_tabular_input": "only_if_low_noise_nodes",
+      "necessary_conditions": [
+        "有已知节点且查询点原则上落在节点范围内",
+        "噪声很低或需要精确过点；量纲已统一、横坐标可排序"
+      ],
+      "exclusion_or_warnings": [
+        "不能与拟合混用；有明显噪声时强迫过点会把噪声当规律",
+        "随意外推风险高；多维散点不能直接套一维公式",
+        "节点误差为 0 不能证明方法精度高",
+        "通常不是带标签预测任务的主模型"
+      ],
+      "appropriate_validation": [
+        "用独立保留点、物理上下界和单调性检查",
+        "比较分段线性与样条等不同方法的敏感性",
+        "声明查询范围，避免把外推写成内插"
+      ],
+      "related_chapters": [
+        "16_fitting"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/15_interpolation.md",
+        "example": "knowledge/course/examples/15_interpolation.py",
+        "evidence": "knowledge/course/evidence/15_interpolation.json"
+      }
+    },
+    {
+      "chapter_id": "16_fitting",
+      "order": 16,
+      "title": "拟合",
+      "group": "数据处理",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/16_fitting.md",
+        "example": "examples/16_fitting.py",
+        "evidence": "evidence/16_fitting.json"
+      },
+      "catalog_review_foci": [
+        "拟合与回归/预测的关系与区别",
+        "残差与过拟合",
+        "不得捏合无法复算的系数"
+      ],
+      "task_families": [
+        "regression"
+      ],
+      "role_in_selection": "supporting_method",
+      "suitable_for_plain_tabular_input": "sometimes",
+      "necessary_conditions": [
+        "目标是用简单函数近似一批点，并接受残差",
+        "若用于预测，必须按回归的验证协议评价未见样本"
+      ],
+      "exclusion_or_warnings": [
+        "拟合、回归与预测三个概念不能混称",
+        "训练 SSE 随次数增加通常不升，不能作为选阶唯一依据",
+        "高 R² 不是机制证据；不得为凑曲线随意删点"
+      ],
+      "appropriate_validation": [
+        "预测目标：训练内选阶，独立验证评价",
+        "时间或分组结构须按相应方式划分",
+        "区分程序代回误差与统计泛化误差"
+      ],
+      "related_chapters": [
+        "05_regression",
+        "15_interpolation"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/16_fitting.md",
+        "example": "knowledge/course/examples/16_fitting.py",
+        "evidence": "knowledge/course/evidence/16_fitting.json"
+      }
+    },
+    {
+      "chapter_id": "17_normalization",
+      "order": 17,
+      "title": "归一化（含标准化）",
+      "group": "数据处理",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/17_normalization.md",
+        "example": "examples/17_normalization.py",
+        "evidence": "evidence/17_normalization.json"
+      },
+      "catalog_review_foci": [
+        "归一化参数必须来自训练集，再用于验证/测试",
+        "不同变换的适用",
+        "与量纲、距离类算法的关系"
+      ],
+      "task_families": [
+        "regression",
+        "classification",
+        "clustering",
+        "evaluation"
+      ],
+      "role_in_selection": "supporting_method",
+      "suitable_for_plain_tabular_input": "yes_as_preprocessing",
+      "necessary_conditions": [
+        "后续方法对尺度敏感，或指标量纲不同需要可比",
+        "缩放参数必须只来自训练集或当前训练折，再用于验证/测试"
+      ],
+      "exclusion_or_warnings": [
+        "禁止先在全体数据上计算均值、方差或最值再划分",
+        "编码 ID 与无序类别不可当作连续测度做标准化",
+        "异常值会强烈影响 MinMax 与 z-score；缺失不能默认当 0",
+        "本身不是预测或评价的完整方法"
+      ],
+      "appropriate_validation": [
+        "核查参数未使用测试信息，并保存列名与顺序",
+        "在训练折内比较不同缩放对后续模型验证指标的影响",
+        "检查常数列与部署时的单位漂移"
+      ],
+      "related_chapters": [
+        "18_pca",
+        "19_kmeans",
+        "20_svm",
+        "03_topsis"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/17_normalization.md",
+        "example": "knowledge/course/examples/17_normalization.py",
+        "evidence": "knowledge/course/evidence/17_normalization.json"
+      }
+    },
+    {
+      "chapter_id": "18_pca",
+      "order": 18,
+      "title": "主成分分析（PCA）",
+      "group": "数据处理",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/18_pca.md",
+        "example": "examples/18_pca.py",
+        "evidence": "evidence/18_pca.json"
+      },
+      "catalog_review_foci": [
+        "主成分解释的是方差，不等于监督预测能力",
+        "标准化与否的影响",
+        "不得把PCA当作必定提升预测的步骤"
+      ],
+      "task_families": [
+        "regression",
+        "classification",
+        "clustering"
+      ],
+      "role_in_selection": "supporting_method",
+      "suitable_for_plain_tabular_input": "sometimes_as_reduction",
+      "necessary_conditions": [
+        "主要用于相关连续特征的压缩、可视化或缓解共线性",
+        "是否标准化须在训练折内决定并记录"
+      ],
+      "exclusion_or_warnings": [
+        "主成分解释的是方差，不等于监督预测能力，不得当作必定提升预测的步骤",
+        "线性子空间不能保证展开弯曲流形；极端值可能主导方向",
+        "按目标选主成分或先在全量拟合再切分会造成泄漏"
+      ],
+      "appropriate_validation": [
+        "若进入预测管道，PCA 拟合必须嵌在训练折内",
+        "方差贡献与预测指标分开报告",
+        "检查标准化与否的敏感性"
+      ],
+      "related_chapters": [
+        "17_normalization",
+        "05_regression"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/18_pca.md",
+        "example": "knowledge/course/examples/18_pca.py",
+        "evidence": "knowledge/course/evidence/18_pca.json"
+      }
+    },
+    {
+      "chapter_id": "19_kmeans",
+      "order": 19,
+      "title": "K-means聚类",
+      "group": "聚类与监督学习",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/19_kmeans.md",
+        "example": "examples/19_kmeans.py",
+        "evidence": "evidence/19_kmeans.json"
+      },
+      "catalog_review_foci": [
+        "对尺度敏感，通常需先规范化",
+        "球形簇假设与局部最优",
+        "K的选择与局限，不是分类算法"
+      ],
+      "task_families": [
+        "clustering"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "yes_if_unlabeled_distance_grouping",
+      "necessary_conditions": [
+        "任务是无标签分群，而不是有监督分类",
+        "特征尺度已处理或证明可比较；距离含义可辩护"
+      ],
+      "exclusion_or_warnings": [
+        "K-means 不是分类算法，不能用有标签准确率作为默认成功标准",
+        "轮廓系数等几何指标不等于语义或业务分群质量",
+        "倾向球形簇，对尺度敏感，且可能陷入局部最优",
+        "编码 ID 不得作为连续距离特征"
+      ],
+      "appropriate_validation": [
+        "报告种子、不同 K、标准化与否下的稳定性",
+        "用业务可解释性审核簇，而不是只看轮廓系数",
+        "检查连接膨胀后的重复行是否被当成独立样本"
+      ],
+      "related_chapters": [
+        "17_normalization",
+        "18_pca",
+        "20_svm"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/19_kmeans.md",
+        "example": "knowledge/course/examples/19_kmeans.py",
+        "evidence": "knowledge/course/evidence/19_kmeans.json"
+      }
+    },
+    {
+      "chapter_id": "20_svm",
+      "order": 20,
+      "title": "支持向量机（SVM）",
+      "group": "聚类与监督学习",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/20_svm.md",
+        "example": "examples/20_svm.py",
+        "evidence": "evidence/20_svm.json"
+      },
+      "catalog_review_foci": [
+        "SVM主体是监督分类与回归，不是普通聚类",
+        "若讲支持向量聚类（SVC），须作为独立拓展，不得与K-means混称“SVM聚类分析”",
+        "间隔、核函数与尺度敏感性"
+      ],
+      "task_families": [
+        "classification",
+        "regression"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "yes_if_labeled_target",
+      "necessary_conditions": [
+        "标准 SVM（SVC/SVR）需要标签，用于监督分类或回归",
+        "特征通常需在训练折内缩放"
+      ],
+      "exclusion_or_warnings": [
+        "SVM 主体不是普通聚类；不得与 K-means 混称“SVM 聚类分析”",
+        "若讨论支持向量聚类，必须作为独立拓展并单独验证",
+        "类别不平衡时不能只看准确率"
+      ],
+      "appropriate_validation": [
+        "正确切分；核与正则参数只在训练/验证内选择",
+        "与线性模型和决策树等基线比较，并报告适合不平衡的指标",
+        "记录缩放协议"
+      ],
+      "related_chapters": [
+        "05_regression",
+        "17_normalization",
+        "22_decision_tree",
+        "19_kmeans"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/20_svm.md",
+        "example": "knowledge/course/examples/20_svm.py",
+        "evidence": "knowledge/course/evidence/20_svm.json"
+      }
+    },
+    {
+      "chapter_id": "21_random_forest",
+      "order": 21,
+      "title": "随机森林",
+      "group": "聚类与监督学习",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/21_random_forest.md",
+        "example": "examples/21_random_forest.py",
+        "evidence": "evidence/21_random_forest.json"
+      },
+      "catalog_review_foci": [
+        "必须区分训练集表现与测试集表现",
+        "与单棵决策树的关系",
+        "特征随机与过拟合"
+      ],
+      "task_families": [
+        "classification",
+        "regression"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "yes_if_labeled_target",
+      "necessary_conditions": [
+        "有监督标签，且样本足以支撑集成树",
+        "必须区分训练表现与测试或 OOB 表现"
+      ],
+      "exclusion_or_warnings": [
+        "不得只报训练误差",
+        "OOB 不是在所有抽样与预处理设定下都自动等于独立测试",
+        "特征重要性不等于因果，也受基数和相关特征影响",
+        "小样本或强漂移时结论不稳定"
+      ],
+      "appropriate_validation": [
+        "独立测试或与切分协议一致的评价，并与单棵树、线性/逻辑基线比较",
+        "不平衡时不用准确率作为唯一指标",
+        "预处理与特征选择嵌套在训练内"
+      ],
+      "related_chapters": [
+        "22_decision_tree",
+        "05_regression"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/21_random_forest.md",
+        "example": "knowledge/course/examples/21_random_forest.py",
+        "evidence": "knowledge/course/evidence/21_random_forest.json"
+      }
+    },
+    {
+      "chapter_id": "22_decision_tree",
+      "order": 22,
+      "title": "决策树",
+      "group": "聚类与监督学习",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/22_decision_tree.md",
+        "example": "examples/22_decision_tree.py",
+        "evidence": "evidence/22_decision_tree.json"
+      },
+      "catalog_review_foci": [
+        "划分准则与剪枝/过拟合",
+        "可解释性与不稳定",
+        "为随机森林做概念铺垫但不重复堆砌"
+      ],
+      "task_families": [
+        "classification",
+        "regression"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "yes_if_labeled_target",
+      "necessary_conditions": [
+        "有监督标签，需要可解释的分段规则或作为森林的基学习器",
+        "需要在验证中控制深度或剪枝，不能只靠训练不纯度下降选定结构"
+      ],
+      "exclusion_or_warnings": [
+        "未控制深度的训练拟合很容易过拟合",
+        "树对数据扰动不稳定，单棵树结果须谨慎解释",
+        "不纯度下降不等于测试误差下降"
+      ],
+      "appropriate_validation": [
+        "用验证集或嵌套方式选择深度/剪枝，再在最终测试段评价",
+        "与朴素基线和线性模型比较",
+        "必要时检查不同划分下的规则稳定性"
+      ],
+      "related_chapters": [
+        "21_random_forest",
+        "05_regression"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/22_decision_tree.md",
+        "example": "knowledge/course/examples/22_decision_tree.py",
+        "evidence": "knowledge/course/evidence/22_decision_tree.json"
+      }
+    },
+    {
+      "chapter_id": "23_grey_relation",
+      "order": 23,
+      "title": "灰色关联分析",
+      "group": "关联分析",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/23_grey_relation.md",
+        "example": "examples/23_grey_relation.py",
+        "evidence": "evidence/23_grey_relation.json"
+      },
+      "catalog_review_foci": [
+        "灰色关联不是因果",
+        "也不是Pearson相关，须比较两者",
+        "分辨系数等参数的影响与局限"
+      ],
+      "task_families": [
+        "evaluation"
+      ],
+      "role_in_selection": "supporting_method",
+      "suitable_for_plain_tabular_input": "sometimes_for_association_or_ranking",
+      "necessary_conditions": [
+        "有可比的参考序列与比较序列，并说明无量纲化方式与分辨系数",
+        "序列长度与量纲处理必须事先说明，不能在看完排序后再改预处理"
+      ],
+      "exclusion_or_warnings": [
+        "灰色关联不是因果，也不等同于皮尔逊相关",
+        "不能当作预测准确率，也不能单独证明机制",
+        "分辨系数等参数会改变排序，必须报告"
+      ],
+      "appropriate_validation": [
+        "对分辨系数与无量纲化做敏感性",
+        "与皮尔逊相关对照，解释差异来源",
+        "若用于评价排序，遵守评价任务规则：无标签不用准确率排名"
+      ],
+      "related_chapters": [
+        "24_pearson",
+        "03_topsis"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/23_grey_relation.md",
+        "example": "knowledge/course/examples/23_grey_relation.py",
+        "evidence": "knowledge/course/evidence/23_grey_relation.json"
+      }
+    },
+    {
+      "chapter_id": "24_pearson",
+      "order": 24,
+      "title": "皮尔逊相关系数",
+      "group": "关联分析",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/24_pearson.md",
+        "example": "examples/24_pearson.py",
+        "evidence": "evidence/24_pearson.json"
+      },
+      "catalog_review_foci": [
+        "线性相关，不是因果",
+        "对非线性/异常值的局限",
+        "与灰色关联、回归的比较"
+      ],
+      "task_families": [
+        "regression"
+      ],
+      "role_in_selection": "supporting_method",
+      "suitable_for_plain_tabular_input": "yes_for_eda",
+      "necessary_conditions": [
+        "关注两个连续变量的线性相关，并检查散点与离群点",
+        "样本须成对完整且相对连续；明显非线性或极端点未检查时，不得把系数当成充分证据"
+      ],
+      "exclusion_or_warnings": [
+        "线性相关不是因果，也不适合任意非线性关系",
+        "对异常值敏感；全量两两筛选有多重比较风险，最小 p 值不是发现证明",
+        "本身不是预测模型，不得用相关系数代替验证误差"
+      ],
+      "appropriate_validation": [
+        "同时看散点、可能的非线性与删点敏感性",
+        "报告样本量；探索性筛选与预先假设应分开表述",
+        "若为特征筛选服务，必须在训练集或嵌套验证中进行"
+      ],
+      "related_chapters": [
+        "23_grey_relation",
+        "05_regression"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/24_pearson.md",
+        "example": "knowledge/course/examples/24_pearson.py",
+        "evidence": "knowledge/course/evidence/24_pearson.json"
+      }
+    },
+    {
+      "chapter_id": "25_shortest_path",
+      "order": 25,
+      "title": "最短路径",
+      "group": "图与网络",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/25_shortest_path.md",
+        "example": "examples/25_shortest_path.py",
+        "evidence": "evidence/25_shortest_path.json"
+      },
+      "catalog_review_foci": [
+        "Dijkstra要求非负权",
+        "负权用Bellman-Ford等，并检查负环",
+        "与MST、TSP的区别"
+      ],
+      "task_families": [
+        "graph"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_graph_structure",
+      "necessary_conditions": [
+        "问题是求两点（或单源）之间的最低代价路径",
+        "边权符号与方向已知：非负权才可用 Dijkstra；负权需其他算法并检查负环"
+      ],
+      "exclusion_or_warnings": [
+        "与最小生成树、旅行商问题不是同一问题",
+        "把容量或流量需求误写成最短路会改变题意",
+        "仅有点表而无边与权时，不能直接套算法"
+      ],
+      "appropriate_validation": [
+        "按约束选择算法，并复算路径代价",
+        "可用另一算法在同一小实例上对照",
+        "检查方向、禁行与断开后的可行性"
+      ],
+      "related_chapters": [
+        "26_tsp",
+        "27_mst",
+        "28_max_flow"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/25_shortest_path.md",
+        "example": "knowledge/course/examples/25_shortest_path.py",
+        "evidence": "knowledge/course/evidence/25_shortest_path.json"
+      }
+    },
+    {
+      "chapter_id": "26_tsp",
+      "order": 26,
+      "title": "旅行商问题（TSP）",
+      "group": "图与网络",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/26_tsp.md",
+        "example": "examples/26_tsp.py",
+        "evidence": "evidence/26_tsp.json"
+      },
+      "catalog_review_foci": [
+        "TSP不是最小生成树，MST只能作下界或启发，不是TSP解",
+        "问题定义：哈密顿回路与目标",
+        "小规模可精确，大规模须声明近似/启发式及其无保证"
+      ],
+      "task_families": [
+        "graph",
+        "optimization"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_graph_structure",
+      "necessary_conditions": [
+        "目标是访问每个地点恰好一次并返回出发点（或题目明确规定的变体）",
+        "代价矩阵或边权完整且符合问题假设"
+      ],
+      "exclusion_or_warnings": [
+        "最小生成树不是巡回路线，只能作下界或启发",
+        "大规模启发式或智能优化无全局最优保证，必须声明",
+        "不能把近似解写成已证最优"
+      ],
+      "appropriate_validation": [
+        "小规模精确枚举或求解器核验",
+        "报告 MST 等下界、可行回路代价与最优隙（若有）以及计算预算",
+        "检查是否访问全部顶点并返回"
+      ],
+      "related_chapters": [
+        "27_mst",
+        "14_metaheuristics",
+        "11_integer_programming"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/26_tsp.md",
+        "example": "knowledge/course/examples/26_tsp.py",
+        "evidence": "knowledge/course/evidence/26_tsp.json"
+      }
+    },
+    {
+      "chapter_id": "27_mst",
+      "order": 27,
+      "title": "最小生成树（MST）",
+      "group": "图与网络",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/27_mst.md",
+        "example": "examples/27_mst.py",
+        "evidence": "evidence/27_mst.json"
+      },
+      "catalog_review_foci": [
+        "MST定义与 Kruskal/Prim 的适用",
+        "与最短路、TSP的区别",
+        "图的连通性假设"
+      ],
+      "task_families": [
+        "graph"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_graph_structure",
+      "necessary_conditions": [
+        "目标是连通全部顶点且总权最小的树",
+        "图的连通性假设成立，或先处理各连通分量",
+        "通常为无向赋权图"
+      ],
+      "exclusion_or_warnings": [
+        "MST 不是最短路，也不是 TSP 回路",
+        "不连通图不存在覆盖全部顶点的 MST"
+      ],
+      "appropriate_validation": [
+        "检查生成树的连通性、边数与总权",
+        "可用 Kruskal/Prim 在同一实例对照",
+        "若权不唯一，说明可能存在多棵最优树"
+      ],
+      "related_chapters": [
+        "25_shortest_path",
+        "26_tsp"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/27_mst.md",
+        "example": "knowledge/course/examples/27_mst.py",
+        "evidence": "knowledge/course/evidence/27_mst.json"
+      }
+    },
+    {
+      "chapter_id": "28_max_flow",
+      "order": 28,
+      "title": "网络最大流",
+      "group": "图与网络",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/28_max_flow.md",
+        "example": "examples/28_max_flow.py",
+        "evidence": "evidence/28_max_flow.json"
+      },
+      "catalog_review_foci": [
+        "最大流最小割定理的正确表述",
+        "容量、方向与可行流",
+        "与最短路/MST的区别"
+      ],
+      "task_families": [
+        "graph"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_graph_structure",
+      "necessary_conditions": [
+        "有源点、汇点和容量约束，目标是最大输送量",
+        "边的方向与容量定义清楚"
+      ],
+      "exclusion_or_warnings": [
+        "容量不是最短路的边权，最大流也不是最快运输时间",
+        "实际管网的压力、非线性约束可能超出标准最大流",
+        "实现须正确处理残量与反向边；反平行边/重边不可套用限制性教学脚本充作通用求解器"
+      ],
+      "appropriate_validation": [
+        "核对最大流等于最小割（在适用定理条件下）",
+        "检查流守恒与容量可行",
+        "按网络约束建模，而不是按算法名称挑选"
+      ],
+      "related_chapters": [
+        "25_shortest_path",
+        "27_mst"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/28_max_flow.md",
+        "example": "knowledge/course/examples/28_max_flow.py",
+        "evidence": "knowledge/course/evidence/28_max_flow.json"
+      }
+    },
+    {
+      "chapter_id": "29_ode",
+      "order": 29,
+      "title": "常微分方程",
+      "group": "机理与仿真",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/29_ode.md",
+        "example": "examples/29_ode.py",
+        "evidence": "evidence/29_ode.json"
+      },
+      "catalog_review_foci": [
+        "初值/边值问题要分清",
+        "数值误差、步长与稳定性",
+        "量纲与参数含义"
+      ],
+      "task_families": [
+        "mechanism_simulation"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_mechanism",
+      "necessary_conditions": [
+        "能用少数集总状态和机制写出微分方程，并分清初值或边值",
+        "参数与状态的单位自洽"
+      ],
+      "exclusion_or_warnings": [
+        "拟合误差小不等于机制已被证实",
+        "空间分布或个体随机性占主导时，标准 ODE 可能不够",
+        "步长或求解器不当造成的假振荡不得解释为真实动态",
+        "仅有观测表而无线索时，不得硬套流行仓室模型"
+      ],
+      "appropriate_validation": [
+        "检查单位、非负或守恒等定性性质",
+        "报告数值方法、步长与误差；有解析或高精度参照时对照",
+        "参数扰动；校准范围不得外推为全面证实"
+      ],
+      "related_chapters": [
+        "16_fitting",
+        "30_cellular_automata",
+        "31_monte_carlo"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/29_ode.md",
+        "example": "knowledge/course/examples/29_ode.py",
+        "evidence": "knowledge/course/evidence/29_ode.json"
+      }
+    },
+    {
+      "chapter_id": "30_cellular_automata",
+      "order": 30,
+      "title": "元胞自动机",
+      "group": "机理与仿真",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/30_cellular_automata.md",
+        "example": "examples/30_cellular_automata.py",
+        "evidence": "evidence/30_cellular_automata.json"
+      },
+      "catalog_review_foci": [
+        "标题与正文使用“元胞自动机”；可注明用户原称“原细胞自动机”",
+        "同步更新与更新次序",
+        "边界条件对结果的影响"
+      ],
+      "task_families": [
+        "mechanism_simulation"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "no_needs_mechanism",
+      "necessary_conditions": [
+        "状态、邻域、局部规则、更新同步方式和边界条件均已声明",
+        "离散格点表示对该问题可辩护"
+      ],
+      "exclusion_or_warnings": [
+        "不能仅有宏观数据就任意编微观规则并宣称发现机制",
+        "图像“看起来像”不是预测检验",
+        "同步或边界条件会改变信息传播，必须报告",
+        "用户或资料中的旧称“原细胞自动机”与本章“元胞自动机”为同一对象"
+      ],
+      "appropriate_validation": [
+        "对规则、初态和边界做敏感性",
+        "若有数据，使用事先声明的定量指标，而不是只凭视觉相似",
+        "检查是否违反已知守恒或不变量"
+      ],
+      "related_chapters": [
+        "29_ode",
+        "31_monte_carlo"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/30_cellular_automata.md",
+        "example": "knowledge/course/examples/30_cellular_automata.py",
+        "evidence": "knowledge/course/evidence/30_cellular_automata.json"
+      }
+    },
+    {
+      "chapter_id": "31_monte_carlo",
+      "order": 31,
+      "title": "蒙特卡洛方法",
+      "group": "机理与仿真",
+      "course_root": "knowledge/course",
+      "paths": {
+        "markdown": "chapters/31_monte_carlo.md",
+        "example": "examples/31_monte_carlo.py",
+        "evidence": "evidence/31_monte_carlo.json"
+      },
+      "catalog_review_foci": [
+        "误差量级约 1/sqrt(N)",
+        "必须固定种子以便复现",
+        "估计量定义与样本量"
+      ],
+      "task_families": [
+        "mechanism_simulation"
+      ],
+      "role_in_selection": "primary_candidate",
+      "suitable_for_plain_tabular_input": "sometimes_for_uncertainty",
+      "necessary_conditions": [
+        "估计量定义清楚，并且能够从声明的分布或机制中抽样",
+        "固定种子、报告样本量，并给出不确定度"
+      ],
+      "exclusion_or_warnings": [
+        "样本很少却给出过精确的确定结论",
+        "不能把抽到一个好点当作全局最优证明",
+        "模型或抽样分布错误时，更多样本只会把错误答案算得更稳定",
+        "区间不是单次结果必然覆盖真值的保证"
+      ],
+      "appropriate_validation": [
+        "报告种子、生成器、样本量与标准误或区间，并理解误差大约按 1/sqrt(N) 下降",
+        "能解析或有小例子时先对照",
+        "检查计算预算；稀有事件须另行设计，不能只加大 N 充数"
+      ],
+      "related_chapters": [
+        "14_metaheuristics",
+        "29_ode",
+        "30_cellular_automata"
+      ],
+      "shared_guides": [
+        "（外部教练共享指南未随本工具分发；请阅读 knowledge/course 中的相对路径讲义）"
+      ],
+      "absolute_optimum_not_claimed": true,
+      "not_automatically_selected": true,
+      "portable_paths": {
+        "markdown": "knowledge/course/chapters/31_monte_carlo.md",
+        "example": "knowledge/course/examples/31_monte_carlo.py",
+        "evidence": "knowledge/course/evidence/31_monte_carlo.json"
+      }
+    }
+  ],
+  "portable_note": "方法卡中的讲义路径相对于本工具根目录下的 knowledge/course，可随工具拷贝，不依赖任何机器绝对路径。外部教练共享指南未随包分发。"
+}

@@ -1,0 +1,562 @@
+{
+  "chapter_id": "28_max_flow",
+  "title": "网络最大流",
+  "author_role": "coach",
+  "author_agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8",
+  "author": {
+    "name": "数模总教练",
+    "agent_id": "0e82474d-bb8e-4c86-aa33-ccb2be0682f8"
+  },
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "synthetic": "全部输入为教学人工构造，不是真实观测、用户业务记录或竞赛数据。",
+  "code_path": "examples/28_max_flow.py",
+  "code_ran": true,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {},
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:42.596789-06:00",
+    "command": "python3 examples/28_max_flow.py",
+    "notes": "脚本仅依赖Python标准库；无随机数；运行在箱内而非用户电脑。"
+  },
+  "inputs": {
+    "nodes": [
+      "s",
+      "a",
+      "b",
+      "x",
+      "y",
+      "t"
+    ],
+    "directed": true,
+    "source": "s",
+    "sink": "t",
+    "capacities": [
+      [
+        "s",
+        "a",
+        1
+      ],
+      [
+        "s",
+        "b",
+        1
+      ],
+      [
+        "a",
+        "x",
+        1
+      ],
+      [
+        "a",
+        "y",
+        1
+      ],
+      [
+        "b",
+        "x",
+        1
+      ],
+      [
+        "x",
+        "t",
+        1
+      ],
+      [
+        "y",
+        "t",
+        1
+      ]
+    ],
+    "initial_flow": 0,
+    "BFS_neighbor_order": "按capacities列表顺序插入正反残量邻接，Python字典保留插入顺序",
+    "units": "件/小时"
+  },
+  "input": {
+    "nodes": [
+      "s",
+      "a",
+      "b",
+      "x",
+      "y",
+      "t"
+    ],
+    "directed": true,
+    "source": "s",
+    "sink": "t",
+    "capacities": [
+      [
+        "s",
+        "a",
+        1
+      ],
+      [
+        "s",
+        "b",
+        1
+      ],
+      [
+        "a",
+        "x",
+        1
+      ],
+      [
+        "a",
+        "y",
+        1
+      ],
+      [
+        "b",
+        "x",
+        1
+      ],
+      [
+        "x",
+        "t",
+        1
+      ],
+      [
+        "y",
+        "t",
+        1
+      ]
+    ],
+    "initial_flow": 0,
+    "BFS_neighbor_order": "按capacities列表顺序插入正反残量邻接，Python字典保留插入顺序",
+    "units": "件/小时"
+  },
+  "expected_outputs": {
+    "maximum_flow": 2,
+    "cut_capacity": 2,
+    "cut_S": [
+      "s"
+    ],
+    "cut_T": [
+      "a",
+      "b",
+      "t",
+      "x",
+      "y"
+    ],
+    "augmentations": [
+      {
+        "path": [
+          "s",
+          "a",
+          "x",
+          "t"
+        ],
+        "delta": 1,
+        "reverse_edges": [],
+        "value_after": 1
+      },
+      {
+        "path": [
+          "s",
+          "b",
+          "x",
+          "a",
+          "y",
+          "t"
+        ],
+        "delta": 1,
+        "reverse_edges": [
+          [
+            "x",
+            "a"
+          ]
+        ],
+        "value_after": 2
+      }
+    ],
+    "final_flows": [
+      [
+        "s",
+        "a",
+        1
+      ],
+      [
+        "s",
+        "b",
+        1
+      ],
+      [
+        "a",
+        "x",
+        0
+      ],
+      [
+        "a",
+        "y",
+        1
+      ],
+      [
+        "b",
+        "x",
+        1
+      ],
+      [
+        "x",
+        "t",
+        1
+      ],
+      [
+        "y",
+        "t",
+        1
+      ]
+    ],
+    "net_outflow": {
+      "s": 2,
+      "a": 0,
+      "b": 0,
+      "x": 0,
+      "y": 0,
+      "t": -2
+    },
+    "capacity_and_conservation_checks": true,
+    "reverse_edge_used": true
+  },
+  "expected_output": {
+    "maximum_flow": 2,
+    "cut_capacity": 2,
+    "cut_S": [
+      "s"
+    ],
+    "cut_T": [
+      "a",
+      "b",
+      "t",
+      "x",
+      "y"
+    ],
+    "augmentations": [
+      {
+        "path": [
+          "s",
+          "a",
+          "x",
+          "t"
+        ],
+        "delta": 1,
+        "reverse_edges": [],
+        "value_after": 1
+      },
+      {
+        "path": [
+          "s",
+          "b",
+          "x",
+          "a",
+          "y",
+          "t"
+        ],
+        "delta": 1,
+        "reverse_edges": [
+          [
+            "x",
+            "a"
+          ]
+        ],
+        "value_after": 2
+      }
+    ],
+    "final_flows": [
+      [
+        "s",
+        "a",
+        1
+      ],
+      [
+        "s",
+        "b",
+        1
+      ],
+      [
+        "a",
+        "x",
+        0
+      ],
+      [
+        "a",
+        "y",
+        1
+      ],
+      [
+        "b",
+        "x",
+        1
+      ],
+      [
+        "x",
+        "t",
+        1
+      ],
+      [
+        "y",
+        "t",
+        1
+      ]
+    ],
+    "net_outflow": {
+      "s": 2,
+      "a": 0,
+      "b": 0,
+      "x": 0,
+      "y": 0,
+      "t": -2
+    },
+    "capacity_and_conservation_checks": true,
+    "reverse_edge_used": true
+  },
+  "actual_output": {
+    "augmentations": [
+      {
+        "delta": 1,
+        "path": [
+          "s",
+          "a",
+          "x",
+          "t"
+        ],
+        "reverse_edges": [],
+        "value_after": 1
+      },
+      {
+        "delta": 1,
+        "path": [
+          "s",
+          "b",
+          "x",
+          "a",
+          "y",
+          "t"
+        ],
+        "reverse_edges": [
+          [
+            "x",
+            "a"
+          ]
+        ],
+        "value_after": 2
+      }
+    ],
+    "capacities": [
+      [
+        "s",
+        "a",
+        1
+      ],
+      [
+        "s",
+        "b",
+        1
+      ],
+      [
+        "a",
+        "x",
+        1
+      ],
+      [
+        "a",
+        "y",
+        1
+      ],
+      [
+        "b",
+        "x",
+        1
+      ],
+      [
+        "x",
+        "t",
+        1
+      ],
+      [
+        "y",
+        "t",
+        1
+      ]
+    ],
+    "capacity_and_conservation_checks": true,
+    "cut_S": [
+      "s"
+    ],
+    "cut_T": [
+      "a",
+      "b",
+      "t",
+      "x",
+      "y"
+    ],
+    "cut_capacity": 2,
+    "cut_edges": [
+      [
+        "s",
+        "a",
+        1
+      ],
+      [
+        "s",
+        "b",
+        1
+      ]
+    ],
+    "final_flows": [
+      [
+        "s",
+        "a",
+        1
+      ],
+      [
+        "s",
+        "b",
+        1
+      ],
+      [
+        "a",
+        "x",
+        0
+      ],
+      [
+        "a",
+        "y",
+        1
+      ],
+      [
+        "b",
+        "x",
+        1
+      ],
+      [
+        "x",
+        "t",
+        1
+      ],
+      [
+        "y",
+        "t",
+        1
+      ]
+    ],
+    "maximum_flow": 2,
+    "net_outflow": {
+      "a": 0,
+      "b": 0,
+      "s": 2,
+      "t": -2,
+      "x": 0,
+      "y": 0
+    },
+    "reverse_edge_used": true
+  },
+  "stdout": "{\"augmentations\": [{\"delta\": 1, \"path\": [\"s\", \"a\", \"x\", \"t\"], \"reverse_edges\": [], \"value_after\": 1}, {\"delta\": 1, \"path\": [\"s\", \"b\", \"x\", \"a\", \"y\", \"t\"], \"reverse_edges\": [[\"x\", \"a\"]], \"value_after\": 2}], \"capacities\": [[\"s\", \"a\", 1], [\"s\", \"b\", 1], [\"a\", \"x\", 1], [\"a\", \"y\", 1], [\"b\", \"x\", 1], [\"x\", \"t\", 1], [\"y\", \"t\", 1]], \"capacity_and_conservation_checks\": true, \"cut_S\": [\"s\"], \"cut_T\": [\"a\", \"b\", \"t\", \"x\", \"y\"], \"cut_capacity\": 2, \"cut_edges\": [[\"s\", \"a\", 1], [\"s\", \"b\", 1]], \"final_flows\": [[\"s\", \"a\", 1], [\"s\", \"b\", 1], [\"a\", \"x\", 0], [\"a\", \"y\", 1], [\"b\", \"x\", 1], [\"x\", \"t\", 1], [\"y\", \"t\", 1]], \"maximum_flow\": 2, \"net_outflow\": {\"a\": 0, \"b\": 0, \"s\": 2, \"t\": -2, \"x\": 0, \"y\": 0}, \"reverse_edge_used\": true}\n",
+  "stderr": "",
+  "exit_code": 0,
+  "command": "python3 examples/28_max_flow.py",
+  "reproduction_steps": [
+    "使用Python 3，无需安装第三方运行依赖",
+    "python3 examples/28_max_flow.py",
+    "按正文分步手算关键数值，再与脚本JSON输出比较",
+    "脚本内部assert与证据expected_outputs逐键核验，退出码应为0"
+  ],
+  "verification": {
+    "assertions": [
+      "两次BFS增广路径与瓶颈精确匹配预期",
+      "第二轮实际使用反向残量x→a，最终a→x=0",
+      "每条原边0≤f≤c",
+      "中间节点净流0，源净流2、汇净流-2",
+      "残量无s-t路，割容量2=可行流2，证明全局最优"
+    ],
+    "expected_key_comparison": "passed",
+    "all_assertions_passed": true,
+    "scope": "本章小规模合成例，不等同完整生产测试"
+  },
+  "sources": [
+    {
+      "title": "CP-Algorithms Maximum flow: Ford-Fulkerson and Edmonds-Karp",
+      "url": "https://cp-algorithms.com/graph/edmonds_karp.html",
+      "purpose": "容量守恒、正反残量、增广、整数终止条件与流割定理",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    },
+    {
+      "title": "Princeton Algorithms 6.4 Maximum Flow",
+      "url": "https://algs4.cs.princeton.edu/64maxflow/",
+      "purpose": "最大流最小割、最短增广路与O(V E²)",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    },
+    {
+      "title": "Princeton FordFulkerson.java official implementation",
+      "url": "https://algs4.cs.princeton.edu/64maxflow/FordFulkerson.java.html",
+      "purpose": "BFS、净流、最小割与可行性验证实现",
+      "access_method": "WebFetch",
+      "accessed_on": "2026-11-25",
+      "timezone": "America/Chicago",
+      "opened_successfully": true
+    }
+  ],
+  "references": [
+    {
+      "title": "CP-Algorithms Maximum flow: Ford-Fulkerson and Edmonds-Karp",
+      "url": "https://cp-algorithms.com/graph/edmonds_karp.html",
+      "accessed_on": "2026-11-25",
+      "notes": "容量守恒、正反残量、增广、整数终止条件与流割定理；查阅方式：WebFetch"
+    },
+    {
+      "title": "Princeton Algorithms 6.4 Maximum Flow",
+      "url": "https://algs4.cs.princeton.edu/64maxflow/",
+      "accessed_on": "2026-11-25",
+      "notes": "最大流最小割、最短增广路与O(V E²)；查阅方式：WebFetch"
+    },
+    {
+      "title": "Princeton FordFulkerson.java official implementation",
+      "url": "https://algs4.cs.princeton.edu/64maxflow/FordFulkerson.java.html",
+      "accessed_on": "2026-11-25",
+      "notes": "BFS、净流、最小割与可行性验证实现；查阅方式：WebFetch"
+    }
+  ],
+  "limitations_risks": [
+    "教学代码不支持反平行原始边或平行边；通用实现须用独立边对象",
+    "整数小容量避免浮点误差，未对浮点大网络做性能测试",
+    "最大流不是最小费用、最短运输时间或物理管网水力模型",
+    "BFS邻接顺序会影响增广轨迹，不改变最优流值"
+  ],
+  "zh_char_count_est": 1853,
+  "standards_review": {
+    "standards_path": "standards.md",
+    "read_and_checked": true,
+    "four_sections_exact": true,
+    "script_header_checked": true,
+    "synthetic_and_runtime_labels_checked": true,
+    "review_foci": [
+      "最大流最小割定理的正确表述",
+      "容量、方向与可行流",
+      "与最短路/MST的区别"
+    ],
+    "coverage_in_order": [
+      "第二节流割上下界及第四节2=2数值证书",
+      "第一节有向非负容量、净流及守恒",
+      "第一节新增操作流程区分MST，第三节区分最短路容量与权重"
+    ]
+  },
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "validator": "jsonschema 4.26.0 Draft202012Validator",
+    "status": "passed",
+    "notes": "验证器只安装于箱内/tmp/math-course-schema-validator；教学脚本无需此包。"
+  },
+  "file_sha256": {
+    "chapter": "9a4c8a2dc6a0582e16e47c47f4cca02ae13afe25d2fca93a6fa7a7c3bfcf5fbe",
+    "example": "29b90a543865e94c592b5bd677613e4188d1fc5b5c3d5bfefea0d7e55ab5ff6e"
+  },
+  "notes": "只提交本人5章；未写总目录、未操作用户电脑、未联系任何人、未创建Page。待主代理交grok小姐审核。"
+}

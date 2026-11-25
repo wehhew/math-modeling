@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>回归预测</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 回归预测</nav>
+<article>
+<h1 id="05-回归预测-从样本关系到未见样本">05 回归预测：从样本关系到未见样本</h1>
+<p>作者：数模统计与预测导师。本文和脚本使用的均为合成教学数据，不是实测结论。</p>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>回归预测回答“给定特征，连续数值大约是多少”。输入是每个对象的特征向量，如面积、温度或历史需求；输出是目标值的预测，而不是类别标签。先明确预测对象、可用信息时点、单位和损失，再选择模型。例如预测明天需求时，不能把明天结束后才统计出的销量作为输入。回归系数表示控制其他已纳入变量后的模型关系，并不自动具有因果含义。</p>
+<p>建议流程为：划分数据，建立简单基线，只在训练集拟合预处理和模型，在验证集选择复杂度，最后一次使用独立测试集评估。独立同分布样本可随机划分；同一对象反复出现时按对象分组，时间数据则按先后划分。缺失值填补、归一化、特征筛选也必须在每一训练折内完成，不能先看全体数据再交叉验证。</p>
+<p>回归与拟合并非互斥：回归训练本身就是一种拟合，但“拟合样本好”不等于“预测新样本好”。插值作为一种构造要求曲线通过给定节点；回归通常允许残差，不要求逐点通过。对取值位于已观测自变量范围内部的新点求值，也常称区间内插值，这不意味着所用回归曲线是严格插值函数。本章强调泛化；第16章强调函数逼近与插值的区别。</p>
+<h2 id="二-原理">二、原理</h2>
+<p>设有n个样本、p个特征，模型为</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><munderover><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>p</mi></munderover><msub><mi>β</mi><mi>j</mi></msub><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>ε</mi><mi>i</mi></msub><mo>,</mo><mspace width="2em"/><msub><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mover accent="true"><mi>β</mi><mo>ˆ</mo></mover><mn>0</mn></msub><mo>+</mo><munder><mo largeop="true" movablelimits="false">∑</mo><mi>j</mi></munder><msub><mover accent="true"><mi>β</mi><mo>ˆ</mo></mover><mi>j</mi></msub><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>.</mi></mrow></math>
+<p>其中i是样本编号，j是特征编号，β为待估系数，ε为未解释误差。普通最小二乘选择系数使SSE＝Σ(y_i−ŷ_i)²最小。设计矩阵A的首列为1，其余为特征列。若A列满秩，理论解为β̂＝(AᵀA)⁻¹Aᵀy；实际计算优先QR或SVD最小二乘，不要直接求逆，以免放大数值误差。特征近似线性相关会使系数不稳定，预测未必同程度失稳，但解释必须谨慎。</p>
+<p>一元带截距的手算公式为</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover accent="true"><mi>β</mi><mo>ˆ</mo></mover><mn>1</mn></msub><mo>=</mo><mfrac><mrow><mo largeop="true" movablelimits="false">∑</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>-</mo><mover accent="true"><mi>x</mi><mo>¯</mo></mover><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>-</mo><mover accent="true"><mi>y</mi><mo>¯</mo></mover><mo stretchy="false">)</mo></mrow><mrow><mo largeop="true" movablelimits="false">∑</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>-</mo><mover accent="true"><mi>x</mi><mo>¯</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac><mo>,</mo><mspace width="2em"/><msub><mover accent="true"><mi>β</mi><mo>ˆ</mo></mover><mn>0</mn></msub><mo>=</mo><mover accent="true"><mi>y</mi><mo>¯</mo></mover><mo>-</mo><msub><mover accent="true"><mi>β</mi><mo>ˆ</mo></mover><mn>1</mn></msub><mover accent="true"><mi>x</mi><mo>¯</mo></mover><mi>.</mi></mrow></math>
+<p>平方损失的统计目标通常是条件均值E(y|x)。要把线性系数解释为该均值关系，需要线性设定合理且E(ε|X)＝0；独立、同方差等条件用于经典标准误分析。正态性不是求出最小二乘解的必要条件，只与特定有限样本推断有关。若误差异方差，可考虑稳健标准误或有依据的加权法；若样本相关，应按其结构建模，不能套独立样本置信区间。</p>
+<p>预测评价中，MAE＝Σ|y−ŷ|/m，单位与目标相同；RMSE＝√[Σ(y−ŷ)²/m]更重罚大误差；测试R²＝1−SSE/SST，其中SST＝Σ(y−测试均值)²。R²并非准确率，可能为负，测试目标恒定时还会遇到分母为零。训练R²高不能代替测试误差。点预测之外，个体预测区间还应纳入随机误差，通常比条件均值的置信区间更宽。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>适合建立连续目标的透明基线、比较因素关联、在样本覆盖范围附近预测。若关系弯曲，可加入事先合理的多项式或交互项；“线性回归”的线性是指对系数线性，并不排斥x²。与高阶多项式相比，简单模型更容易检查，但仍可能欠拟合；与树模型相比，线性模型常较易解释，却难直接捕捉复杂分段关系。</p>
+<p>共线性明显或特征较多时，可比较Ridge：在SSE后增加λΣβ_j²，通常不惩罚截距。不同尺度会改变惩罚含义，因此需训练折内标准化，并用验证选择λ。Lasso可产生零系数，但不能把被选中等同于发现真实机制。离群点会显著影响平方损失，应核查来源而非为了提高指标任意删除。</p>
+<p>不适合未经诊断就用于强烈制度变化、严重选择偏差、超出历史范围很远的外推，或把相关性写成政策因果效果。报告应同时给数据划分、基线、误差单位和局限。观察残差随预测值的结构有助于发现非线性与异方差，但仅凭一张残差图也不能证明模型可靠。</p>
+<p>基线的参数也必须来自训练集。对平方误差，训练目标均值是一个不使用特征的常数预测器；对绝对误差，中位数是相应常数基线。比较应保持同一测试对象和同一损失，不能拿训练误差与另一个模型的测试误差直接排名。样本很少时，一个极端测试点就可改变结论，宜报告各点误差，避免仅凭单个小数宣布显著改进。</p>
+<h2 id="四-示例">四、示例</h2>
+<p><strong>【合成示例】完整合成小例（已实跑）</strong>。训练输入x＝[0,1,2,3,4]，y＝[1,2,2,4,4]。另留测试x＝[5,6]，y＝[5,7]；测试标签只用于评分，不参与拟合。这是人为安排的区间外预测演示，并不是可靠的现实外推证据。</p>
+<p>步骤一：训练均值x̄＝2，ȳ＝2.6。分子Σ(x−2)(y−2.6)＝8，分母Σ(x−2)²＝10，故斜率0.8、截距1，得到ŷ＝1＋0.8x。</p>
+<p>步骤二：训练预测[1,1.8,2.6,3.4,4.2]，残差y−ŷ＝[0,0.2,−0.6,0.6,−0.2]。平方和0.8，训练RMSE＝√(0.8/5)＝0.400000。最小二乘并没有通过每个点，故不是严格插值。</p>
+<p>步骤三：测试预测[5.000000,5.800000]；误差[0,1.2]，测试RMSE＝√(1.44/2)＝0.848528。仅用训练均值2.6预测的基线RMSE为3.544009。测试均值6，SST＝2，所以测试R²＝1−1.44/2＝0.280000。这里训练误差明显低于测试误差，提醒我们必须看未见样本；仅两个测试点使评价极不稳定。</p>
+<p>运行：<code>python3 examples/05_regression.py</code>。脚本使用NumPy的<code>lstsq</code>，断言核对系数、SSE和测试预测；完整输出见对应evidence文件。输出中的约10⁻¹⁵偏差为浮点舍入。未运行真实数据实验、区间估计或Ridge调参；不能据此声称某现实任务已达到该精度。</p>
+<p><strong>参考来源（本轮已通过WebFetch读取）</strong></p>
+<ul>
+<li>scikit-learn官方《Linear Models》：OLS目标、共线性、Ridge及多项式特征。https://scikit-learn.org/stable/modules/linear_model.html</li>
+</ul>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

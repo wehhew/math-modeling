@@ -1,0 +1,341 @@
+{
+  "chapter_id": "18_pca",
+  "author": "数模统计与预测导师",
+  "created_at": "2026-11-25T08:33:58.024285-06:00",
+  "data_kind": "全为明确构造的合成教学数据，非实测、非文献实验",
+  "sources": [
+    {
+      "title": "scikit-learn分解官方文档",
+      "url": "https://scikit-learn.org/stable/modules/decomposition.html#pca",
+      "verification": "本轮WebFetch成功读取",
+      "verified_scope": "核对PCA中心化不自动缩放、正交主成分与方差最大化"
+    }
+  ],
+  "inputs": {
+    "train": [
+      [
+        2.0,
+        0.0
+      ],
+      [
+        0.0,
+        2.0
+      ],
+      [
+        3.0,
+        1.0
+      ],
+      [
+        1.0,
+        3.0
+      ]
+    ],
+    "test": [
+      [
+        2.0,
+        2.0
+      ]
+    ]
+  },
+  "outputs": {
+    "synthetic": true,
+    "train": [
+      [
+        2.0,
+        0.0
+      ],
+      [
+        0.0,
+        2.0
+      ],
+      [
+        3.0,
+        1.0
+      ],
+      [
+        1.0,
+        3.0
+      ]
+    ],
+    "train_mean": [
+      1.5,
+      1.5
+    ],
+    "covariance_ddof1": [
+      [
+        1.6666666666666667,
+        -1.0
+      ],
+      [
+        -1.0,
+        1.6666666666666667
+      ]
+    ],
+    "eigenvalues": [
+      2.666666666666667,
+      0.6666666666666667
+    ],
+    "first_axis": [
+      0.7071067811865475,
+      -0.7071067811865475
+    ],
+    "explained_variance_ratio": [
+      0.7999999999999999,
+      0.19999999999999998
+    ],
+    "first_scores": [
+      1.414213562373095,
+      -1.414213562373095,
+      1.414213562373095,
+      -1.414213562373095
+    ],
+    "rank1_reconstruction": [
+      [
+        2.5,
+        0.5000000000000002
+      ],
+      [
+        0.5000000000000002,
+        2.5
+      ],
+      [
+        2.5,
+        0.5000000000000002
+      ],
+      [
+        0.5000000000000002,
+        2.5
+      ]
+    ],
+    "reconstruction_sse": 2.0,
+    "reconstruction_mse_per_entry": 0.25,
+    "test": [
+      [
+        2.0,
+        2.0
+      ]
+    ],
+    "test_first_score": [
+      0.0
+    ]
+  },
+  "execution": {
+    "method": "实际运行独立Python脚本，内置assert断言通过；文档另有可跟算推导",
+    "command": "python3 examples/18_pca.py",
+    "resolved_interpreter": "/usr/bin/python3",
+    "returncode": 0,
+    "stdout": "{\"synthetic\": true, \"train\": [[2.0, 0.0], [0.0, 2.0], [3.0, 1.0], [1.0, 3.0]], \"train_mean\": [1.5, 1.5], \"covariance_ddof1\": [[1.6666666666666667, -1.0], [-1.0, 1.6666666666666667]], \"eigenvalues\": [2.666666666666667, 0.6666666666666667], \"first_axis\": [0.7071067811865475, -0.7071067811865475], \"explained_variance_ratio\": [0.7999999999999999, 0.19999999999999998], \"first_scores\": [1.414213562373095, -1.414213562373095, 1.414213562373095, -1.414213562373095], \"rank1_reconstruction\": [[2.5, 0.5000000000000002], [0.5000000000000002, 2.5], [2.5, 0.5000000000000002], [0.5000000000000002, 2.5]], \"reconstruction_sse\": 2.0, \"reconstruction_mse_per_entry\": 0.25, \"test\": [[2.0, 2.0]], \"test_first_score\": [0.0]}",
+    "stderr": "",
+    "dependencies": {
+      "python": "3.13.5",
+      "numpy": "2.5.5"
+    },
+    "installation_note": "python命令不存在；python3可用。scipy缺失，pip --user受PEP668环境管理限制，未强行安装或更改系统。改用现有NumPy实现，非伪装为sklearn/statsmodels运行。"
+  },
+  "verification_status": "已实跑且独立重跑一致；正文关键数值核验通过；当前统一evidence schema校验通过（自写完整关键词校验器）",
+  "risks_and_not_run": [
+    "无监督同量纲例子；未实际比较标准化方案或下游预测性能",
+    "符号已约定首分量为正；重特征值情形的轴还可旋转"
+  ],
+  "title": "主成分分析（PCA）",
+  "author_role": "statistics",
+  "author_agent_id": "6a93fc98-3ec8-4900-9aa4-5037ddee41e0",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/18_pca.py",
+  "code_ran": true,
+  "expected_outputs": {
+    "synthetic": true,
+    "train": [
+      [
+        2.0,
+        0.0
+      ],
+      [
+        0.0,
+        2.0
+      ],
+      [
+        3.0,
+        1.0
+      ],
+      [
+        1.0,
+        3.0
+      ]
+    ],
+    "train_mean": [
+      1.5,
+      1.5
+    ],
+    "covariance_ddof1": [
+      [
+        1.6666666666666667,
+        -1.0
+      ],
+      [
+        -1.0,
+        1.6666666666666667
+      ]
+    ],
+    "eigenvalues": [
+      2.666666666666667,
+      0.6666666666666667
+    ],
+    "first_axis": [
+      0.7071067811865475,
+      -0.7071067811865475
+    ],
+    "explained_variance_ratio": [
+      0.7999999999999999,
+      0.19999999999999998
+    ],
+    "first_scores": [
+      1.414213562373095,
+      -1.414213562373095,
+      1.414213562373095,
+      -1.414213562373095
+    ],
+    "rank1_reconstruction": [
+      [
+        2.5,
+        0.5000000000000002
+      ],
+      [
+        0.5000000000000002,
+        2.5
+      ],
+      [
+        2.5,
+        0.5000000000000002
+      ],
+      [
+        0.5000000000000002,
+        2.5
+      ]
+    ],
+    "reconstruction_sse": 2.0,
+    "reconstruction_mse_per_entry": 0.25,
+    "test": [
+      [
+        2.0,
+        2.0
+      ]
+    ],
+    "test_first_score": [
+      0.0
+    ]
+  },
+  "reproduction_steps": [
+    "确认Python 3与NumPy可导入；不需要scipy/sklearn/statsmodels。",
+    "执行：python3 examples/18_pca.py",
+    "查看输出JSON与章节四节手算；脚本中assert应无异常并以退出码0结束。",
+    "按evidence中输入逐步复算；文档中的有限小数是实跑结果的舍入，并非额外精度声明。"
+  ],
+  "references": [
+    {
+      "title": "scikit-learn分解官方文档",
+      "url": "https://scikit-learn.org/stable/modules/decomposition.html#pca",
+      "accessed_on": "2026-11-25",
+      "notes": "本轮WebFetch成功读取；核对PCA中心化不自动缩放、正交主成分与方差最大化"
+    }
+  ],
+  "zh_char_count_est": 1561,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5"
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:39:15.392715-06:00",
+    "command": "python3 examples/18_pca.py",
+    "notes": "独立重跑成功，全部assert通过。仅NumPy实现；未调用通用ARIMA或sklearn算法。"
+  },
+  "document_checks": {
+    "sections": "四主节标题及顺序通过",
+    "synthetic_label": true,
+    "zh_char_count": 1561,
+    "numeric_checks": [
+      {
+        "output_key": "eigenvalues",
+        "index": 0,
+        "rounded_value": "2.666667",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "eigenvalues",
+        "index": 1,
+        "rounded_value": "0.666667",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "explained_variance_ratio",
+        "index": 0,
+        "rounded_value": "0.800000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "explained_variance_ratio",
+        "index": 1,
+        "rounded_value": "0.200000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "reconstruction_sse",
+        "index": null,
+        "rounded_value": "2.000000",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "reconstruction_mse_per_entry",
+        "index": null,
+        "rounded_value": "0.250000",
+        "found_in_markdown": true
+      }
+    ],
+    "hand_calculations": "正文提供的推导已逐式对照；浮点零不要求绝对等于0",
+    "standards_read": "standards.md",
+    "catalog_review_foci": [
+      {
+        "focus": "主成分解释的是方差，不等于监督预测能力",
+        "coverage": "三、四节说明解释方差不等于预测能力"
+      },
+      {
+        "focus": "标准化与否的影响",
+        "coverage": "一、二节讨论中心化与是否标准化"
+      },
+      {
+        "focus": "不得把PCA当作必定提升预测的步骤",
+        "coverage": "三、四节明确PCA不保证下游预测提升"
+      }
+    ],
+    "scope": "只审核并写入本人七章21文件；未运行共享总审核脚本以免产生其他文件"
+  },
+  "file_hashes_sha256": {
+    "markdown": "a7e4069edf7e1f643c009a1e54f21c28062ec14bf0da2d638931d533867167e6",
+    "example": "4ff2023c5568cd58228a9edf796f15a3f81732353e4a90371b8aca3fb22dc6df"
+  },
+  "notes": "作者为角色标识，不伪造人名；合成输入非实测。完整风险及未跑项目见risks_and_not_run。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "schema_sha256": "3bd66a890f3109bb575a1825da411f036af504a902ff1a6c60e23c92bb393064",
+    "result": "passed",
+    "errors": [],
+    "validator": "内存运行的自写Python校验器，完整覆盖当前schema全部断言关键词；jsonschema库未安装，未冒称运行该库",
+    "supported_assertions": [
+      "type（含联合类型）",
+      "required",
+      "additionalProperties",
+      "properties",
+      "pattern",
+      "minLength",
+      "enum",
+      "items",
+      "minItems"
+    ],
+    "negative_tests_passed": 7,
+    "validated_at": "2026-11-25T08:39:43.284619-06:00"
+  }
+}

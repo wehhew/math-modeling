@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>常微分方程</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 常微分方程</nav>
+<article>
+<h1 id="29-常微分方程-初值-数值积分与误差">29 常微分方程：初值、数值积分与误差</h1>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>常微分方程 ODE 描述状态随一个自变量变化的速率关系。例如冷却速度由物体和环境的温差决定，人口变化率由当前人口和资源决定。模型输入包括微分方程、参数、初始或边界条件、计算区间及数值精度要求；输出是在若干自变量位置上的近似状态，不一定是一条可手写的闭式公式。</p>
+<p>建模顺序是：定义状态和单位；说明速率假设；列方程与条件；检查条件是否足够且相容；选择数值方法；计算并检查成功状态；用可得解析解、网格加密或守恒关系核验；最后再讨论参数与现实是否一致。数值方法解决给定方程，不会证明冷却定律适合所有物体，更不会自动识别正确参数。</p>
+<p>初值问题把状态给在同一点，例如 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo><mo>=</mo><mn>80</mn></mrow></math>；二阶方程通常需同时给初始位置和速度，也可改写为一阶方程组。边值问题则把条件分布在区间端点，例如杆两端温度已知。它们可能有不同的存在性与唯一性，不能拿只给初始状态的求解器直接假装满足另一端条件。SciPy 分别提供 solve_ivp 与 solve_bvp；本环境缺少 SciPy，所以实际执行使用标准库 Euler 和 RK4，并保留可选的 solve_ivp 分支，未把该分支冒称实跑。</p>
+<h2 id="二-原理">二、原理</h2>
+<h3 id="冷却模型与量纲">冷却模型与量纲</h3>
+<p>设 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></math> 为摄氏温度，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>t</mi></math> 的单位为分钟，环境温度 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>T</mi><mi>a</mi></msub><mo>=</mo><mn>20</mn></mrow></math> 摄氏度保持不变。假设物体内部温度均匀、换热系数在该范围恒定，用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>T</mi><mo>′</mo></msup><mo>=</mo><mo>-</mo><mi>k</mi><mo stretchy="false">(</mo><mi>T</mi><mo>-</mo><msub><mi>T</mi><mi>a</mi></msub><mo stretchy="false">)</mo></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mo>=</mo><mn>0.2</mn><mspace width="0.17em"/><msup><mi mathvariant="normal">min</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></mrow></math>。左侧单位为摄氏度每分钟，右侧也相同，负号使高于环境的物体降温。温差可用摄氏度或开尔文差值，但不能混用分钟和秒的参数。</p>
+<p>这个方程恰好可分离变量，解析解为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>T</mi><mi>a</mi></msub><mo>+</mo><mo stretchy="false">(</mo><msub><mi>T</mi><mn>0</mn></msub><mo>-</mo><msub><mi>T</mi><mi>a</mi></msub><mo stretchy="false">)</mo><msup><mi>e</mi><mrow><mo>-</mo><mi>k</mi><mi>t</mi></mrow></msup></mrow></math>。不是所有 ODE 都有初等函数闭式解；即便局部解存在，也可能没有可用显式表达。适当连续和局部 Lipschitz 等条件能支持局部存在唯一性讨论，数值积分成功本身不能代替这些条件；遇到奇点或爆破可能无法延伸到整个区间。</p>
+<h3 id="Euler-RK4-与误差">Euler、RK4 与误差</h3>
+<p>前向 Euler 从切线前进一步：<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>T</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>T</mi><mi>n</mi></msub><mo>+</mo><mi>h</mi><mi>f</mi><mo stretchy="false">(</mo><msub><mi>t</mi><mi>n</mi></msub><mo>,</mo><msub><mi>T</mi><mi>n</mi></msub><mo stretchy="false">)</mo></mrow></math>，本例 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>=</mo><mo>-</mo><mi>k</mi><mo stretchy="false">(</mo><mi>T</mi><mo>-</mo><msub><mi>T</mi><mi>a</mi></msub><mo stretchy="false">)</mo></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>h</mi></math> 是分钟数。对足够光滑的问题，单步局部截断误差为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow></math>，固定有限区间内的整体误差通常为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow></math>。因此把步长减半，误差常约减半，而不是必然精确减半。浮点误差和模型误差是另外两类，不能都算成积分误差。</p>
+<p>经典四阶 Runge–Kutta 用四个斜率：<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>t</mi><mo>,</mo><mi>T</mi><mo stretchy="false">)</mo></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>t</mi><mo>+</mo><mi>h</mi><mo>/</mo><mn>2</mn><mo>,</mo><mi>T</mi><mo>+</mo><mi>h</mi><mi>a</mi><mo>/</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>t</mi><mo>+</mo><mi>h</mi><mo>/</mo><mn>2</mn><mo>,</mo><mi>T</mi><mo>+</mo><mi>h</mi><mi>b</mi><mo>/</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>t</mi><mo>+</mo><mi>h</mi><mo>,</mo><mi>T</mi><mo>+</mo><mi>h</mi><mi>c</mi><mo stretchy="false">)</mo></mrow></math>，更新 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo>+</mo><mi>h</mi><mo stretchy="false">(</mo><mi>a</mi><mo>+</mo><mn>2</mn><mi>b</mi><mo>+</mo><mn>2</mn><mi>c</mi><mo>+</mo><mi>d</mi><mo stretchy="false">)</mo><mo>/</mo><mn>6</mn></mrow></math>。本例另用固定步长 RK4 比较解析解，但不把它称为 SciPy 默认的自适应 RK45，它们的阶数控制和步长策略不同。</p>
+<p>solve_ivp 接受 fun、t_span、y0、method 等参数，返回 success、message、t、y 等。rtol 与 atol 控制近似的局部误差尺度，常按 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi><mi>t</mi><mi>o</mi><mi>l</mi><mo>+</mo><mi>r</mi><mi>t</mi><mi>o</mi><mi>l</mi><mspace width="0.17em"/><mo stretchy="false">|</mo><mi>y</mi><mo stretchy="false">|</mo></mrow></math> 约束；不是承诺最终全局误差绝不超过该数。t_eval 指定输出位置，不等于强制内部步长。不同量级状态应合理设置分量容差，不能只把容差调到极小就认为结果科学。</p>
+<h3 id="稳定性与刚性">稳定性与刚性</h3>
+<p>对本例的温差 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo>=</mo><mi>T</mi><mo>-</mo><msub><mi>T</mi><mi>a</mi></msub></mrow></math>，Euler 有 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>u</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>-</mo><mi>k</mi><mi>h</mi><mo stretchy="false">)</mo><msub><mi>u</mi><mi>n</mi></msub></mrow></math>，稳定需 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">|</mo><mn>1</mn><mo>-</mo><mi>k</mi><mi>h</mi><mo stretchy="false">|</mo><mo>&lt;</mo><mn>1</mn></mrow></math>，也就是 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0</mn><mo>&lt;</mo><mi>k</mi><mi>h</mi><mo>&lt;</mo><mn>2</mn></mrow></math>。若要求正温差单调衰减，还需更强的 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mi>h</mi><mo>≤</mo><mn>1</mn></mrow></math>。步长太大可能振荡甚至爆炸，尽管真实解平滑衰减。刚性系统含差别很大的时间尺度，显式法可能为稳定性被迫用极小步长；可考虑 Radau、BDF 等隐式法，但换方法仍须检查失败信息与尺度。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>ODE 适合可用少数集总状态描述的动力学，例如理想混合反应、机械振动与隔室传染模型。空间分布不可忽略时，可能需偏微分方程或空间离散；随机冲击是核心时，确定性 ODE 不足以表达所有不确定性；大量个体的离散动作有时更适合元胞或主体仿真。</p>
+<p>与单纯曲线拟合相比，ODE 把变化机制写进模型，可检验单位与条件；但参数仍需数据估计，误差小不等于机制正确。初边值、参数与测量噪声应分别说明。对真实冷却过程，还要检查环境是否恒温、内部温度是否近似均匀，不能拿合成例的数值精度当实验验证精度。</p>
+<h2 id="四-示例">四、示例</h2>
+<p>【合成示例】令初温八十、环境二十、冷却率零点二，求五分钟后温度。Euler 步长一：第一步 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>80</mn><mo>-</mo><mn>0.2</mn><mo stretchy="false">(</mo><mn>80</mn><mo>-</mo><mn>20</mn><mo stretchy="false">)</mo><mo>=</mo><mn>68</mn></mrow></math>；第二步 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>68</mn><mo>-</mo><mn>0.2</mn><mo stretchy="false">(</mo><mn>68</mn><mo>-</mo><mn>20</mn><mo stretchy="false">)</mo><mo>=</mo><mn>58.4</mn></mrow></math>；其余继续同一递推。解析终值为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>20</mn><mo>+</mo><mn>60</mn><msup><mi>e</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></mrow></math>，可独立用计算器核对。脚本再把步长改为半分钟、四分之一分钟，并运行一步长的 RK4，结果如下。</p>
+<pre><code>{
+  &quot;exact_final&quot;: 42.07276647028654,
+  &quot;euler&quot;: [
+    {
+      &quot;h&quot;: 1.0,
+      &quot;final&quot;: 39.6608,
+      &quot;absolute_error&quot;: 2.4119664702865364
+    },
+    {
+      &quot;h&quot;: 0.5,
+      &quot;final&quot;: 40.920706405999994,
+      &quot;absolute_error&quot;: 1.1520600642865446
+    },
+    {
+      &quot;h&quot;: 0.25,
+      &quot;final&quot;: 41.50915534451254,
+      &quot;absolute_error&quot;: 0.5636111257739955
+    }
+  ],
+  &quot;euler_h1_path&quot;: [
+    80.0,
+    68.0,
+    58.4,
+    50.72,
+    44.576,
+    39.6608
+  ],
+  &quot;rk4_final&quot;: 42.073114287518116,
+  &quot;rk4_error&quot;: 0.00034781723157806255,
+  &quot;solve_ivp&quot;: {
+    &quot;status&quot;: &quot;not_run&quot;,
+    &quot;reason&quot;: &quot;scipy not installed&quot;
+  }
+}</code></pre>
+<p>加密 Euler 网格的误差依次减小，符合一阶方法的预期；RK4 在这个平滑小模型上更准。这里有解析解，所以误差可直接算；无解析解时通常比较网格加密、独立方法与守恒残差，不能把两个近似解相近当作绝对正确。</p>
+<p>本次 solve_ivp 状态明确为 not_run，原因是未安装 scipy。脚本已写入标准调用：使用 RK45、rtol 为十亿分之一、atol 为千亿分之一，在终点取值并检查 success；只有未来已有 SciPy 的环境执行到该分支，才会输出其真实误差。本次结论严格只基于已执行的 Euler、RK4 和解析计算，缺少指定 API 的实际比较是交稿限制。</p>
+<h3 id="重跑与验收记录">重跑与验收记录</h3>
+<p>命令：<code>python3 examples/29_ode.py</code>。本次 Python 3.13.5，ODE 实跑路径仅需标准库；SciPy 为可选且本次缺失。不安装软件。自造数据、种子约定 2026，本章无随机抽样。实际退出码零、断言通过；重跑须输出合法 JSON，检查 <code>checks</code> 全真并核对 <code>output</code>。完整命令、输入、参数、stdout、分支状态和依赖版本见 <code>../evidence/29_ode.json</code>。验收只认证上述教学计算，不认证真实场景。</p>
+<h3 id="参考资料-本轮已用-WebFetch-核实可读">参考资料（本轮已用 WebFetch 核实可读）</h3>
+<ul>
+<li><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html">SciPy solve_ivp API、误差容差与刚性方法</a>。</li>
+<li><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_bvp.html">SciPy solve_bvp API 与边值条件</a>。</li>
+</ul>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

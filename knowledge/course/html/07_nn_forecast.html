@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>神经网络预测</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 神经网络预测</nav>
+<article>
+<h1 id="07-神经网络预测-先管住时间-再谈模型">07 神经网络预测：先管住时间，再谈模型</h1>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>预测是“在当时可获得的信息下估计未来”。本章不重复网络层和反传推导，重点是把序列变成监督学习样本、限制信息流，并公平比较模型与简单基线。即使网络实现完全正确，只要把未来值泄漏进特征，测试误差也可能毫无意义。</p>
+<p>记 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><msub><mi>s</mi><mi>t</mi></msub></math> 为时间 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>t</mi></math> 的观测。窗口长度 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>p</mi></math>、预测步长 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>H</mi></math> 分别表示使用多少历史、向后预测多远。以预测时点 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>t</mi></math> 为起点，可定义 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>X</mi><mi>t</mi></msub><mo>=</mo><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>-</mo><mi>p</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow></math>、目标 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mi>H</mi></mrow></msub></mrow></math>。本例用目标索引 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>k</mi></math> 写成 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>X</mi><mi>k</mi></msub><mo>=</mo><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>k</mi><mo>-</mo><mn>3</mn></mrow></msub><mo>,</mo><msub><mi>s</mi><mrow><mi>k</mi><mo>-</mo><mn>2</mn></mrow></msub><mo>,</mo><msub><mi>s</mi><mrow><mi>k</mi><mo>-</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mi>k</mi></msub><mo>=</mo><msub><mi>s</mi><mi>k</mi></msub></mrow></math>，所以窗口为三、步长为一。两种索引约定都可以，但必须写清，不能把预测当期和预测下一期混为一谈。</p>
+<p>先画时间轴，再生成窗口，按目标索引分训练、验证、测试。训练集用来拟合权重和缩放量；验证集选择隐藏层宽度；测试集只在选定模型后评价。最后同时报告误差、预测协议和基线，不能只报最漂亮的网络数字。</p>
+<h2 id="二-原理">二、原理</h2>
+<h3 id="缩放只能学习过去">缩放只能学习过去</h3>
+<p>对第 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>j</mi></math> 个窗口位置，用训练窗口计算均值 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><msub><mi>μ</mi><mi>j</mi></msub></math>、标准差 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><msub><mi>σ</mi><mi>j</mi></msub></math>，变换为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>z</mi><mi>j</mi></msub><mo>=</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>-</mo><msub><mi>μ</mi><mi>j</mi></msub><mo stretchy="false">)</mo><mo>/</mo><msub><mi>σ</mi><mi>j</mi></msub></mrow></math>。目标也用训练目标的均值和标准差缩放，预测后再逆变换回原单位。验证和测试只能调用已确定的变换，不能重新拟合；若某列标准差为零，须预先规定删除或设缩放因子为一。本例三列均非零。</p>
+<p>标准化是为了控制不同输入量级对优化的影响，不是消除时间依赖，更不能修复分布漂移。窗口里同一历史点可能重复出现，所以不能把窗口数当成相互独立观测数。用全序列算均值虽未直接使用测试标签训练权重，仍然偷看了未来分布。</p>
+<h3 id="时序验证与预测协议">时序验证与预测协议</h3>
+<p>本例共有九十个观测，目标索引三到五十三为训练、五十四到七十一为验证、七十二到八十九为测试。最后训练窗口只含索引五十到五十二的数据。第一验证窗口含五十一到五十三，使用已知历史是合法的，不必机械地让所有窗口完全不重叠；但重叠意味着误差有相关性。若标签跨多个未来时刻或数据有发布延迟，应加入间隔并按实际可用时间排除泄漏。</p>
+<p>评测采用滚动单步：到了测试中的下一时刻，前一时刻的真实观测已经公布，可以放入窗口。网络参数不再更新。它不同于在索引七十一一次性预报未来十八步；后者不能拿后续真实值补窗口，需要递归或直接多步模型，误差会有不同含义。</p>
+<p>朴素持平基线为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mi>s</mi><mo>ˆ</mo></mover><mi>k</mi></msub><mo>=</mo><msub><mi>s</mi><mrow><mi>k</mi><mo>-</mo><mn>1</mn></mrow></msub></mrow></math>，它不训练权重，也是很多平滑序列的强对手。评价使用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="normal">RMSE</mi><mo>=</mo><msqrt><mrow><mo largeop="true" movablelimits="false">∑</mo><mo stretchy="false">(</mo><msub><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mi>i</mi></msub><mo>-</mo><msub><mi>y</mi><mi>i</mi></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>/</mo><mi>n</mi></mrow></msqrt></mrow></math>，单位与原序列一致，对大误差更敏感。可另报 MAE，但不能训练时用一种选择标准、报告时只挑另一种有利指标。</p>
+<p>候选网络是三输入、tanh 隐藏层、一个线性输出的 MLP。仅比较隐藏宽度二和四，均固定迭代二千五百次、学习率零点零三。全批梯度下降优化标准化目标上的半均方误差。这里没有调用 sklearn 的 MLPRegressor，也没有其收敛警告对象；到达固定预算不代表数学上已经收敛，证据文件明确记录这一限制。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>窗口 MLP 适合中小规模、固定频率、短期关系可能非线性的序列，可混入预测时已知的日历特征。外生变量必须说明未来是否已知：节假日可以提前知道，未来实测气温通常不行，应使用当时发布的天气预报而非事后真实值。</p>
+<p>趋势明显时先比较持平、带漂移或线性模型；有稳定季节性时还应比较季节朴素法；样本少时复杂网络通常不划算；长依赖任务可考虑其他时序模型，而不是一味加深窗口 MLP。同一滞后窗口也可做线性自回归式回归：本脚本用训练集最小二乘拟合含截距的线性模型，再与网络在同一时间段比较。拟合是逼近已有样本，回归是带目标的模型形式，而预测要求对未见时刻评价，三者不能混称。ARIMA 还显式处理差分与误差的时序结构；使用前要检查平稳性等假设，并在同样时间划分下选阶。本环境未装 SciPy/sklearn，也未调用 ARIMA；下表线性滞后回归是已运行的额外基线，不冒称 ARIMA 实验。时间顺序的扩展窗口验证比一次切分更能检查稳定性，但也不能保证未来结构不改变。</p>
+<p>本例自造序列没有噪声、没有缺失、周期严格固定，训练与测试来自同一个公式，是非常有利的教学条件。较好的测试分数不代表能预测真实股价、客流或天气。选完宽度后不可再按测试表现反复调学习率；否则测试集也变成验证集，应重新留出最终评估区间。</p>
+<h2 id="四-示例">四、示例</h2>
+<p>【合成示例】取 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>=</mo><mn>0</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>89</mn></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mn>10</mn><mo>+</mo><mo lspace="0.16em" rspace="0.16em">sin</mo><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><mi>t</mi><mo>/</mo><mn>12</mn><mo stretchy="false">)</mo><mo>+</mo><mn>0.2</mn><mo lspace="0.16em" rspace="0.16em">cos</mo><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><mi>t</mi><mo>/</mo><mn>6</mn><mo stretchy="false">)</mo></mrow></math>，数值无实际业务单位。前几个值可手算：<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mn>0</mn></msub><mo>=</mo><mn>10.2</mn></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mn>1</mn></msub><mo>=</mo><mn>10.6</mn></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mn>2</mn></msub><mo>≈</mo><mn>10.766025</mn></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mn>3</mn></msub><mo>=</mo><mn>10.8</mn></mrow></math>。所以第一条窗口为前三个值，答案是 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>10.8</mn></math>，朴素预测为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><msub><mi>s</mi><mn>2</mn></msub></math>。先核对这条样本，再检查全表索引，能比直接训练更早发现错位。</p>
+<p>进入测试的第一时点为七十二：真值 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>10.2</mn></math>，持平预测 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mn>71</mn></msub><mo>=</mo><mn>9.6</mn></mrow></math>。这一步的基线误差为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>-</mo><mn>0.6</mn></mrow></math>；RMSE 要平方、累加所有十八个误差、取平均后开方，不能把这一点误差当整段指标。下面是实际运行后回填的比较。</p>
+<pre><code>{
+  &quot;scaler_mean&quot;: [
+    10.030706380466365,
+    10.042471086348717,
+    10.045726486422923
+  ],
+  &quot;scaler_std&quot;: [
+    0.7126133614307946,
+    0.7202232969001727,
+    0.7231054129334494
+  ],
+  &quot;candidates&quot;: [
+    {
+      &quot;width&quot;: 2,
+      &quot;validation_rmse&quot;: 0.05318236775825981
+    },
+    {
+      &quot;width&quot;: 4,
+      &quot;validation_rmse&quot;: 0.049108126483225566
+    }
+  ],
+  &quot;selected_width&quot;: 4,
+  &quot;metrics&quot;: {
+    &quot;validation&quot;: {
+      &quot;mlp_rmse&quot;: 0.049108126483225566,
+      &quot;naive_rmse&quot;: 0.4161965943980666,
+      &quot;linear_lag_regression_rmse&quot;: 0.0864471573924496
+    },
+    &quot;test&quot;: {
+      &quot;mlp_rmse&quot;: 0.0502854447343361,
+      &quot;naive_rmse&quot;: 0.3670552918057084,
+      &quot;linear_lag_regression_rmse&quot;: 0.08350254039921427
+    }
+  },
+  &quot;first_test&quot;: {
+    &quot;index&quot;: 72,
+    &quot;truth&quot;: 10.199999999999998,
+    &quot;naive&quot;: 9.600000000000003,
+    &quot;mlp&quot;: 10.194041074728775
+  }
+}</code></pre>
+<p>宽度四由验证集选出，并非因为它的测试结果更好才事后选择。本次线性滞后回归的测试 RMSE 为 0.083503，比网络更大、比持平更小；这是本次固定窗口与切分的结果，不是模型优劣的普遍排序。本次网络测试 RMSE 小于持平基线，只支持“在这个固定周期的合成任务、这个切分和预算下更好”，不可保证更换种子、加噪声或换真实数据后仍然如此。尤其本序列有十二步周期，季节朴素法在这套无噪声公式上可达零误差；本章同时报告持平与线性滞后回归；网络不保证优于线性模型，更不能宣称已经打败全部合理基线。</p>
+<p>验收需同时核对索引、训练缩放统计量、候选验证误差和最终测试误差。练习先说明改为三步预测时哪些目标应移位，再改代码；若只是增大窗口而没有写清时点协议，不能认为已完成预测建模。</p>
+<h3 id="重跑与验收记录">重跑与验收记录</h3>
+<ul>
+<li>命令：<code>python3 examples/07_nn_forecast.py</code>。</li>
+<li>依赖：Python 3.13.5、NumPy 2.5.5；仅用现有依赖，无安装操作。数据均为自造；种子约定 2026，确定性算例不消费随机数。</li>
+<li>上述数字来自本次实际执行，退出码为 0，脚本断言通过；这不等于真实业务验证。完整输入、参数、stdout、版本、警示和来源核验保存在 <code>../evidence/07_nn_forecast.json</code>；独立脚本在 <code>../examples/07_nn_forecast.py</code>，不读写其他课程文件。</li>
+<li>验收：重跑应输出合法 JSON，检查 <code>checks</code> 全为 true，并对照 <code>output</code>；浮点末位可受平台影响，不要求逐字节相同。</li>
+</ul>
+<h3 id="参考资料-本轮已用-WebFetch-核实可读">参考资料（本轮已用 WebFetch 核实可读）</h3>
+<ul>
+<li><a href="https://scikit-learn.org/stable/modules/neural_networks_supervised.html">资料 1：sklearn MLP 与训练集缩放</a>。</li>
+<li><a href="https://scikit-learn.org/stable/modules/cross_validation.html">资料 2：sklearn 交叉验证与时序切分</a>。</li>
+<li><a href="https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html">NumPy lstsq：线性滞后回归的最小二乘求解 API</a>。</li>
+</ul>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

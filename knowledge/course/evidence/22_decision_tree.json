@@ -1,0 +1,355 @@
+{
+  "id": "22_decision_tree",
+  "status": "passed",
+  "executed_at": "2026-11-25T08:40:58.476447-06:00",
+  "timezone": "America/Chicago",
+  "command": "python3 examples/22_decision_tree.py",
+  "working_directory": ".",
+  "exit_code": 0,
+  "dependencies": {
+    "python": "3.13.5",
+    "executable": "/usr/bin/python3",
+    "numpy": "2.5.5",
+    "scipy": "not installed",
+    "scikit-learn": "not installed"
+  },
+  "seed": 2026,
+  "data_source": "Self-constructed synthetic teaching data; no external dataset",
+  "input": {
+    "train_x": [
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0
+    ],
+    "train_y": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    "query_x": [
+      1.5,
+      3.5,
+      6.5
+    ]
+  },
+  "parameters": {
+    "criterion": "gini",
+    "max_depth": 1,
+    "tie_break": "first smallest threshold; class tie -> 0"
+  },
+  "output": {
+    "parent_gini": 0.5,
+    "candidate_splits": [
+      {
+        "threshold": 1.5,
+        "left_n": 1,
+        "right_n": 5,
+        "left_gini": 0.0,
+        "right_gini": 0.48,
+        "weighted_gini": 0.4,
+        "gain": 0.09999999999999998
+      },
+      {
+        "threshold": 2.5,
+        "left_n": 2,
+        "right_n": 4,
+        "left_gini": 0.0,
+        "right_gini": 0.375,
+        "weighted_gini": 0.25,
+        "gain": 0.25
+      },
+      {
+        "threshold": 3.5,
+        "left_n": 3,
+        "right_n": 3,
+        "left_gini": 0.4444444444444445,
+        "right_gini": 0.4444444444444445,
+        "weighted_gini": 0.4444444444444445,
+        "gain": 0.055555555555555525
+      },
+      {
+        "threshold": 4.5,
+        "left_n": 4,
+        "right_n": 2,
+        "left_gini": 0.5,
+        "right_gini": 0.5,
+        "weighted_gini": 0.5,
+        "gain": 0.0
+      },
+      {
+        "threshold": 5.5,
+        "left_n": 5,
+        "right_n": 1,
+        "left_gini": 0.48,
+        "right_gini": 0.0,
+        "weighted_gini": 0.4,
+        "gain": 0.09999999999999998
+      }
+    ],
+    "best": {
+      "threshold": 2.5,
+      "left_n": 2,
+      "right_n": 4,
+      "left_gini": 0.0,
+      "right_gini": 0.375,
+      "weighted_gini": 0.25,
+      "gain": 0.25
+    },
+    "leaf_labels": [
+      0,
+      1
+    ],
+    "train_prediction": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "train_accuracy": 0.8333333333333334,
+    "query_prediction": [
+      0,
+      1,
+      1
+    ]
+  },
+  "checks": {
+    "best_split_verified": true,
+    "weighted_impurity_verified": true
+  },
+  "warnings": [
+    "NumPy exhaustive one-split classifier; pruning discussed but not executed.",
+    "Queries lack independent ground-truth labels; not a test accuracy."
+  ],
+  "stdout": "{\"seed\": 2026, \"input\": {\"train_x\": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], \"train_y\": [0, 0, 1, 1, 1, 0], \"query_x\": [1.5, 3.5, 6.5]}, \"parameters\": {\"criterion\": \"gini\", \"max_depth\": 1, \"tie_break\": \"first smallest threshold; class tie -> 0\"}, \"output\": {\"parent_gini\": 0.5, \"candidate_splits\": [{\"threshold\": 1.5, \"left_n\": 1, \"right_n\": 5, \"left_gini\": 0.0, \"right_gini\": 0.48, \"weighted_gini\": 0.4, \"gain\": 0.09999999999999998}, {\"threshold\": 2.5, \"left_n\": 2, \"right_n\": 4, \"left_gini\": 0.0, \"right_gini\": 0.375, \"weighted_gini\": 0.25, \"gain\": 0.25}, {\"threshold\": 3.5, \"left_n\": 3, \"right_n\": 3, \"left_gini\": 0.4444444444444445, \"right_gini\": 0.4444444444444445, \"weighted_gini\": 0.4444444444444445, \"gain\": 0.055555555555555525}, {\"threshold\": 4.5, \"left_n\": 4, \"right_n\": 2, \"left_gini\": 0.5, \"right_gini\": 0.5, \"weighted_gini\": 0.5, \"gain\": 0.0}, {\"threshold\": 5.5, \"left_n\": 5, \"right_n\": 1, \"left_gini\": 0.48, \"right_gini\": 0.0, \"weighted_gini\": 0.4, \"gain\": 0.09999999999999998}], \"best\": {\"threshold\": 2.5, \"left_n\": 2, \"right_n\": 4, \"left_gini\": 0.0, \"right_gini\": 0.375, \"weighted_gini\": 0.25, \"gain\": 0.25}, \"leaf_labels\": [0, 1], \"train_prediction\": [0, 0, 1, 1, 1, 1], \"train_accuracy\": 0.8333333333333334, \"query_prediction\": [0, 1, 1]}, \"checks\": {\"best_split_verified\": true, \"weighted_impurity_verified\": true}, \"warnings\": [\"NumPy exhaustive one-split classifier; pruning discussed but not executed.\", \"Queries lack independent ground-truth labels; not a test accuracy.\"]}\n",
+  "stderr": "",
+  "script_sha256": "81995c1df626f7614d81d55fcf8e032ef45e7f4da8f89a46f7db06a5ac259710",
+  "sources": [
+    {
+      "url": "https://scikit-learn.org/stable/modules/tree.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    },
+    {
+      "url": "https://scikit-learn.org/stable/auto_examples/tree/plot_cost_complexity_pruning.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    }
+  ],
+  "verification": {
+    "script_actually_executed": true,
+    "json_parse": true,
+    "assertions_passed": true,
+    "article_numbers_backfilled": true,
+    "replay_verified": true,
+    "article_json_excerpt_matches": true,
+    "exact_four_sections": true,
+    "chinese_character_count": 1658,
+    "script_hash_verified": true,
+    "dependency_install_performed": false,
+    "scope": "Only eight assigned chapter/example/evidence files written",
+    "final_audit_at": "2026-11-25T08:42:13.506832-06:00"
+  },
+  "limitations": "SciPy and scikit-learn are not installed. NumPy/manual algorithm demonstrations are not claims of running their APIs. ODE has optional solve_ivp path explicitly marked not_run when absent.",
+  "chapter_id": "22_decision_tree",
+  "title": "决策树",
+  "author_role": "computing",
+  "author_agent_id": "55a53801-4e34-4138-91a7-8345a5ebc77b",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/22_decision_tree.py",
+  "code_ran": true,
+  "inputs": {
+    "data": {
+      "train_x": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0
+      ],
+      "train_y": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ],
+      "query_x": [
+        1.5,
+        3.5,
+        6.5
+      ]
+    },
+    "parameters": {
+      "criterion": "gini",
+      "max_depth": 1,
+      "tie_break": "first smallest threshold; class tie -> 0"
+    },
+    "seed": 2026
+  },
+  "expected_outputs": {
+    "parent_gini": 0.5,
+    "candidate_splits": [
+      {
+        "threshold": 1.5,
+        "left_n": 1,
+        "right_n": 5,
+        "left_gini": 0.0,
+        "right_gini": 0.48,
+        "weighted_gini": 0.4,
+        "gain": 0.09999999999999998
+      },
+      {
+        "threshold": 2.5,
+        "left_n": 2,
+        "right_n": 4,
+        "left_gini": 0.0,
+        "right_gini": 0.375,
+        "weighted_gini": 0.25,
+        "gain": 0.25
+      },
+      {
+        "threshold": 3.5,
+        "left_n": 3,
+        "right_n": 3,
+        "left_gini": 0.4444444444444445,
+        "right_gini": 0.4444444444444445,
+        "weighted_gini": 0.4444444444444445,
+        "gain": 0.055555555555555525
+      },
+      {
+        "threshold": 4.5,
+        "left_n": 4,
+        "right_n": 2,
+        "left_gini": 0.5,
+        "right_gini": 0.5,
+        "weighted_gini": 0.5,
+        "gain": 0.0
+      },
+      {
+        "threshold": 5.5,
+        "left_n": 5,
+        "right_n": 1,
+        "left_gini": 0.48,
+        "right_gini": 0.0,
+        "weighted_gini": 0.4,
+        "gain": 0.09999999999999998
+      }
+    ],
+    "best": {
+      "threshold": 2.5,
+      "left_n": 2,
+      "right_n": 4,
+      "left_gini": 0.0,
+      "right_gini": 0.375,
+      "weighted_gini": 0.25,
+      "gain": 0.25
+    },
+    "leaf_labels": [
+      0,
+      1
+    ],
+    "train_prediction": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "train_accuracy": 0.8333333333333334,
+    "query_prediction": [
+      0,
+      1,
+      1
+    ]
+  },
+  "reproduction_steps": [
+    "Use Python 3.13.5 with existing NumPy 2.5.5; do not install packages.",
+    "python3 examples/22_decision_tree.py",
+    "Parse stdout as JSON; confirm exit code 0 and every checks value true.",
+    "Compare output against expected_outputs with float tolerance 1e-10; see warnings and optional SciPy branch status."
+  ],
+  "references": [
+    {
+      "title": "sklearn 决策树与不纯度公式",
+      "url": "https://scikit-learn.org/stable/modules/tree.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "官方成本复杂度剪枝示例",
+      "url": "https://scikit-learn.org/stable/auto_examples/tree/plot_cost_complexity_pruning.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    }
+  ],
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "not installed",
+      "scikit-learn": "not installed"
+    },
+    "seed": 2026,
+    "ran_at": "2026-11-25T08:40:58.476447-06:00",
+    "command": "python3 examples/22_decision_tree.py",
+    "notes": "Actually executed on box. scipy/sklearn not installed; manual NumPy or standard-library fallback, not their APIs."
+  },
+  "zh_char_count_est": 1658,
+  "notes": "Final submission awaits parent review; no user-machine files changed. All numerical output is synthetic, not empirical real-world measurements.",
+  "review_foci_verification": [
+    {
+      "focus": "划分准则与剪枝/过拟合",
+      "status": "covered",
+      "location": "第二节Gini/熵/方差、复杂度剪枝；第四节完整分裂计算",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "可解释性与不稳定",
+      "status": "covered",
+      "location": "第三节浅树可解释性与样本扰动不稳定",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "为随机森林做概念铺垫但不重复堆砌",
+      "status": "covered",
+      "location": "第三节随机森林概念衔接，未重复实现森林",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    }
+  ],
+  "schema_validation": {
+    "status": "passed",
+    "schema_path": "schema/evidence.schema.json",
+    "method": "Standard-library recursive validation of every keyword present in current schema; jsonschema package unavailable; no installs",
+    "checked_keywords": [
+      "$schema",
+      "additionalProperties",
+      "description",
+      "enum",
+      "items",
+      "minItems",
+      "minLength",
+      "pattern",
+      "properties",
+      "required",
+      "title",
+      "type"
+    ],
+    "official_jsonschema_library_used": false
+  }
+}

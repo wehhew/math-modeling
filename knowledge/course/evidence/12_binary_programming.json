@@ -1,0 +1,140 @@
+{
+  "author_role": "models",
+  "author_agent_id": "80a8dfb1-8a7e-49dc-9c48-568c9cf8ca6a",
+  "author": "数模建模与优化导师",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "example_kind": "both",
+  "code_ran": true,
+  "timezone": "America/Chicago",
+  "precision": {
+    "atol": 1e-09,
+    "rtol": 1e-09
+  },
+  "chapter_id": "12_binary_programming",
+  "title": "0-1规划",
+  "code_path": "examples/12_binary_programming.py",
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": null
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:49:37-06:00",
+    "command": "python3 examples/12_binary_programming.py",
+    "notes": "系统 Python 未预装 SciPy。主核验命令使用系统 python3 + numpy。SciPy 1.18.1 仅在本机箱隔离虚拟环境 /tmp/mm-venv 中安装并对照，未在用户计算机安装任何软件包。",
+    "secondary_command": "/tmp/mm-venv/bin/python examples/12_binary_programming.py",
+    "secondary_packages": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    }
+  },
+  "inputs": {
+    "label": "【合成示例】教学假设，非实测",
+    "projects": {
+      "profit_wan_yuan": [
+        9,
+        11,
+        7
+      ],
+      "cost_wan_yuan": [
+        4,
+        6,
+        5
+      ],
+      "budget": 10,
+      "logic": "x2 <= x1",
+      "choice": "x1+x2+x3 <= 2",
+      "variables": "x_j in {0,1}"
+    },
+    "bigM_facility": {
+      "objective": "maximize 3*y-10*z",
+      "y_unit": "ton",
+      "z": "0-1 open",
+      "capacity": 8,
+      "M_values_compared": [
+        8,
+        1000.0,
+        1000000.0,
+        100000000.0
+      ]
+    }
+  },
+  "expected_outputs": {
+    "enumerated_feasible_projects": {
+      "(0,0,0)": 0,
+      "(1,0,0)": 9,
+      "(0,0,1)": 7,
+      "(1,0,1)": 16,
+      "(1,1,0)": 20
+    },
+    "infeasible_examples": [
+      "(0,1,0) violates logic",
+      "(1,1,1) violates at-most-two and budget"
+    ],
+    "binary_optimum": {
+      "x": [
+        1,
+        1,
+        0
+      ],
+      "cost": 10,
+      "profit": 20
+    },
+    "bigM_integer_opt_valid_M8": {
+      "z": 1,
+      "y": 8,
+      "obj": 14
+    },
+    "bigM_relaxation_analytic_obj": {
+      "M=8": 14.0,
+      "M=1000": 23.92,
+      "M=1e6": 23.99992,
+      "M=1e8": 23.9999992
+    },
+    "scipy_when_available": {
+      "milp_projects": {
+        "x": [
+          1.0,
+          1.0,
+          0.0
+        ],
+        "profit": 20.0,
+        "status": 0,
+        "mip_gap": 0.0
+      },
+      "milp_bigM_M8": {
+        "y": 8.0,
+        "z": 1.0,
+        "obj": 14.0,
+        "status": 0,
+        "mip_gap": 0.0
+      }
+    }
+  },
+  "reproduction_steps": [
+    "运行：python3 examples/12_binary_programming.py",
+    "枚举 8 个 0-1 向量，检查 x2<=x1、至多两个、成本<=10，确认最优 (1,1,0)、利润 20，并代回约束。",
+    "对开停模型，比较 z=0 与 z=1 得到整数最优 (y,z)=(8,1)、目标 14。",
+    "计算松弛目标 24-80/M，观察 M 增大时上界接近 24、z=8/M 接近 0。",
+    "若有 SciPy，milp 应复现项目选择与 M=8 的开停最优，且 gap=0。"
+  ],
+  "references": [
+    {
+      "title": "MIT OCW 15.053 Spring 2013, Lecture 11: Integer programming formulations (Orlin).",
+      "url": "https://ocw.mit.edu/courses/15-053-optimization-methods-in-management-science-spring-2013/aa983ed5875f13b3c8f4aa963a68e2b4_MIT15_053S13_lec11.pdf",
+      "accessed_on": "2026-11-25",
+      "notes": "curl+%PDF 合法，35 页；阅读逻辑约束与 BIG M 方法。"
+    },
+    {
+      "title": "SciPy milp reference.",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch 阅读：integrality、status、mip_gap，以及舍入松弛解不必正确的示例。"
+    }
+  ],
+  "zh_char_count_est": 1509,
+  "notes": "未重复第11章取整反例。big-M 风险用解析松弛与枚举交叉说明。"
+}

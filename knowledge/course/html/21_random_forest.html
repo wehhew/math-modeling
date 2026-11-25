@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>随机森林</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 随机森林</nav>
+<article>
+<h1 id="21-随机森林-让不完全相同的树共同决策">21 随机森林：让不完全相同的树共同决策</h1>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>随机森林把多棵决策树的输出组合，常用于表格分类和回归。单树容易因少数样本改变结构，森林通过样本和特征两层随机化降低树间相关性，再用集成减小波动。它不是“随机猜很多次就一定正确”，也不能从错误标签或泄漏数据中恢复可信结论。</p>
+<p>分类输入是每行一个样本的特征矩阵和类别标签；回归的目标是连续量。使用时先按任务性质划分训练与独立测试，在训练范围调树数、深度、叶节点最小样本数和每次分裂的候选特征数。树通常不必标准化，但缺失值、类别编码和样本重复仍要审查；不能把所有实现都默认为支持任意缺失数据。</p>
+<p>本章现有环境缺少 sklearn，使用独立 NumPy 小实现：每棵树 bootstrap 抽样，每个分裂随机选一个特征，最多三层，叶节点输出正类比例，最后平均概率并以零点五阈值分类。这保留森林的核心机制，但不是完整工业实现，不支持样本权重、缺失值、并行或完整剪枝，不应直接替代生产工具。</p>
+<h2 id="二-原理">二、原理</h2>
+<h3 id="两层随机化与集成">两层随机化与集成</h3>
+<p>设训练集有 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>n</mi></math> 行，bootstrap 从中有放回抽取 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>n</mi></math> 次作为某棵树的训练样本。有些行会重复，有些行一次也没入选。一行未入选概率为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>-</mo><mn>1</mn><mo>/</mo><mi>n</mi><msup><mo stretchy="false">)</mo><mi>n</mi></msup></mrow></math>，当 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>n</mi></math> 较大时约为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><msup><mi>e</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>；因此平均约百分之六十三点二的不同样本被用到，不是每棵树都恰好这个比例。</p>
+<p>在每个非叶节点，从全部 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>d</mi></math> 个特征中随机抽取 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>m</mi></math> 个，只在候选中找最优分裂。本例 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo>=</mo><mn>2</mn><mo>,</mo><mi>m</mi><mo>=</mo><mn>1</mn></mrow></math>。若每次都让最强特征参与，树可能非常相似；限制候选能增强多样性，但也可能错过有用变量、使单树变弱。这里“随机特征”发生在每个节点，而不是训练前只抽一次列。</p>
+<p>单树用 Gini 下降挑选阈值，递归到深度上限、样本太少、类别已纯或无正增益时停止。若叶里正类比例为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mi>b</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math>，森林概率为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>p</mi><mo>¯</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>B</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><msubsup><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>b</mi><mo>=</mo><mn>1</mn></mrow><mi>B</mi></msubsup><msub><mi>p</mi><mi>b</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>B</mi></math> 为树数。本例以 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>p</mi><mo>¯</mo></mover><mo>≥</mo><mn>0.5</mn></mrow></math> 判一类。这与先把每棵叶比例转成硬类别再多数投票不总等价，须声明采用哪一种。回归森林通常平均各树连续预测。</p>
+<p>对方差为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><msup><mi>σ</mi><mn>2</mn></msup></math>、平均两两相关性为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>ρ</mi></math> 的同分布树输出，其平均方差可示意为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ρ</mi><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>-</mo><mi>ρ</mi><mo stretchy="false">)</mo><msup><mi>σ</mi><mn>2</mn></msup><mo>/</mo><mi>B</mi></mrow></math>。该表达式说明增加树数只会削减部分波动；相关性高时收益有上限，不能靠树数无限消除系统偏差。该式是一种条件化的直观分析，并非任意森林测试误差的保证。</p>
+<h3 id="OOB-到底评估什么">OOB 到底评估什么</h3>
+<p>对某个训练样本，只汇总那些 bootstrap 中没有见过它的树，形成袋外 OOB 预测，再与真实标签比较。不同样本使用的树数不同，所以要同时报告覆盖率和票数范围。树太少时可能有样本完全没有 OOB 预测，不能默认填零后当作正确答案。</p>
+<p>未启用有放回抽样时，标准 OOB 定义一般不适用；小样本、类别稀少、重复实体也使分数不稳定。若对所有训练样本先做用标签的特征选择，OOB 树虽未见这一行，特征仍可能泄漏其标签。时序 bootstrap 还会把未来抽进训练，OOB 不能替代时间留后测试；同一人的多条记录应按人分组，避免“另一条记录”偷渡信息。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>森林适合非线性、变量交互较多的中等规模表格任务，可作比单树稳健的候选基线。与单树相比，解释一条完整决策路径更困难；与 MLP、SVM 相比，通常不太敏感于数值尺度，训练可并行，但模型体积可能较大。回归树叶是样本均值，森林也不擅长对训练范围外的线性趋势外推。</p>
+<p>特征重要性不是因果作用，基于不纯度的指标还可能偏爱可分裂取值多的变量；高度相关变量会分摊重要性。应结合领域判断，并在合规验证集上检查置换重要性，不能看到一个排名就删改业务规则。树数增加不自动修复标签偏差、公平性问题或分布漂移。</p>
+<h2 id="四-示例">四、示例</h2>
+<p>【合成示例】用种子 2026 生成六十行训练和另外二十四行独立测试，两个特征都在负一到一均匀抽样，标签定义为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo stretchy="false">[</mo><msub><mi>x</mi><mn>0</mn></msub><mo>+</mo><mn>0.35</mn><msub><mi>x</mi><mn>1</mn></msub><mo>&gt;</mo><mn>0</mn><mo stretchy="false">]</mo></mrow></math>。这里“独立测试”指另行生成、未参与拟合；虽共享确定性随机数发生器的序列，模拟设计按独立均匀抽样处理，不是从训练行复制而来。</p>
+<p>手算机制可先看一棵树的叶：若叶内五个入袋样本有四个正类，输出为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mo>/</mo><mn>5</mn><mo>=</mo><mn>0.8</mn></mrow></math>；三棵树若对同一点分别输出 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.8</mn><mo>,</mo><mn>0.2</mn><mo>,</mo><mn>0.6</mn></mrow></math>，平均为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>0.5333</mn></math>，判正。这个小算式只是规则演示，不冒称本脚本森林中的三个实际叶。</p>
+<p>实际脚本训练四十一棵树；第一棵树前十二个入袋索引含二十七和三十四的重复。它有三十八个不同入袋行、二十二个 OOB 行，可以核对两者之和为六十。第一测试点约为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mn>0.319139</mn><mo>,</mo><mn>0.762372</mn><mo stretchy="false">)</mo></mrow></math>，代入标签式得到正数，故真实类为一。实际输出如下。</p>
+<pre><code>{
+  &quot;train_accuracy&quot;: 0.9666666666666667,
+  &quot;test_accuracy&quot;: 1.0,
+  &quot;oob_accuracy&quot;: 0.8833333333333333,
+  &quot;oob_coverage&quot;: 1.0,
+  &quot;oob_votes_min&quot;: 8,
+  &quot;oob_votes_max&quot;: 25,
+  &quot;first_test&quot;: {
+    &quot;x&quot;: [
+      0.3191390661456821,
+      0.762372358699047
+    ],
+    &quot;truth&quot;: 1,
+    &quot;mean_probability&quot;: 0.9138832151868316,
+    &quot;prediction&quot;: 1
+  }
+}</code></pre>
+<p>输出另列训练准确率，训练集表现不能代替独立测试；本次训练为 58/60，准确率约 0.966667，测试为 24/24；较小测试集偶然更容易，不代表总体错误率为零。本次测试二十四行全部判对，但 OOB 约为百分之八十八点三，二者不矛盾：样本少、样本构成和参与投票的树数不同，估计会波动。没有调参去追求测试满分，也不能因此宣布误差为零。验收需看 OOB 覆盖为一、每行至少有八棵袋外树、概率有界，再核对准确率计算。练习先判断把 bootstrap 关掉会怎样影响 OOB，再讨论怎样另划验证集。</p>
+<h3 id="重跑与验收记录">重跑与验收记录</h3>
+<p>命令：<code>python3 examples/21_random_forest.py</code>。依赖 Python 3.13.5、NumPy 2.5.5；不依赖尚未安装的 sklearn，不安装软件。数据自造；本森林例使用 <code>np.random.default_rng(2026)</code> 初始化生成器，生成合成训练/测试数据，并通过 <code>rng.integers</code> 执行 bootstrap 抽样和节点特征随机选择，会消耗随机数。以上为实际执行，退出码零、断言通过，不是未运行的预期结果。重跑应得到合法 JSON，<code>checks</code> 全为 true，并核对 <code>output</code> 的数值（允许浮点末位差异）。完整命令、输入、参数、stdout、警示、依赖及来源核验见 <code>../evidence/21_random_forest.json</code>。教学脚本不写其他文件。</p>
+<h3 id="参考资料-本轮已用-WebFetch-核实可读">参考资料（本轮已用 WebFetch 核实可读）</h3>
+<ul>
+<li><a href="https://scikit-learn.org/stable/modules/ensemble.html#forests-of-randomized-trees">sklearn 集成与随机森林原理</a>。</li>
+<li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html">RandomForestClassifier 参数和 OOB 属性</a>。</li>
+</ul>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

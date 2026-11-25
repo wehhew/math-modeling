@@ -1,0 +1,9 @@
+# 兼容范围。本仓库在 Linux、Python 3.12 上实测的精确版本见 requirements.lock.txt。
+# 不需要商业服务、不需要大模型密钥。
+numpy>=1.26,<3
+pandas>=2.1,<3
+scipy>=1.11,<2
+scikit-learn>=1.3,<1.8
+openpyxl>=3.1,<4
+Flask>=3.0,<4
+jsonschema>=4.20,<5

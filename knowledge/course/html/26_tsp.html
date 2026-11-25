@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>旅行商问题（TSP）</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 旅行商问题（TSP）</nav>
+<article>
+<h1 id="26-旅行商问题-访问每个地点并回到出发点">26 旅行商问题：访问每个地点并回到出发点</h1>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>旅行商问题（TSP）要找一条总代价最小的闭合巡回路线：从某点出发，每个地点恰访问一次，最后回到起点。闭合表示起点在路线序列首尾出现两次，不能据此误判“重复访问”。顶点代表客户、检测位置或加工孔位，边权表示两个地点间的转移费用。这样的闭合路线称为哈密顿回路。记地点数为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>n</mi></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></math> 为从地点 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>i</mi></math> 到 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>j</mi></math> 的费用。通常先给定完整的两两费用矩阵，再求访问顺序。</p>
+<p>TSP与单对最短路的区别在于“所有点必须访问”；与MST的区别在于“必须构成巡回”，而非仅仅连通。MST只有 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></math> 条边，允许分叉；TSP在 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>≥</mo><mn>3</mn></mrow></math> 的普通无向简单图中是含 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>n</mi></math> 条边、各点度为2的连通环。只给每点度为2还不够，可能形成几个彼此分离的小环，必须同时排除子回路。</p>
+<p>对称TSP满足 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>c</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow></math>，非对称TSP则不必如此，单行路和顺逆风可能导致这种差异。距离为非负、对称且满足三角不等式 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>≤</mo><msub><mi>c</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>c</mi><mrow><mi>k</mi><mi>j</mi></mrow></msub></mrow></math> 的完全图称为本章讨论的对称度量情形。是否具有这些性质，关系到后面的近似保证，不能只因为矩阵名叫“距离”就默认成立。</p>
+<p>实际流程：确定必访点及回程要求，构建费用矩阵并检查对称性和三角不等式，按规模选择精确法或启发式，求路线后复算费用与访问次数。输出应包括闭合路线、总代价以及最优性状态；下文用OPT表示全局最优巡回费用。</p>
+<h2 id="二-原理">二、原理</h2>
+<p>设地点集合为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>V</mi></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">|</mo><mi>V</mi><mo stretchy="false">|</mo><mo>=</mo><mi>n</mi></mrow></math>，固定起点 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>s</mi></math>。将其他点排成一个排列 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>π</mi></math>，路线总代价为</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>C</mi><mo stretchy="false">(</mo><mi>π</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>c</mi><mrow><mi>s</mi><mo>,</mo><msub><mi>π</mi><mn>1</mn></msub></mrow></msub><mo>+</mo><munderover><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>-</mo><mn>2</mn></mrow></munderover><msub><mi>c</mi><mrow><msub><mi>π</mi><mi>k</mi></msub><mo>,</mo><msub><mi>π</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow></msub><mo>+</mo><msub><mi>c</mi><mrow><msub><mi>π</mi><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>s</mi></mrow></msub><mi>.</mi></mrow></math>
+<p>最后的回程项不能遗漏。穷举全部 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>n</mi><mo>-</mo><mn>1</mn><mo stretchy="false">)</mo><mo>!</mo></mrow></math> 个排列，每条路线用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></math> 求和，总时间 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">(</mo><mi>n</mi><mo>-</mo><mn>1</mn><mo stretchy="false">)</mo><mo>!</mo><mo stretchy="false">)</mo></mrow></math>。对称情况下，一条路线及其反向等长，可进一步去重；有向图不能随便这样做。枚举简单可靠、能证明小实例全局最优，但地点增加后阶乘增长会迅速失控。TSP是NP困难问题，不能把某次快速求得小例看作大实例都能轻松求最优。</p>
+<p>进阶精确法是Bellman–Held–Karp子集动态规划。令 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo stretchy="false">(</mo><mi>S</mi><mo>,</mo><mi>j</mi><mo stretchy="false">)</mo></mrow></math> 表示从 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>s</mi></math> 出发，恰好访问非起点集合 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>S</mi></math> 中各点、最终停在 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi><mo>∈</mo><mi>S</mi></mrow></math> 的最低费用。边界为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo stretchy="false">(</mo><mo stretchy="false">{</mo><mi>j</mi><mo stretchy="false">}</mo><mo>,</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>c</mi><mrow><mi>s</mi><mi>j</mi></mrow></msub></mrow></math>，递推为</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>F</mi><mo stretchy="false">(</mo><mi>S</mi><mo>,</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo lspace="0.16em" rspace="0.16em">min</mo><mrow><mi>i</mi><mo>∈</mo><mi>S</mi><mo>∖</mo><mo stretchy="false">{</mo><mi>j</mi><mo stretchy="false">}</mo></mrow></munder><mo stretchy="false">{</mo><mi>F</mi><mo stretchy="false">(</mo><mi>S</mi><mo>∖</mo><mo stretchy="false">{</mo><mi>j</mi><mo stretchy="false">}</mo><mo>,</mo><mi>i</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">}</mo><mi>.</mi></mrow></math>
+<p>最后取 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mo lspace="0.16em" rspace="0.16em">min</mo><mi>j</mi></msub><mo stretchy="false">{</mo><mi>F</mi><mo stretchy="false">(</mo><mi>V</mi><mo>∖</mo><mo stretchy="false">{</mo><mi>s</mi><mo stretchy="false">}</mo><mo>,</mo><mi>j</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>c</mi><mrow><mi>j</mi><mi>s</mi></mrow></msub><mo stretchy="false">}</mo></mrow></math>。状态数为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><msup><mn>2</mn><mi>n</mi></msup><mo stretchy="false">)</mo></mrow></math>，每个状态尝试 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></math> 个前驱，时间 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>n</mi><mn>22</mn></msup><msup><mi>n</mi></msup><mo stretchy="false">)</mo></mrow></math>、典型空间 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><msup><mn>2</mn><mi>n</mi></msup><mo stretchy="false">)</mo></mrow></math>。它比阶乘好，但仍是指数级；这里说的是精确动态规划，不是另一种同名的Held–Karp松弛下界。</p>
+<p>近似法中的“MST加倍”有清楚的条件：在非负、完全、无向、对称度量图上，先取MST，再把每条树边复制一次，得到连通且各点度为偶数的多重图；走欧拉回路后，跳过已访问点，用完全图中的边直接连接。删除最优巡回的一条边能形成生成树，所以树权 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo stretchy="false">(</mo><mi>T</mi><mo stretchy="false">)</mo><mo>≤</mo><mi>O</mi><mi>P</mi><mi>T</mi></mrow></math>；加倍游走长 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>w</mi><mo stretchy="false">(</mo><mi>T</mi><mo stretchy="false">)</mo></mrow></math>；三角不等式保证跳过重复点不变长，故输出不超过 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>O</mi><mi>P</mi><mi>T</mi></mrow></math>。</p>
+<p>Christofides在同样的对称度量前提下，给MST的奇度顶点做最小权完美匹配，再走欧拉回路并短接，可保证不超过 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1.5</mn><mi>O</mi><mi>P</mi><mi>T</mi></mrow></math>。不能把这个常数套给任意非对称或违反三角不等式的费用表。最近邻只是每步去最近未访问点的启发式，一般TSP上没有统一固定常数保证；即使在度量情形，也不能承诺它总是2近似或最优。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>适合单车辆、固定地点集、主要关心访问顺序的巡检、小规模钻孔或无额外服务约束的闭环路线。若不要求回程，应改用开放路径版本；若车辆有载重、客户有时间窗、存在多车或取送先后关系，则应建车辆路径等扩展模型。基本TSP不会自动解决这些约束。</p>
+<p>真实路网往往不完全。可以先求各必访点之间的最短路，形成“度量闭包”，再求访问顺序，但展开回原路网时可能多次经过道路节点，甚至途经其他服务点。“服务恰一次”与“物理经过恰一次”必须区分，不能把闭包上的合法路线直接当成原图哈密顿环。若某些点之间不可达，闭包也不能凭空补出一条有限费用边。</p>
+<p>核验时应检查每点出现次数、回程、所有转移是否可行，以及按原始费用重新计算总和。报告最优需有穷举、精确求解器的最优证书或已闭合的上下界；启发式只应称“当前找到的可行解”。随机搜索应记录种子、预算、最佳值与下界间隙，不要只展示最漂亮的一次。MST下界可以帮助发现结果是否离谱，但下界本身不是可直接驾驶的巡回路线。</p>
+<h2 id="四-示例">四、示例</h2>
+<p><strong>【合成示例】</strong> 四个无量纲坐标为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mo>=</mo><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo stretchy="false">)</mo><mo>,</mo><mi>B</mi><mo>=</mo><mo stretchy="false">(</mo><mn>2</mn><mo>,</mo><mn>0</mn><mo stretchy="false">)</mo><mo>,</mo><mi>C</mi><mo>=</mo><mo stretchy="false">(</mo><mn>2</mn><mo>,</mo><mn>1</mn><mo stretchy="false">)</mo><mo>,</mo><mi>D</mi><mo>=</mo><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></math>，费用取曼哈顿距离 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mo stretchy="false">|</mo><msub><mi>x</mi><mi>i</mi></msub><mo>-</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false">|</mo><mo>+</mo><mo stretchy="false">|</mo><msub><mi>y</mi><mi>i</mi></msub><mo>-</mo><msub><mi>y</mi><mi>j</mi></msub><mo stretchy="false">|</mo></mrow></math>。矩阵按A、B、C、D排序：</p>
+<pre><code>    A B C D
+A   0 2 3 1
+B   2 0 1 3
+C   3 1 0 2
+D   1 3 2 0</code></pre>
+<p>它对称、非负并满足三角不等式。固定A为起点，只需枚举另外三个点的六种排列：</p>
+<table><thead><tr><th>闭合路线</th><th>逐边加和</th><th>总费用</th></tr></thead><tbody>
+<tr><td>A-B-C-D-A</td><td>2+1+2+1</td><td>6</td></tr>
+<tr><td>A-B-D-C-A</td><td>2+3+2+3</td><td>10</td></tr>
+<tr><td>A-C-B-D-A</td><td>3+1+3+1</td><td>8</td></tr>
+<tr><td>A-C-D-B-A</td><td>3+2+3+2</td><td>10</td></tr>
+<tr><td>A-D-B-C-A</td><td>1+3+1+3</td><td>8</td></tr>
+<tr><td>A-D-C-B-A</td><td>1+2+1+2</td><td>6</td></tr>
+</tbody></table>
+<p>全部可能都已覆盖，所以最优值确实为6，而不只是“发现一条长6的路线”。两条最优序列互为反向，在对称问题中代表同一几何巡回方向的两种表示。相较之下，A到C的单对最短距离仅为3，不要求访问所有点；一棵MST取AD、AB、BC，权重 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math>，也不是巡回答案。</p>
+<p>再看加倍法：上述树中AD与BC是两条最小费用1的边，再用一条费用2的边连接两部分，可证树权最小为4。加倍后一个欧拉游走是A-D-A-B-C-B-A，长度8。跳过中途重复的A、B得到A-D-B-C-A，长度仍为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>+</mo><mn>3</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>3</mn><mo>=</mo><mn>8</mn></mrow></math>，满足 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>8</mn><mo>≤</mo><mn>2</mn><mo>×</mo><mn>6</mn></mrow></math>，但未达到最优6。这说明“有近似保证”不等于“每例最优”，树的选取与遍历次序也会影响输出。</p>
+<p>运行：<code>python3 examples/26_tsp.py</code>。脚本穷举六条路线，检查每条访问次数、度量性质、最优值与加倍法数值，未调用外部求解器，也未实现Christofides。</p>
+<p>该章Python示例已在交稿环境实际运行，断言全部通过；逐次运行命令及真实标准输出保存在对应evidence文件中。</p>
+<p>实际查阅来源（2026-11-25，CST）：</p>
+<ul>
+<li>普林斯顿COS330公开习题，度量TSP及加倍树2近似（PDF已下载并转文本阅读）：https://www.cs.princeton.edu/courses/archive/fall25/cos330/files/precepts/precept_11.pdf</li>
+<li>CMU公开讲义，TSP定义与子集动态规划（WebSearch检索并以WebFetch阅读全文）：https://www.cs.cmu.edu/~15451-s23/lectures/lec10-dp2.pdf</li>
+<li>NetworkX官方文档，Christofides接口与完全无向图要求；近似证明使用上文度量条件：https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.traveling_salesman.christofides.html</li>
+</ul>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

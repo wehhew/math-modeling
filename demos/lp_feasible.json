@@ -1,0 +1,11 @@
+{
+  "sense": "maximize",
+  "variables": [
+    {"name": "x", "type": "continuous", "lb": 0},
+    {"name": "y", "type": "continuous", "lb": 0}
+  ],
+  "objective": {"x": 3, "y": 5},
+  "constraints": [{"name": "cap", "coefs": {"x": 1, "y": 1}, "sense": "<=", "rhs": 4}],
+  "time_limit_sec": 5,
+  "question": "合成线性规划"
+}

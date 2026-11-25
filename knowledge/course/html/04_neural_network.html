@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>神经网络基础</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav><a href="index.html">目录</a> · 神经网络基础</nav>
+<article>
+<h1 id="04-神经网络基础-从一次更新理解学习">04 神经网络基础：从一次更新理解学习</h1>
+<h2 id="一-功能用法">一、功能用法</h2>
+<p>神经网络把输入变成输出，并用带答案的样本调整变换。回归任务输出连续量，例如由温度预测耗电；分类任务输出类别分数。它不是把公式交给电脑就自动得到真实规律：网络结构、损失、数据代表性和验证方式都是建模者的选择。本章先不用框架、不做大训练，只研究“一个输入—一个隐藏神经元—一个线性输出”的网络，使每个参数的作用都能跟算。</p>
+<p>一般全连接层写作 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>z</mi><mo>=</mo><mi>W</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math>：<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>x</mi></math> 是上一层向量，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>W</mi></math> 是权重矩阵，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>b</mi></math> 是偏置，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>z</mi></math> 是激活前的值；随后得到 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>=</mo><mi>g</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow></math>。权重控制输入影响强弱，偏置移动响应位置。若输入有三个量、隐藏层有四个神经元，按列向量约定，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>W</mi></math> 的形状是 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mo>×</mo><mn>3</mn></mrow></math>，偏置长度为四。脚本采用标量示例，不把广播成功误当作维度正确。</p>
+<p>使用流程是：明确目标与评价指标；划分数据；仅在训练集估计预处理参数；选小结构并初始化；前向计算；求损失及梯度；更新；最后在未参与拟合的数据上评价。后面的预测章会专门处理时间顺序。本章的一次损失下降仅检验学习机制，不等于完成训练或证明泛化。</p>
+<h2 id="二-原理">二、原理</h2>
+<h3 id="网络为什么需要激活">网络为什么需要激活</h3>
+<p>若每层都只有线性变换，多层复合仍等价于一层线性模型，增加层数也不能凭空表达弯曲关系。这里使用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><mo lspace="0.16em" rspace="0.16em">tanh</mo><mi>z</mi></mrow></math>，输出位于负一到一之间，导数为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>-</mo><msup><mo lspace="0.16em" rspace="0.16em">tanh</mo><mn>2</mn></msup><mi>z</mi></mrow></math>。常见 ReLU 为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo lspace="0.16em" rspace="0.16em">max</mo><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mi>z</mi><mo stretchy="false">)</mo></mrow></math>，正区间导数为一、负区间为零，在零点要约定次梯度。tanh 饱和时导数接近零，深网络可能难学习；ReLU 也可能长期不激活。激活不是越复杂越好。</p>
+<p>回归输出层使用恒等映射，避免把温度等连续目标强制限制在零到一。本例定义 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>z</mi><mo>=</mo><msub><mi>w</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>=</mo><mo lspace="0.16em" rspace="0.16em">tanh</mo><mi>z</mi></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mo>=</mo><msub><mi>w</mi><mn>2</mn></msub><mi>h</mi><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></math>，损失 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi><mo>=</mo><mfrac><mn>12</mn><mo stretchy="false">(</mo></mfrac><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mo>-</mo><mi>y</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></math>。其中 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>y</mi></math> 为已知目标，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover></math> 为预测，二分之一仅使求导方便。多样本时可对损失取平均。分类常用交叉熵，不应因为本例用了平方误差，就把所有任务都套成同一损失。</p>
+<h3 id="反向传播是链式法则">反向传播是链式法则</h3>
+<p>令误差 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi><mo>=</mo><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mo>-</mo><mi>y</mi></mrow></math>，则 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>∂</mo><mi>L</mi><mo>/</mo><mo>∂</mo><msub><mi>w</mi><mn>2</mn></msub><mo>=</mo><mi>e</mi><mi>h</mi></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>∂</mo><mi>L</mi><mo>/</mo><mo>∂</mo><msub><mi>b</mi><mn>2</mn></msub><mo>=</mo><mi>e</mi></mrow></math>。误差信号向前一层传递，得到 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>δ</mi><mo>=</mo><mi>e</mi><msub><mi>w</mi><mn>2</mn></msub><mo stretchy="false">(</mo><mn>1</mn><mo>-</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow></math>；因此 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>∂</mo><mi>L</mi><mo>/</mo><mo>∂</mo><msub><mi>w</mi><mn>1</mn></msub><mo>=</mo><mi>δ</mi><mi>x</mi></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>∂</mo><mi>L</mi><mo>/</mo><mo>∂</mo><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mi>δ</mi></mrow></math>。反传并非“从答案反推唯一权重”，而是高效计算当前参数附近各方向的局部斜率。</p>
+<p>梯度下降用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>θ</mi><mi>新</mi></msub><mo>=</mo><msub><mi>θ</mi><mi>旧</mi></msub><mo>-</mo><mi>η</mi><mo>∇</mo><mi>L</mi></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>η</mi><mo>&gt;</mo><mn>0</mn></mrow></math> 是学习率。所有梯度必须基于同一组旧参数算完，再同时更新，否则便换成另一种算法。学习率太大可能越过谷底，太小则进展缓慢；非凸网络一般不保证找到全局最优。</p>
+<p>还可用中心有限差分 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>L</mi><mo stretchy="false">(</mo><mi>θ</mi><mo>+</mo><mi>ε</mi><msub><mi>e</mi><mi>j</mi></msub><mo stretchy="false">)</mo><mo>-</mo><mi>L</mi><mo stretchy="false">(</mo><mi>θ</mi><mo>-</mo><mi>ε</mi><msub><mi>e</mi><mi>j</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>/</mo><mo stretchy="false">(</mo><mn>2</mn><mi>ε</mi><mo stretchy="false">)</mo></mrow></math> 核对第 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mi>j</mi></math> 个参数导数，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><msub><mi>e</mi><mi>j</mi></msub></math> 为单位向量。步长太大有截断误差，太小有浮点相消。本例取 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ε</mi><mo>=</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>6</mn></mrow></msup></mrow></math>；有限差分仅适合检查小网络，不能替代大网络的反传。</p>
+<h2 id="三-使用场景">三、使用场景</h2>
+<p>当样本较多、关系确有非线性、输入含多种相互作用时，小型网络可作候选模型。图像、语音常需要专门结构，不能据此标量网络推断效果。样本极少、必须严格解释每一项系数、或者关系已有可靠物理方程时，先考虑线性回归、浅树或机理模型，通常更容易审计。</p>
+<p>与线性回归相比，网络表达能力强但超参数更多；与树相比，网络通常更依赖缩放和学习率；与物理模型相比，网络的数值拟合不自动满足守恒和边界条件。权重不能直接解释为因果效应，相关输入还会使不同参数组合产生相似输出。</p>
+<p>常见错误包括：全零初始化使同层神经元学成一样；误把偏置遗漏；平方误差漏掉平均因子；把批次轴当特征轴；用测试集选轮数；把训练误差小当成应用可靠。自动微分只保证按所写计算图求导，不保证计算图就是想要的模型。PyTorch 默认会累积叶节点梯度，多轮优化须按流程清零；本例直接手算，没有调用其 API。</p>
+<h2 id="四-示例">四、示例</h2>
+<p>【合成示例】人为给定输入 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>=</mo><mn>2</mn></mrow></math>、目标 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>=</mo><mn>1</mn></mrow></math>，初始参数按 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><msub><mi>w</mi><mn>1</mn></msub><mo>,</mo><msub><mi>b</mi><mn>1</mn></msub><mo>,</mo><msub><mi>w</mi><mn>2</mn></msub><mo>,</mo><msub><mi>b</mi><mn>2</mn></msub><mo stretchy="false">]</mo><mo>=</mo><mo stretchy="false">[</mo><mn>0.5</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo stretchy="false">]</mo></mrow></math>。这不是外部采集的数据，也不是现实任务的评测集。</p>
+<p>手工前向：<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>z</mi><mo>=</mo><mn>0.5</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>1</mn></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>=</mo><mo lspace="0.16em" rspace="0.16em">tanh</mo><mn>1</mn><mo>≈</mo><mn>0.761594</mn></mrow></math>，输出同为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>0.761594</mn></math>，误差约为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>-</mo><mn>0.238406</mn></mrow></math>。所以损失约 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>0.028419</mn></math>。先算输出权重梯度 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi><mi>h</mi><mo>≈</mo><mo>-</mo><mn>0.181568</mn></mrow></math>，再算隐藏层偏置信号 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi><mo stretchy="false">(</mo><mn>1</mn><mo>-</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">)</mo><mo>≈</mo><mo>-</mo><mn>0.100124</mn></mrow></math>，输入权重梯度为其两倍。负梯度意味着这里沿增大参数的方向走一小步可降低损失，但这不是所有样本上的普遍方向。</p>
+<p>学习率取 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mn>0.1</mn></math>，更新后的参数约为 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>0.520025</mn><mo>,</mo><mn>0.010012</mn><mo>,</mo><mn>1.018157</mn><mo>,</mo><mn>0.023841</mn><mo stretchy="false">]</mo></mrow></math>。重新前向才可评价更新效果，不可用旧输出冒充更新后结果。实际执行结果如下，保留更完整小数供核对。</p>
+<pre><code>{
+  &quot;hidden&quot;: 0.7615941559557649,
+  &quot;prediction&quot;: 0.7615941559557649,
+  &quot;loss&quot;: 0.028418673237222088,
+  &quot;gradient&quot;: [
+    -0.2002486747788277,
+    -0.10012433738941386,
+    -0.181568497569791,
+    -0.23840584404423515
+  ],
+  &quot;finite_difference&quot;: [
+    -0.20024867477749786,
+    -0.10012433739568782,
+    -0.18156849755819604,
+    -0.23840584405070142
+  ],
+  &quot;gradient_max_error&quot;: 1.159494722458021e-11,
+  &quot;updated_parameters&quot;: [
+    0.5200248674778828,
+    0.010012433738941387,
+    1.018156849756979,
+    0.023840584404423517
+  ],
+  &quot;updated_prediction&quot;: 0.8198666901117472,
+  &quot;updated_loss&quot;: 0.01622400466564866
+}</code></pre>
+<p>意义：新输出更靠近目标，且解析梯度与数值梯度一致，说明这一个计算链和更新实现通过局部检查；它没有回答新样本是否准确。验收时先核对四个梯度的符号、次序和差分误差，再看损失是否下降。练习可先把目标改为零，预测梯度符号怎样变化，再重跑反馈；不要仅凭记忆抄出原数值。</p>
+<h3 id="重跑与验收记录">重跑与验收记录</h3>
+<ul>
+<li>命令：<code>python3 examples/04_neural_network.py</code>。</li>
+<li>依赖：Python 3.13.5、NumPy 2.5.5；仅用现有依赖，无安装操作。数据均为自造；种子约定 2026，确定性算例不消费随机数。</li>
+<li>上述数字来自本次实际执行，退出码为 0，脚本断言通过；这不等于真实业务验证。完整输入、参数、stdout、版本、警示和来源核验保存在 <code>../evidence/04_neural_network.json</code>；独立脚本在 <code>../examples/04_neural_network.py</code>，不读写其他课程文件。</li>
+<li>验收：重跑应输出合法 JSON，检查 <code>checks</code> 全为 true，并对照 <code>output</code>；浮点末位可受平台影响，不要求逐字节相同。</li>
+</ul>
+<h3 id="参考资料-本轮已用-WebFetch-核实可读">参考资料（本轮已用 WebFetch 核实可读）</h3>
+<ul>
+<li><a href="https://pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html">资料 1：PyTorch 自动微分与梯度累积</a>。</li>
+<li><a href="https://numpy.org/doc/stable/reference/generated/numpy.tanh.html">资料 2：NumPy tanh API</a>。</li>
+<li><a href="https://scikit-learn.org/stable/modules/neural_networks_supervised.html">资料 3：sklearn MLP 原理与缩放建议</a>。</li>
+</ul>
+</article>
+
+<p class="muted">本页为离线讲义，不加载外网公式库或字体 CDN。公式已转换为本地 MathML，由浏览器直接渲染。</p>
+</body>
+</html>

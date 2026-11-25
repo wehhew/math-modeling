@@ -1,0 +1,400 @@
+{
+  "chapter_id": "19_kmeans",
+  "author": "数模统计与预测导师",
+  "created_at": "2026-11-25T08:33:58.173166-06:00",
+  "data_kind": "全为明确构造的合成教学数据，非实测、非文献实验",
+  "sources": [
+    {
+      "title": "scikit-learn聚类官方文档",
+      "url": "https://scikit-learn.org/stable/modules/clustering.html#k-means",
+      "verification": "本轮WebFetch成功读取",
+      "verified_scope": "核对距离聚类、Lloyd步骤、初始化与几何局限"
+    }
+  ],
+  "inputs": {
+    "train": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        2.0
+      ],
+      [
+        2.0,
+        0.0
+      ],
+      [
+        8.0,
+        8.0
+      ],
+      [
+        8.0,
+        10.0
+      ],
+      [
+        10.0,
+        8.0
+      ]
+    ],
+    "test": [
+      [
+        1.0,
+        1.0
+      ],
+      [
+        9.0,
+        9.0
+      ]
+    ],
+    "k": 2,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  },
+  "outputs": {
+    "synthetic": true,
+    "train": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        2.0
+      ],
+      [
+        2.0,
+        0.0
+      ],
+      [
+        8.0,
+        8.0
+      ],
+      [
+        8.0,
+        10.0
+      ],
+      [
+        10.0,
+        8.0
+      ]
+    ],
+    "k": 2,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "valid_initializations": 20,
+    "centers_sorted": [
+      [
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      [
+        8.666666666666666,
+        8.666666666666666
+      ]
+    ],
+    "labels_display": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "inertia": 10.666666666666668,
+    "iterations_best": 3,
+    "inertia_by_k": {
+      "1": 202.6666666666667,
+      "2": 10.666666666666668,
+      "3": 7.333333333333334
+    },
+    "test": [
+      [
+        1.0,
+        1.0
+      ],
+      [
+        9.0,
+        9.0
+      ]
+    ],
+    "test_labels_display": [
+      0,
+      1
+    ]
+  },
+  "execution": {
+    "method": "实际运行独立Python脚本，内置assert断言通过；文档另有可跟算推导",
+    "command": "python3 examples/19_kmeans.py",
+    "resolved_interpreter": "/usr/bin/python3",
+    "returncode": 0,
+    "stdout": "{\"synthetic\": true, \"train\": [[0.0, 0.0], [0.0, 2.0], [2.0, 0.0], [8.0, 8.0], [8.0, 10.0], [10.0, 8.0]], \"k\": 2, \"seeds\": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], \"valid_initializations\": 20, \"centers_sorted\": [[0.6666666666666666, 0.6666666666666666], [8.666666666666666, 8.666666666666666]], \"labels_display\": [0, 0, 0, 1, 1, 1], \"inertia\": 10.666666666666668, \"iterations_best\": 3, \"inertia_by_k\": {\"1\": 202.6666666666667, \"2\": 10.666666666666668, \"3\": 7.333333333333334}, \"test\": [[1.0, 1.0], [9.0, 9.0]], \"test_labels_display\": [0, 1]}",
+    "stderr": "",
+    "dependencies": {
+      "python": "3.13.5",
+      "numpy": "2.5.5"
+    },
+    "installation_note": "python命令不存在；python3可用。scipy缺失，pip --user受PEP668环境管理限制，未强行安装或更改系统。改用现有NumPy实现，非伪装为sklearn/statsmodels运行。"
+  },
+  "verification_status": "已实跑且独立重跑一致；正文关键数值核验通过；当前统一evidence schema校验通过（自写完整关键词校验器）",
+  "risks_and_not_run": [
+    "20次随机起点不保证全局最优；本实现丢弃空簇起点",
+    "未实跑k-means++、轮廓系数、重采样稳定性、尺度反例及真实分群解释"
+  ],
+  "title": "K-means聚类",
+  "author_role": "statistics",
+  "author_agent_id": "6a93fc98-3ec8-4900-9aa4-5037ddee41e0",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/19_kmeans.py",
+  "code_ran": true,
+  "expected_outputs": {
+    "synthetic": true,
+    "train": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        2.0
+      ],
+      [
+        2.0,
+        0.0
+      ],
+      [
+        8.0,
+        8.0
+      ],
+      [
+        8.0,
+        10.0
+      ],
+      [
+        10.0,
+        8.0
+      ]
+    ],
+    "k": 2,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "valid_initializations": 20,
+    "centers_sorted": [
+      [
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      [
+        8.666666666666666,
+        8.666666666666666
+      ]
+    ],
+    "labels_display": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "inertia": 10.666666666666668,
+    "iterations_best": 3,
+    "inertia_by_k": {
+      "1": 202.6666666666667,
+      "2": 10.666666666666668,
+      "3": 7.333333333333334
+    },
+    "test": [
+      [
+        1.0,
+        1.0
+      ],
+      [
+        9.0,
+        9.0
+      ]
+    ],
+    "test_labels_display": [
+      0,
+      1
+    ]
+  },
+  "reproduction_steps": [
+    "确认Python 3与NumPy可导入；不需要scipy/sklearn/statsmodels。",
+    "执行：python3 examples/19_kmeans.py",
+    "查看输出JSON与章节四节手算；脚本中assert应无异常并以退出码0结束。",
+    "按evidence中输入逐步复算；文档中的有限小数是实跑结果的舍入，并非额外精度声明。"
+  ],
+  "references": [
+    {
+      "title": "scikit-learn聚类官方文档",
+      "url": "https://scikit-learn.org/stable/modules/clustering.html#k-means",
+      "accessed_on": "2026-11-25",
+      "notes": "本轮WebFetch成功读取；核对距离聚类、Lloyd步骤、初始化与几何局限"
+    }
+  ],
+  "zh_char_count_est": 1561,
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5"
+    },
+    "seed": "0..19, 每个k复用20个固定种子",
+    "ran_at": "2026-11-25T08:39:15.482277-06:00",
+    "command": "python3 examples/19_kmeans.py",
+    "notes": "独立重跑成功，全部assert通过。仅NumPy实现；未调用通用ARIMA或sklearn算法。"
+  },
+  "document_checks": {
+    "sections": "四主节标题及顺序通过",
+    "synthetic_label": true,
+    "zh_char_count": 1561,
+    "numeric_checks": [
+      {
+        "output_key": "inertia",
+        "index": null,
+        "rounded_value": "10.666667",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "inertia_by_k",
+        "index": [
+          "1"
+        ],
+        "rounded_value": "202.666667",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "inertia_by_k",
+        "index": [
+          "3"
+        ],
+        "rounded_value": "7.333333",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "centers_sorted",
+        "index": [
+          0,
+          0
+        ],
+        "rounded_value": "0.666667",
+        "found_in_markdown": true
+      },
+      {
+        "output_key": "centers_sorted",
+        "index": [
+          1,
+          0
+        ],
+        "rounded_value": "8.666667",
+        "found_in_markdown": true
+      }
+    ],
+    "hand_calculations": "正文提供的推导已逐式对照；浮点零不要求绝对等于0",
+    "standards_read": "standards.md",
+    "catalog_review_foci": [
+      {
+        "focus": "对尺度敏感，通常需先规范化",
+        "coverage": "一、三节给尺度影响和训练拟合约束"
+      },
+      {
+        "focus": "球形簇假设与局部最优",
+        "coverage": "二节给近球形/相近方差偏好及局部最优"
+      },
+      {
+        "focus": "K的选择与局限，不是分类算法",
+        "coverage": "一、三、四节说明无监督非分类、k选择与局限"
+      }
+    ],
+    "scope": "只审核并写入本人七章21文件；未运行共享总审核脚本以免产生其他文件"
+  },
+  "file_hashes_sha256": {
+    "markdown": "8fb2d7bf240352634e6bb611221654ba097fa676a492a90bda923647addee4e1",
+    "example": "df935421b0aa00319fcd0ebb26c11beef023086bb51b2e153b0802c067bc5114"
+  },
+  "notes": "作者为角色标识，不伪造人名；合成输入非实测。完整风险及未跑项目见risks_and_not_run。",
+  "schema_validation": {
+    "schema_path": "schema/evidence.schema.json",
+    "schema_sha256": "3bd66a890f3109bb575a1825da411f036af504a902ff1a6c60e23c92bb393064",
+    "result": "passed",
+    "errors": [],
+    "validator": "内存运行的自写Python校验器，完整覆盖当前schema全部断言关键词；jsonschema库未安装，未冒称运行该库",
+    "supported_assertions": [
+      "type（含联合类型）",
+      "required",
+      "additionalProperties",
+      "properties",
+      "pattern",
+      "minLength",
+      "enum",
+      "items",
+      "minItems"
+    ],
+    "negative_tests_passed": 7,
+    "validated_at": "2026-11-25T08:39:43.285094-06:00"
+  }
+}

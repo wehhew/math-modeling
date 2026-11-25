@@ -1,0 +1,148 @@
+{
+  "author_role": "models",
+  "author_agent_id": "80a8dfb1-8a7e-49dc-9c48-568c9cf8ca6a",
+  "author": "数模建模与优化导师",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "example_kind": "both",
+  "code_ran": true,
+  "timezone": "America/Chicago",
+  "precision": {
+    "atol": 1e-09,
+    "rtol": 1e-09
+  },
+  "chapter_id": "10_nonlinear_optimization",
+  "title": "非线性优化",
+  "code_path": "examples/10_nonlinear_optimization.py",
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": null
+    },
+    "seed": null,
+    "ran_at": "2026-11-25T08:49:37-06:00",
+    "command": "python3 examples/10_nonlinear_optimization.py",
+    "notes": "系统 Python 未预装 SciPy。主核验命令使用系统 python3 + numpy。SciPy 1.18.1 仅在本机箱隔离虚拟环境 /tmp/mm-venv 中安装并对照，未在用户计算机安装任何软件包。",
+    "secondary_command": "/tmp/mm-venv/bin/python examples/10_nonlinear_optimization.py",
+    "secondary_packages": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    }
+  },
+  "inputs": {
+    "label": "【合成示例】教学函数，非实测",
+    "convex_problem": {
+      "f": "(x-1)^2+(y-2)^2",
+      "starts_for_optional_scipy": [
+        [
+          0,
+          0
+        ],
+        [
+          5,
+          -3
+        ],
+        [
+          -10,
+          8
+        ]
+      ]
+    },
+    "nonconvex_1d": {
+      "g": "(x^2-1)^2+0.1*x",
+      "derivative": "4x^3-4x+0.1",
+      "newton_starts": [
+        1.2,
+        -1.2
+      ],
+      "newton_tol": 1e-10
+    }
+  },
+  "expected_outputs": {
+    "convex": {
+      "hessian": "2I",
+      "eigenvalues": [
+        2.0,
+        2.0
+      ],
+      "proved_unique_global_minimizer": {
+        "x": 1.0,
+        "y": 2.0,
+        "f": 0.0
+      },
+      "proof": "strict convexity (Hessian positive definite), not multi-start"
+    },
+    "nonconvex_critical_points": [
+      {
+        "x": -1.0122731310326816,
+        "g": -0.10061737663815833,
+        "type": "local_min",
+        "role": "proved_global_by_enumerating_all_real_critical_points"
+      },
+      {
+        "x": 0.025015654370327652,
+        "g": 1.00125039111,
+        "type": "local_max"
+      },
+      {
+        "x": 0.9872574766623539,
+        "g": 0.09936698552395944,
+        "type": "local_min"
+      }
+    ],
+    "newton": {
+      "x0=1.2": {
+        "status": "converged",
+        "x": 0.987257476662,
+        "g": 0.099366985524,
+        "matches_proved_global": false
+      },
+      "x0=-1.2": {
+        "status": "converged",
+        "x": -1.01227313103,
+        "g": -0.100617376638,
+        "matches_proved_global": true
+      }
+    },
+    "scipy_BFGS_when_available": {
+      "convex_starts_reach_about_(1,2)_with_f_about_1e-16": true,
+      "success_flag": false,
+      "status": 2,
+      "message": "Desired error not necessarily achieved due to precision loss",
+      "note": "Do not treat success=False as a failed location when x and f already match the closed form; also do not treat this as a proof of globality.",
+      "nonconvex_x0=1.2_stops_at_inferior_local_min": true
+    },
+    "multistart_is_empirical_only": true
+  },
+  "reproduction_steps": [
+    "运行：python3 examples/10_nonlinear_optimization.py",
+    "用 Hessian=2I 正定证明凸问题的唯一全局极小为 (1,2)、f=0。",
+    "用 numpy.roots([4,0,-4,0.1]) 列出全部实驻点，比较 g 值以证明一维非凸问题的全局极小。",
+    "分别以 1.2 和 -1.2 做牛顿迭代，确认前者收敛到较差局部极小。",
+    "若有 SciPy，对照 BFGS 的 x、f、success、status；status=2 时仍须检查梯度与解析解，且多起点只能当经验证据。"
+  ],
+  "references": [
+    {
+      "title": "Boyd, S. and Vandenberghe, L. Convex Optimization. Cambridge University Press, 2004.",
+      "url": "https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf",
+      "accessed_on": "2026-11-25",
+      "notes": "curl 下载得到 %PDF-1.7，714 页；用 pdftotext 阅读第 1、4.2、4.7 节。标题页署 CUP 2004。"
+    },
+    {
+      "title": "SciPy minimize reference.",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch 阅读官方 HTML：局部方法接口、status 与示例。"
+    },
+    {
+      "title": "SciPy Optimization tutorial (scipy.optimize).",
+      "url": "https://docs.scipy.org/doc/scipy/tutorial/optimize.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch 阅读官方教程，含局部最小化说明。"
+    }
+  ],
+  "zh_char_count_est": 1618,
+  "notes": "可证明全局仅来自凸性或全部驻点枚举。SciPy BFGS 在凸例子上 success=False/status=2，但 x 已与闭式解吻合，正文已如实区分。"
+}

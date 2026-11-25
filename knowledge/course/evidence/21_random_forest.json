@@ -1,0 +1,317 @@
+{
+  "id": "21_random_forest",
+  "status": "passed",
+  "executed_at": "2026-11-25T08:40:58.407446-06:00",
+  "timezone": "America/Chicago",
+  "command": "python3 examples/21_random_forest.py",
+  "working_directory": ".",
+  "exit_code": 0,
+  "dependencies": {
+    "python": "3.13.5",
+    "executable": "/usr/bin/python3",
+    "numpy": "2.5.5",
+    "scipy": "not installed",
+    "scikit-learn": "not installed"
+  },
+  "seed": 2026,
+  "data_source": "Self-constructed synthetic teaching data; no external dataset",
+  "input": {
+    "source": "independent synthetic uniform draws",
+    "label_rule": "x0+0.35*x1>0",
+    "train_n": 60,
+    "test_n": 24,
+    "features": 2,
+    "first_train_x": [
+      -0.6421303726491276,
+      0.2798263314303091
+    ],
+    "first_train_y": 0
+  },
+  "parameters": {
+    "n_estimators": 41,
+    "max_depth": 3,
+    "min_samples_split": 4,
+    "max_features": 1,
+    "bootstrap": true,
+    "aggregation": "mean leaf class proportions, threshold 0.5"
+  },
+  "output": {
+    "train_accuracy": 0.9666666666666667,
+    "test_accuracy": 1.0,
+    "oob_accuracy": 0.8833333333333333,
+    "oob_coverage": 1.0,
+    "oob_votes_min": 8,
+    "oob_votes_max": 25,
+    "first_tree": {
+      "bootstrap_first12": [
+        34,
+        7,
+        41,
+        27,
+        21,
+        12,
+        10,
+        20,
+        27,
+        34,
+        41,
+        57
+      ],
+      "unique_inbag": 38,
+      "oob_count": 22,
+      "tree": {
+        "j": 1,
+        "cut": -0.4039877762235693,
+        "left": {
+          "j": 0,
+          "cut": 0.15595585448260152,
+          "left": {
+            "p": 0.0
+          },
+          "right": {
+            "p": 1.0
+          }
+        },
+        "right": {
+          "j": 1,
+          "cut": -0.35211764073520924,
+          "left": {
+            "p": 1.0
+          },
+          "right": {
+            "j": 0,
+            "cut": -0.06276068645034505,
+            "left": {
+              "p": 0.13333333333333333
+            },
+            "right": {
+              "p": 0.9655172413793104
+            }
+          }
+        }
+      }
+    },
+    "first_test": {
+      "x": [
+        0.3191390661456821,
+        0.762372358699047
+      ],
+      "truth": 1,
+      "mean_probability": 0.9138832151868316,
+      "prediction": 1
+    }
+  },
+  "checks": {
+    "all_oob_covered": true,
+    "probabilities_bounded": true
+  },
+  "warnings": [
+    "NumPy educational forest; not sklearn implementation.",
+    "Small noiseless synthetic data; accuracy is not evidence for real-world performance."
+  ],
+  "stdout": "{\"seed\": 2026, \"input\": {\"source\": \"independent synthetic uniform draws\", \"label_rule\": \"x0+0.35*x1>0\", \"train_n\": 60, \"test_n\": 24, \"features\": 2, \"first_train_x\": [-0.6421303726491276, 0.2798263314303091], \"first_train_y\": 0}, \"parameters\": {\"n_estimators\": 41, \"max_depth\": 3, \"min_samples_split\": 4, \"max_features\": 1, \"bootstrap\": true, \"aggregation\": \"mean leaf class proportions, threshold 0.5\"}, \"output\": {\"train_accuracy\": 0.9666666666666667, \"test_accuracy\": 1.0, \"oob_accuracy\": 0.8833333333333333, \"oob_coverage\": 1.0, \"oob_votes_min\": 8, \"oob_votes_max\": 25, \"first_tree\": {\"bootstrap_first12\": [34, 7, 41, 27, 21, 12, 10, 20, 27, 34, 41, 57], \"unique_inbag\": 38, \"oob_count\": 22, \"tree\": {\"j\": 1, \"cut\": -0.4039877762235693, \"left\": {\"j\": 0, \"cut\": 0.15595585448260152, \"left\": {\"p\": 0.0}, \"right\": {\"p\": 1.0}}, \"right\": {\"j\": 1, \"cut\": -0.35211764073520924, \"left\": {\"p\": 1.0}, \"right\": {\"j\": 0, \"cut\": -0.06276068645034505, \"left\": {\"p\": 0.13333333333333333}, \"right\": {\"p\": 0.9655172413793104}}}}}, \"first_test\": {\"x\": [0.3191390661456821, 0.762372358699047], \"truth\": 1, \"mean_probability\": 0.9138832151868316, \"prediction\": 1}}, \"checks\": {\"all_oob_covered\": true, \"probabilities_bounded\": true}, \"warnings\": [\"NumPy educational forest; not sklearn implementation.\", \"Small noiseless synthetic data; accuracy is not evidence for real-world performance.\"]}\n",
+  "stderr": "",
+  "script_sha256": "fd1579ca0543780393d53a732d847612652083766e33ee3e2961597ddd006aa9",
+  "sources": [
+    {
+      "url": "https://scikit-learn.org/stable/modules/ensemble.html#forests-of-randomized-trees",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html",
+      "verification": "WebFetch returned readable content; relevant API/theory inspected",
+      "verified_date_local": "2026-11-25",
+      "executed_library_api": false
+    }
+  ],
+  "verification": {
+    "script_actually_executed": true,
+    "json_parse": true,
+    "assertions_passed": true,
+    "article_numbers_backfilled": true,
+    "replay_verified": true,
+    "article_json_excerpt_matches": true,
+    "exact_four_sections": true,
+    "chinese_character_count": 1751,
+    "script_hash_verified": true,
+    "dependency_install_performed": false,
+    "scope": "Only eight assigned chapter/example/evidence files written",
+    "final_audit_at": "2026-11-25T08:42:13.355066-06:00"
+  },
+  "limitations": "SciPy and scikit-learn are not installed. NumPy/manual algorithm demonstrations are not claims of running their APIs. ODE has optional solve_ivp path explicitly marked not_run when absent.",
+  "chapter_id": "21_random_forest",
+  "title": "随机森林",
+  "author_role": "computing",
+  "author_agent_id": "55a53801-4e34-4138-91a7-8345a5ebc77b",
+  "example_kind": "both",
+  "synthetic_data": true,
+  "synthetic_label": "【合成示例】",
+  "code_path": "examples/21_random_forest.py",
+  "code_ran": true,
+  "inputs": {
+    "data": {
+      "source": "independent synthetic uniform draws",
+      "label_rule": "x0+0.35*x1>0",
+      "train_n": 60,
+      "test_n": 24,
+      "features": 2,
+      "first_train_x": [
+        -0.6421303726491276,
+        0.2798263314303091
+      ],
+      "first_train_y": 0
+    },
+    "parameters": {
+      "n_estimators": 41,
+      "max_depth": 3,
+      "min_samples_split": 4,
+      "max_features": 1,
+      "bootstrap": true,
+      "aggregation": "mean leaf class proportions, threshold 0.5"
+    },
+    "seed": 2026
+  },
+  "expected_outputs": {
+    "train_accuracy": 0.9666666666666667,
+    "test_accuracy": 1.0,
+    "oob_accuracy": 0.8833333333333333,
+    "oob_coverage": 1.0,
+    "oob_votes_min": 8,
+    "oob_votes_max": 25,
+    "first_tree": {
+      "bootstrap_first12": [
+        34,
+        7,
+        41,
+        27,
+        21,
+        12,
+        10,
+        20,
+        27,
+        34,
+        41,
+        57
+      ],
+      "unique_inbag": 38,
+      "oob_count": 22,
+      "tree": {
+        "j": 1,
+        "cut": -0.4039877762235693,
+        "left": {
+          "j": 0,
+          "cut": 0.15595585448260152,
+          "left": {
+            "p": 0.0
+          },
+          "right": {
+            "p": 1.0
+          }
+        },
+        "right": {
+          "j": 1,
+          "cut": -0.35211764073520924,
+          "left": {
+            "p": 1.0
+          },
+          "right": {
+            "j": 0,
+            "cut": -0.06276068645034505,
+            "left": {
+              "p": 0.13333333333333333
+            },
+            "right": {
+              "p": 0.9655172413793104
+            }
+          }
+        }
+      }
+    },
+    "first_test": {
+      "x": [
+        0.3191390661456821,
+        0.762372358699047
+      ],
+      "truth": 1,
+      "mean_probability": 0.9138832151868316,
+      "prediction": 1
+    }
+  },
+  "reproduction_steps": [
+    "Use Python 3.13.5 with existing NumPy 2.5.5; do not install packages.",
+    "python3 examples/21_random_forest.py",
+    "Parse stdout as JSON; confirm exit code 0 and every checks value true.",
+    "Compare output against expected_outputs with float tolerance 1e-10; see warnings and optional SciPy branch status."
+  ],
+  "references": [
+    {
+      "title": "sklearn 集成与随机森林原理",
+      "url": "https://scikit-learn.org/stable/modules/ensemble.html#forests-of-randomized-trees",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    },
+    {
+      "title": "RandomForestClassifier 参数和 OOB 属性",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html",
+      "accessed_on": "2026-11-25",
+      "notes": "WebFetch returned readable content; relevant API/theory inspected"
+    }
+  ],
+  "runtime": {
+    "status": "ran",
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "not installed",
+      "scikit-learn": "not installed"
+    },
+    "seed": 2026,
+    "ran_at": "2026-11-25T08:40:58.407446-06:00",
+    "command": "python3 examples/21_random_forest.py",
+    "notes": "Actually executed on box. scipy/sklearn not installed; manual NumPy or standard-library fallback, not their APIs."
+  },
+  "zh_char_count_est": 1751,
+  "notes": "Final submission awaits parent review; no user-machine files changed. All numerical output is synthetic, not empirical real-world measurements.",
+  "review_foci_verification": [
+    {
+      "focus": "必须区分训练集表现与测试集表现",
+      "status": "covered",
+      "location": "第四节训练58/60、独立测试24/24与OOB53/60区分",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "与单棵决策树的关系",
+      "status": "covered",
+      "location": "第一、二、三节单树基础及集成方差",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    },
+    {
+      "focus": "特征随机与过拟合",
+      "status": "covered",
+      "location": "第二、三节节点随机特征、bootstrap、过拟合与偏差边界",
+      "method": "Manual concept/content inspection against catalog; not a claim of empirical validation"
+    }
+  ],
+  "schema_validation": {
+    "status": "passed",
+    "schema_path": "schema/evidence.schema.json",
+    "method": "Standard-library recursive validation of every keyword present in current schema; jsonschema package unavailable; no installs",
+    "checked_keywords": [
+      "$schema",
+      "additionalProperties",
+      "description",
+      "enum",
+      "items",
+      "minItems",
+      "minLength",
+      "pattern",
+      "properties",
+      "required",
+      "title",
+      "type"
+    ],
+    "official_jsonschema_library_used": false
+  }
+}

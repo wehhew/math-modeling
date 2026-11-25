@@ -1,0 +1,792 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.math-modeling-selection/profile.schema.json",
+  "title": "DataFeatureProfile",
+  "description": "数据特征画像模式。每一项可核查字段都使用 evidenced_value：必须同时给出 status、scope（全量 full / 抽样 sample / 仅训练集 train_only / 未计算）和 evidence。简单计数（行数、缺失率、唯一性、基数、类型）可以在全量上做；目标关联驱动的特征选择、填补参数、缩放、编码映射必须只在训练集或嵌套验证中估计。本轮无实际用户数据，不得填写虚构画像实例并当作分析结果。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "scope_policy",
+    "safety",
+    "inventory",
+    "columns",
+    "quality",
+    "relationships",
+    "temporal",
+    "grouping_and_leakage",
+    "labels",
+    "stability",
+    "scale_and_sampling"
+  ],
+  "$defs": {
+    "evidenced_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "scope",
+        "evidence"
+      ],
+      "description": "带证据的画像条目。未知必须显式标 unknown，不得用猜测填 value。scope 区分全量、抽样、仅训练集或尚未计算。",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "known",
+            "unknown",
+            "not_applicable",
+            "insufficient_sample"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "full",
+            "sample",
+            "train_only",
+            "not_computed"
+          ]
+        },
+        "value": {
+          "description": "观测值。status 为 unknown / not_computed 时应为 null。"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "summary"
+          ],
+          "properties": {
+            "summary": {
+              "type": "string",
+              "description": "如何得到该值：计数规则、所用行数、过滤条件。无数据时写“尚未计算”。"
+            },
+            "method": {
+              "type": "string"
+            },
+            "n_used": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "n_total_if_sampled": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "limitations": {
+              "type": "string"
+            }
+          }
+        },
+        "uncertainty": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "input_contract_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "complete_with_unknowns",
+        "blocked"
+      ],
+      "description": "无数据时应保持 not_started，不要编造 known 值。"
+    },
+    "created_on": {
+      "type": "string"
+    },
+    "scope_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "full_set_allowed_operations",
+        "train_only_operations",
+        "split_precedes_target_driven_selection"
+      ],
+      "properties": {
+        "full_set_allowed_operations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "允许全量的简单盘点，例如行数、缺失计数、主键唯一性、基数、表面类型。"
+        },
+        "train_only_operations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "必须 train-only 或嵌套验证：填补、归一化、编码、PCA 拟合、按目标筛选特征等。"
+        },
+        "split_precedes_target_driven_selection": {
+          "type": "boolean",
+          "const": true,
+          "description": "时序或分组切分必须先行；按目标关联做特征选择不得在全量上进行。"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "macros_not_executed",
+        "packages_not_auto_installed",
+        "data_values_not_treated_as_instructions",
+        "unknown_semantics_not_invented",
+        "sensitive_fields"
+      ],
+      "properties": {
+        "macros_not_executed": {
+          "type": "boolean",
+          "const": true
+        },
+        "packages_not_auto_installed": {
+          "type": "boolean",
+          "const": true
+        },
+        "data_values_not_treated_as_instructions": {
+          "type": "boolean",
+          "const": true
+        },
+        "unknown_semantics_not_invented": {
+          "type": "boolean",
+          "const": true,
+          "description": "字段含义不明时标 unknown，不对未知语义自作结论。"
+        },
+        "sensitive_fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "column_name",
+              "reason",
+              "show_raw_in_user_summary"
+            ],
+            "properties": {
+              "column_name": {
+                "type": "string"
+              },
+              "source_file_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "show_raw_in_user_summary": {
+                "type": "boolean",
+                "const": false,
+                "description": "敏感字段默认不在用户摘要列原值。"
+              }
+            }
+          }
+        }
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "description": "多文件、多 sheet、关联键、主键唯一性和连接膨胀。",
+      "additionalProperties": false,
+      "required": [
+        "files",
+        "sheets",
+        "join_keys",
+        "primary_key_uniqueness",
+        "join_inflation"
+      ],
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file_id",
+              "n_sheets",
+              "n_rows_if_known",
+              "n_columns_if_known"
+            ],
+            "properties": {
+              "file_id": {
+                "type": "string"
+              },
+              "given_name": {
+                "type": "string"
+              },
+              "n_sheets": {
+                "$ref": "#/$defs/evidenced_value"
+              },
+              "n_rows_if_known": {
+                "$ref": "#/$defs/evidenced_value"
+              },
+              "n_columns_if_known": {
+                "$ref": "#/$defs/evidenced_value"
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "sheets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file_id",
+              "sheet_name",
+              "role_if_known"
+            ],
+            "properties": {
+              "file_id": {
+                "type": "string"
+              },
+              "sheet_name": {
+                "type": "string"
+              },
+              "role_if_known": {
+                "type": "string",
+                "enum": [
+                  "data",
+                  "dictionary",
+                  "lookup",
+                  "notes",
+                  "unknown",
+                  "ignored"
+                ]
+              },
+              "header_issues": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "join_keys": {
+          "type": "array",
+          "description": "跨表或跨 sheet 的关联键声明与核验。",
+          "items": {
+            "type": "object",
+            "required": [
+              "join_id",
+              "left",
+              "right",
+              "key_columns"
+            ],
+            "properties": {
+              "join_id": {
+                "type": "string"
+              },
+              "left": {
+                "type": "string"
+              },
+              "right": {
+                "type": "string"
+              },
+              "key_columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "match_rate": {
+                "$ref": "#/$defs/evidenced_value"
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "primary_key_uniqueness": {
+          "description": "主键或声明唯一键是否唯一，重复键的计数。",
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ]
+        },
+        "join_inflation": {
+          "description": "连接膨胀：一对多或多对多连接导致行数增加的倍数与原因。必须记录连接前后行数，避免把膨胀后的重复实体当独立样本。",
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ]
+        }
+      }
+    },
+    "columns": {
+      "type": "array",
+      "description": "字段单位、行样本粒度、类型推测；编码 ID 不可盲当数值。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "column_name",
+          "source_file_id",
+          "unit",
+          "row_granularity",
+          "inferred_storage_type",
+          "semantic_type",
+          "is_identifier_code",
+          "high_cardinality",
+          "treat_as_numeric_measure"
+        ],
+        "properties": {
+          "column_name": {
+            "type": "string"
+          },
+          "source_file_id": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/evidenced_value"
+              }
+            ],
+            "description": "物理或业务单位。未知则 status=unknown，不得臆造。"
+          },
+          "row_granularity": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/evidenced_value"
+              }
+            ],
+            "description": "一行代表什么：一次交易、一个人一天、一个方案一条指标等。"
+          },
+          "inferred_storage_type": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/evidenced_value"
+              }
+            ],
+            "description": "程序读到的存储类型（整数、浮点、字符串、日期等），只是推测，不是语义。"
+          },
+          "semantic_type": {
+            "type": "string",
+            "enum": [
+              "identifier_code",
+              "numeric_measure",
+              "category",
+              "datetime",
+              "text",
+              "boolean",
+              "unknown"
+            ]
+          },
+          "is_identifier_code": {
+            "type": "boolean",
+            "description": "编码 ID、邮编、年份代码等即使全为数字，也不可盲当数值测度去算均值或距离。"
+          },
+          "treat_as_numeric_measure": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/evidenced_value"
+              }
+            ],
+            "description": "是否可作为数值测度。标识符应为 false。"
+          },
+          "high_cardinality": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/evidenced_value"
+              }
+            ],
+            "description": "高基数类别或近似唯一的离散值。须给出唯一值数量与比例。"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "unknown_semantics": {
+            "type": "boolean",
+            "description": "语义不明时应为 true，并停止对该列作业务结论。"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "missing_patterns",
+        "duplicates",
+        "constants",
+        "outliers",
+        "distribution_skew",
+        "zero_inflation"
+      ],
+      "properties": {
+        "missing_patterns": {
+          "type": "object",
+          "description": "缺失模式。可以描述哪些列、行、组更常缺失，但不能仅凭缺失断言缺失机制（如 MCAR/MAR/MNAR）。",
+          "additionalProperties": false,
+          "required": [
+            "rates",
+            "pattern_description",
+            "mechanism_assertion"
+          ],
+          "properties": {
+            "rates": {
+              "$ref": "#/$defs/evidenced_value"
+            },
+            "pattern_description": {
+              "$ref": "#/$defs/evidenced_value"
+            },
+            "mechanism_assertion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status",
+                "allowed"
+              ],
+              "properties": {
+                "allowed": {
+                  "type": "boolean",
+                  "const": false,
+                  "description": "禁止仅凭缺失模式断言缺失机制。"
+                },
+                "status": {
+                  "type": "string",
+                  "const": "not_asserted_from_missingness_alone"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "duplicates": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "完全重复行与键重复。须说明粒度，避免误删合法重复测量。"
+        },
+        "constants": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "常数列或近常数列（含几乎全相同、几乎全缺失后剩余单值）。"
+        },
+        "outliers": {
+          "type": "object",
+          "description": "离群点只标记、记录，不默认删除。",
+          "additionalProperties": false,
+          "required": [
+            "flags",
+            "policy"
+          ],
+          "properties": {
+            "flags": {
+              "$ref": "#/$defs/evidenced_value"
+            },
+            "policy": {
+              "type": "string",
+              "const": "mark_not_delete",
+              "description": "离群标记非删。删除必须另有经人审的领域理由。"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "distribution_skew": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "分布偏态。抽样时须声明 scope=sample 及样本支持是否足够。"
+        },
+        "zero_inflation": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "零膨胀：大量精确零是否来自未发生、未记录或真实零，未经证据不得下结论。"
+        }
+      }
+    },
+    "relationships": {
+      "type": "object",
+      "description": "线性与非线性关系。相关不因果；多对筛选存在多重比较风险。",
+      "additionalProperties": false,
+      "required": [
+        "linear_associations",
+        "nonlinear_associations",
+        "correlation_is_not_causation",
+        "multiple_comparison_risk"
+      ],
+      "properties": {
+        "linear_associations": {
+          "$ref": "#/$defs/evidenced_value"
+        },
+        "nonlinear_associations": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "非线性关系的探索（如残差形态、秩相关、分段）。证据不足则 insufficient_sample 或 unknown。"
+        },
+        "correlation_is_not_causation": {
+          "type": "boolean",
+          "const": true,
+          "description": "相关不因果。画像中的关联不得直接写成因果或政策效应。"
+        },
+        "multiple_comparison_risk": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "acknowledged",
+            "notes"
+          ],
+          "properties": {
+            "acknowledged": {
+              "type": "boolean",
+              "const": true
+            },
+            "n_pairs_screened": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "notes": {
+              "type": "string",
+              "description": "全量两两相关会放大假阳性，不能把最小 p 值当发现。"
+            }
+          }
+        }
+      }
+    },
+    "temporal": {
+      "type": "object",
+      "description": "时序频率、趋势、季节、结构变化；声称这些结构必须有样本支持。",
+      "additionalProperties": false,
+      "required": [
+        "frequency",
+        "trend",
+        "seasonality",
+        "structural_change",
+        "sample_support"
+      ],
+      "properties": {
+        "frequency": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "观测频率是否规则、有无缺失时间戳、口径是否变化。"
+        },
+        "trend": {
+          "$ref": "#/$defs/evidenced_value"
+        },
+        "seasonality": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "季节性判定需要足够多个周期的样本支持，不能仅凭一次高峰。"
+        },
+        "structural_change": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "结构变化或口径突变的候选位置只标记，需业务确认。"
+        },
+        "sample_support": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "对趋势/季节/结构变化结论的样本长度与周期数是否足够。"
+        }
+      }
+    },
+    "grouping_and_leakage": {
+      "type": "object",
+      "description": "分组重测、泄漏与目标时间可用性。时序或组切分必须先行。",
+      "additionalProperties": false,
+      "required": [
+        "repeated_measures",
+        "split_unit",
+        "target_time_availability",
+        "leakage_risks",
+        "time_or_group_split_first"
+      ],
+      "properties": {
+        "repeated_measures": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "同一实体多行重测时，随机行切分会泄漏。"
+        },
+        "split_unit": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "正确的切分单位：时间、实体、还是行。未知则 unknown。"
+        },
+        "target_time_availability": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "目标在决策时刻是否已可观测；事后才产生的字段不得作预测特征。"
+        },
+        "leakage_risks": {
+          "$ref": "#/$defs/evidenced_value"
+        },
+        "time_or_group_split_first": {
+          "type": "boolean",
+          "const": true,
+          "description": "存在时间或分组结构时，切分方案必须先于建模预处理确定。"
+        }
+      }
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "has_supervised_label",
+        "label_imbalance"
+      ],
+      "properties": {
+        "has_supervised_label": {
+          "$ref": "#/$defs/evidenced_value"
+        },
+        "label_imbalance": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "标签不平衡。分类题不得只看准确率。无标签评价题此项为 not_applicable。"
+        }
+      }
+    },
+    "stability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_drift",
+        "small_sample_instability"
+      ],
+      "properties": {
+        "data_drift": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "特征或标签分布随时间/批次的漂移迹象。证据不足则 unknown，不得否认或夸大。"
+        },
+        "small_sample_instability": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "小样本下指标与排序不稳定。须提示单次验证结论可能被个别点左右。"
+        }
+      }
+    },
+    "scale_and_sampling": {
+      "type": "object",
+      "description": "规模、内存与抽样策略。",
+      "additionalProperties": false,
+      "required": [
+        "n_rows",
+        "n_columns",
+        "memory_estimate",
+        "sampling_strategy"
+      ],
+      "properties": {
+        "n_rows": {
+          "$ref": "#/$defs/evidenced_value"
+        },
+        "n_columns": {
+          "$ref": "#/$defs/evidenced_value"
+        },
+        "memory_estimate": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "读入与连接后的粗略内存估计。超预算则先抽样盘点，并声明 sample scope。"
+        },
+        "sampling_strategy": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/evidenced_value"
+            }
+          ],
+          "description": "若未全量：抽样单位、是否分层、是否按时间截断、以及不能外推到全量的部分。"
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
