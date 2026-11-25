@@ -6,7 +6,10 @@
 
 ## 1. 分支管理规范
 
-- **`main` 分支**：受保护的主干分支，始终保持可运行、可编译的稳定状态。**禁止直接 `git push` 到 `main`**，所有变更必须通过 Pull Request 合并。
+本仓库采用 **`工作分支 → dev → main`** 两级合入模式：
+
+- **`main` 分支（稳定主干分支）**：始终保持可运行、可编译的阶段性稳定成果或最终提交版本。**禁止直接 `git push`**，仅接受来自 `dev`（或紧急 `hotfix/*`）的 Pull Request。
+- **`dev` 分支（先行集成分支 / 日常 PR 默认指向）**：日常团队协作的集成主线。所有建模、数据、绘图与论文工作分支均应**从 `dev` 切出**，开发完成后发起 **Pull Request 指向 `dev`**；待阶段性任务联调验证无误后，再统一发起 `dev → main` 的阶段合并 PR。
 - **工作分支命名格式**：`<type>/<scope>-<short-desc>`（全小写、使用连字符 `-` 连接）：
   - `model/q1-arima`：第一问 ARIMA 模型开发
   - `data/preprocess-missing-values`：数据缺失值清洗
@@ -14,7 +17,7 @@
   - `paper/sec3-model-assumption`：论文第三节模型假设撰写
   - `fix/q1-divide-by-zero`：修复除零异常
   - `docs/update-pr-guide`：更新文档或规范
-- **分支生命周期**：单个 PR 合并后及时删除对应远程分支，保持分支列表整洁。
+- **分支生命周期**：工作分支合入 `dev` 后及时删除对应远程分支，保持分支列表整洁；`main` 与 `dev` 为长期保留分支，切勿删除。
 
 ---
 
@@ -94,10 +97,10 @@ Commit 信息与 **PR 标题** 统一采用 Conventional Commits 规范（并针
    - **PR 描述完整性校验**：检查是否已填写变更摘要，避免空白 PR。
    - **大文件与硬编码路径检测**：拦截超过 50 MB 的新增/修改文件，并对代码中疑似本机绝对路径发出警告。
 2. **合并方式**：
-   - 推荐默认使用 **Squash and merge**，使 `main` 分支历史保持线性且一条 commit 对应一个完整 PR。
-   - 合并时的最终提交信息需保持符合第 2 节规范。
+   - **工作分支 → `dev`**：推荐默认使用 **Squash and merge**，使 `dev` 分支历史保持线性，一条 commit 对应一个完整 PR，合并后的提交信息须符合第 2 节规范。
+   - **`dev` → `main`**：推荐使用 **Create a merge commit**，保留完整阶段性集成历史，避免 `dev` 与 `main` 后续产生重复冲突。
 3. **推荐仓库保护规则（仓库管理员配置）**：
-   - 进入仓库 `Settings -> Branches -> Add branch protection rule`（或 `Rulesets`）：
-     - Branch name pattern: `main`
+   - 如希望新建 PR 时自动默认指向 `dev`，可在仓库 `Settings -> General -> Default branch` 将默认分支切换为 `dev`。
+   - 进入仓库 `Settings -> Branches -> Add branch protection rule`（或 `Rulesets`），建议对 `main` 与 `dev` 均开启保护：
      - 勾选 **Require a pull request before merging**（建议至少 1 人 Approve；若为单人演练可设为 0）
-     - 勾选 **Require status checks to pass before merging**，并添加 `PR 规范校验`（`pr-lint`）作为必过检查项。
+     - 勾选 **Require status checks to pass before merging**，并添加 `PR 标题、描述与文件规范检查`（`pr-lint`）作为必过检查项。

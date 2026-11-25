@@ -4,7 +4,7 @@
 
 ## 协作规范
 
-本项目采用基于 Pull Request 的分支协作模式，所有向 `main` 分支的合入均须通过 PR 审核。
+本项目采用 **`工作分支 → dev → main`** 的 Pull Request 协作模式：日常开发 PR 统一指向先行分支 `dev`，阶段性联调稳定后再由 `dev` 发起 PR 合入 `main`。
 
 - 完整 PR 与协作规范：见 [CONTRIBUTING.md](CONTRIBUTING.md)
 - PR 模板：见 [.github/pull_request_template.md](.github/pull_request_template.md)
@@ -30,17 +30,17 @@ math-modeling/
 ## 快速开始
 
 ```bash
-# 1. 同步主分支
-git checkout main
-git pull origin main
+# 1. 同步先行分支 dev
+git checkout dev
+git pull origin dev
 
-# 2. 创建功能/题目分支
+# 2. 从 dev 创建功能/题目分支
 git checkout -b model/q1-baseline
 
 # 3. 提交变更（遵循 Conventional Commits 规范）
 git add .
 git commit -m "model(q1): 构建第一问基线回归模型"
 
-# 4. 推送并在 GitHub 发起 Pull Request
+# 4. 推送并在 GitHub 发起指向 dev 的 Pull Request
 git push -u origin model/q1-baseline
 ```
