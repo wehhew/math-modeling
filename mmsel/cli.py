@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from mmsel.evidence import dumps_strict
+
 from mmsel.errors import UserFacingError
 from mmsel.ingest import load_table_path
 from mmsel.render import profile_html, profile_markdown, report_html, report_markdown
@@ -100,7 +102,7 @@ def _json(text: str) -> dict:
 
 def _write_profile(path: Path, profile: dict) -> None:
     path.mkdir(parents=True, exist_ok=True)
-    (path / "profile.json").write_text(json.dumps(profile, ensure_ascii=False, indent=2), encoding="utf-8")
+    (path / "profile.json").write_text(dumps_strict(profile), encoding="utf-8")
     (path / "profile.md").write_text(profile_markdown(profile), encoding="utf-8")
     (path / "profile.html").write_text(profile_html(profile), encoding="utf-8")
     print(f"已写出画像到 {path}")
@@ -110,8 +112,8 @@ def _write_bundle(path: Path, result: dict) -> None:
     path.mkdir(parents=True, exist_ok=True)
     if result.get("profile"):
         _write_profile(path, result["profile"])
-    (path / "selection-record.json").write_text(json.dumps(result["record"], ensure_ascii=False, indent=2), encoding="utf-8")
-    (path / "input-contract.json").write_text(json.dumps(result["contract"], ensure_ascii=False, indent=2), encoding="utf-8")
+    (path / "selection-record.json").write_text(dumps_strict(result["record"]), encoding="utf-8")
+    (path / "input-contract.json").write_text(dumps_strict(result["contract"]), encoding="utf-8")
     (path / "report.md").write_text(report_markdown(result), encoding="utf-8")
     (path / "report.html").write_text(report_html(result), encoding="utf-8")
     print(result["explanation"])

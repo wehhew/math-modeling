@@ -1,4 +1,4 @@
-# 数模数据画像与算法选型（本地 v1）
+# 数模数据画像与算法选型（本地 v1.0.1）
 
 这是一个在你自己电脑上运行的小工具。它读取 CSV 或 xlsx，做数据画像，并在预算内实际比较一部分候选方法。比较结果是多维参考：性能、速度、可解释性可以各自不同，帕累托集里可以同时留下多个方法。工具不宣布绝对最优，也不把不同任务的指标合成一个“准确率”。
 
@@ -9,7 +9,7 @@
 ## 前置条件
 
 - Windows 10/11，或任意能跑 Python 的系统
-- 已安装 Python 3.10 到 3.12，并加入 PATH
+- 已安装 Python 3.10、3.11 或 3.12 其中之一。默认的 Python 3.14 不会被启动脚本使用
 - 不需要商业软件，也不用管理员权限修改系统 Python
 - 兼容范围写在 `requirements.txt`。本环境实测版本写在 `requirements.lock.txt`（Linux，Python 3.12）
 
@@ -17,7 +17,9 @@
 
 双击项目根目录的 `启动本地工具.bat`。
 
-脚本会先说明它只在项目目录创建 `.venv` 并安装依赖。输入 `Y` 之后才会继续。它不申请管理员，也不改系统 Python。
+脚本按 3.12、3.11、3.10 的顺序找已经安装的解释器（`py -3.12` / `py -3.11` / `py -3.10`，以及 `uv python find`）。它不调用默认的 `python` 或 `py -3`，因此不会误用 Python 3.14。找到后会打印解释器路径和版本；确认 `Y` 之后，创建 `.venv`、安装依赖和启动网页都使用这个解释器对应的 `.venv\Scripts\python.exe`。路径里可以有中文和空格。它不安装新的 Python，也不申请管理员。
+
+本环境没有 Windows，所以没有实际运行这个 bat。Python 3.11 的轮子依据是 PyPI 文件名：锁定的 numpy 2.2.6 与 scipy 1.15.3 同时有 `cp311` 的 `win_amd64` 和 manylinux 轮子；pandas 2.3.3、scikit-learn 1.7.2 也有 `cp311` 的 `win_amd64` 轮子。这些版本已在本机 Python 3.12 上安装并跑完测试。numpy 2.3 以上和 scipy 1.16 以上当时没有 cp311 的 Windows 轮子，所以不在依赖范围内。
 
 然后浏览器打开：
 
@@ -29,12 +31,15 @@ http://127.0.0.1:8765
 
 ## 命令行
 
+Windows 上不要用默认的 `python` 或 `py -3`（那会落到 3.14）。命令行请点名解释器，例如父验收用的 3.11：
+
 ```text
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install -r requirements.txt
-python -m mmsel.cli serve --host 127.0.0.1 --port 8765
+py -3.11 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m mmsel.cli serve --host 127.0.0.1 --port 8765
 ```
+
+`启动本地工具.bat` 会自己完成上面的选择，并把 venv、pip、serve 绑在同一个解释器上。
 
 不打开网页也可以跑合成回归示例：
 

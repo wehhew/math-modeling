@@ -68,73 +68,64 @@ def run_timeseries(frame: pd.DataFrame, roles: dict[str, str], spec: dict) -> di
     group_column = _one(roles, "group")
     if target is None or time_column is None:
         raise UserFacingError("时序任务需要目标列和时间列。")
+    if group_column is not None:
+        raise UserFacingError(
+            "本版本不做面板或多实体时序。分组列不能靠“确认”忽略：同一实体会同时出现在训练和测试里。"
+            "请先筛成一个实体并去掉分组列；工具不会自动把多实体拆开建模。"
+        )
     y_raw = pd.to_numeric(work[target], errors="coerce")
     times = pd.to_datetime(work[time_column], errors="coerce")
-    if times.isna().any():
-        raise UserFacingError("时间列有缺失或无法解析，不能做时序比较。")
+    if times.isna().any() or y_raw.isna().any():
+        raise UserFacingError("时间或目标有缺失。本版本不先填补再做滞后，因为填补会碰到以后的值。")
     order = np.argsort(times.to_numpy(), kind="mergesort")
     y = y_raw.to_numpy()[order]
-    times_sorted = times.to_numpy()[order]
-    groups = None if group_column is None else work[group_column].astype(str).to_numpy()[order]
+    times_sorted = pd.Series(times.to_numpy()[order])
+    if times_sorted.duplicated().any():
+        raise UserFacingError("存在重复时间戳。不能把同一时刻的多行排成滞后，已拒绝。")
+    deltas = times_sorted.diff().dropna()
+    if len(deltas) == 0 or deltas.min() <= pd.Timedelta(0) or deltas.nunique() != 1:
+        raise UserFacingError("时间间隔不规则或不是严格递增。本版本不插值、不声称季节，也不把不等间隔当成等距滞后。")
     lag = int(spec.get("lags", TIME_LAGS))
     period = spec.get("seasonal_period")
     period = None if period in {None, "", 0} else int(period)
-    packed = make_lag_matrix(y, lag)
-    if np.any(packed["feature_end"] >= packed["t"]):
-        raise UserFacingError("滞后构造使用了当期或未来目标，已停止。")
-    n = len(packed["y"])
+    n = len(y)
+    if n < lag + 8:
+        raise UserFacingError("序列太短，无法先留出测试段再构造滞后。")
     n_test = max(1, int(round(n * float(spec.get("test_ratio", DEFAULT_TEST_RATIO)))))
     n_test = min(n_test, max(1, n // 3))
     cut = n - n_test
-    if cut < lag + 3:
-        raise UserFacingError("滞后之后的训练段太短。")
-    train_slice = slice(0, cut)
-    test_slice = slice(cut, n)
-    train_t = packed["t"][train_slice]
-    test_t = packed["t"][test_slice]
-    if times_sorted[train_t].max() > times_sorted[test_t].min():
-        raise UserFacingError("时序训练段晚于测试段，已停止。")
+    if cut <= lag + 3:
+        raise UserFacingError("按时间留出测试段之后，训练段不够构造滞后。")
+    # 先固定原始时间切分，再用训练段自己的过去构造滞后。训练矩阵不读取测试目标。
+    train_pack = make_lag_matrix(y[:cut], lag)
+    if np.any(train_pack["feature_end"] >= train_pack["t"]) or np.any(train_pack["t"] >= cut):
+        raise UserFacingError("训练滞后碰到了当期、未来或测试段，已停止。")
     warnings = [
-        "一步预测只用过去的实际目标做滞后，不用未来目标。",
+        "先按时间留下测试段，再只用训练段里的过去目标构造滞后。",
+        "一步测试可以用更早的实际值，但拟合和排序都不看测试段。",
         "周期只有在你填写 seasonal_period 时才用于季节基线，画像不会据此宣称真实季节。",
+        "每个候选有单独的硬时间上限；超时的候选被终止，不是已验证结果。",
     ]
-    acknowledge = bool(spec.get("acknowledge_conflict", False))
-    if groups is not None:
-        overlap = sorted(set(groups[train_t]) & set(groups[test_t]))
-        if overlap and not acknowledge:
-            raise UserFacingError(
-                f"时间切分后有 {len(overlap)} 个分组同时出现在训练时段和测试时段。"
-                "组隔离与预测未来不能同时成立。请去掉分组，或显式确认接受这种泄漏风险。"
-            )
-        if overlap:
-            warnings.append("已确认时间切分优先。同一分组跨过切分点，不能把结果解释成组间隔离。")
     seed = int(spec.get("seed", DEFAULT_SEED))
     budget = min(float(spec.get("budget_sec", DEFAULT_BUDGET_SEC)), MAX_BUDGET_SEC)
-    X_train = packed["X"][train_slice]
-    y_train = packed["y"][train_slice]
-    X_test = packed["X"][test_slice]
-    y_test = packed["y"][test_slice]
-    origins = _origins(len(y_train), lag)
+    origins = _origins(len(train_pack["y"]), lag)
     protocol = _protocol(len(origins))
     planned = ["naive", "seasonal_naive", "lag_ridge", "lag_tree"]
     if spec.get("enable_mlp"):
         planned.append("mlp_forecast")
     candidates = []
-    started = time.perf_counter()
     context = {
-        "y_full": y,
-        "packed": packed,
-        "train_slice": train_slice,
-        "test_slice": test_slice,
+        "y_raw": y,
+        "cut": cut,
+        "train_pack": train_pack,
         "period": period,
         "origins": origins,
         "seed": seed,
         "protocol": protocol,
+        "budget_sec": budget,
+        "lag": lag,
     }
     for model_id in planned:
-        if time.perf_counter() - started > budget:
-            candidates.append(_shell(model_id, "not_run", "已达到时间预算，未运行。", False))
-            continue
         candidates.append(_run_one(model_id, context))
     from mmsel.recommend import pick_preferences
 
@@ -175,8 +166,11 @@ def run_timeseries(frame: pd.DataFrame, roles: dict[str, str], spec: dict) -> di
         "target_kind": "numeric",
         "prepared": {"dropped_missing_target": int(y_raw.isna().sum()), "warnings": warnings},
         "lag_audit": {
-            "max_feature_time_minus_target_time": int(np.max(packed["feature_end"] - packed["t"])),
-            "uses_future_target": bool(np.any(packed["feature_end"] >= packed["t"])),
+            "raw_cut": int(cut),
+            "train_feature_max_index": int(np.max(train_pack["feature_end"])),
+            "train_target_max_index": int(np.max(train_pack["t"])),
+            "uses_future_target": bool(np.any(train_pack["feature_end"] >= train_pack["t"])),
+            "train_sees_test_index": bool(np.any(train_pack["t"] >= cut) or np.any(train_pack["feature_end"] >= cut)),
         },
     }
 
@@ -246,48 +240,63 @@ def _shell(model_id, status, notes, rank_eligible) -> dict:
     }
 
 
+def _score_origins(model_id: str, context: dict) -> list[float]:
+    packed = context["train_pack"]
+    scores = []
+    for origin in context["origins"]:
+        pred = _predict_from_train_pack(model_id, context, origin)
+        scores.append(abs(float(pred) - float(packed["y"][origin])))
+    return scores
+
+
 def _run_one(model_id: str, context: dict) -> dict:
+    from mmsel.budget import run_bounded
+
     protocol = context["protocol"]
     if model_id == "seasonal_naive":
         period = context["period"]
+        train_len = int(context["cut"])
         if not period or period < 2:
             return _shell(model_id, "not_run", "未提供不小于 2 的季节周期。不从曲线声称季节，因此不运行季节基线。", False)
-        if len(context["y_full"]) < period * 2:
-            return _shell(model_id, "not_run", "序列短于两个给定周期，季节基线样本不足。", False)
+        if train_len < period * 2:
+            return _shell(model_id, "not_run", "训练段短于两个给定周期。不用测试段凑周期，季节基线不运行。", False)
     if model_id == "mlp_forecast":
-        return _shell(model_id, "not_run", "时序神经网络默认不跑。打开 enable_mlp 且样本足够时才会尝试，本版本仍把它标为预算可选项。", False) if not context.get("run_mlp") else _shell(model_id, "not_run", "本版本不把神经网络预测放进默认可执行榜。", False)
+        return _shell(
+            model_id,
+            "not_run",
+            "时序神经网络本版本不实跑，只保留讲义。未运行不是已验证。",
+            False,
+        )
     if not protocol["rank"]:
         return _shell(model_id, "not_run", protocol["reason"], False)
     started = time.perf_counter()
-    scores = []
-    for origin in context["origins"]:
-        pred = _predict_origin(model_id, context, origin)
-        actual = context["packed"]["y"][origin]
-        scores.append(abs(float(pred) - float(actual)))
+    kind, payload = run_bounded(_score_origins, float(context["budget_sec"]), args=(model_id, context))
+    if kind == "timeout":
+        return _shell(model_id, "not_run", "单个候选超过硬时间上限，进程已终止。这不是已验证结果。", False)
+    if kind != "ok":
+        return _shell(model_id, "failed", str(payload), False)
+    scores = payload
     shell = _shell(model_id, "ran", protocol["reason"] + " 折间标准差不是置信区间。", True)
     shell["primary_metric_mean"] = float(np.mean(scores))
     shell["primary_metric_std"] = float(np.std(scores, ddof=1)) if protocol["std_available"] and len(scores) > 1 else None
     shell["runtime_sec"] = float(time.perf_counter() - started)
     shell["validation_scores"] = scores
-    shell["params"] = {"seed": context["seed"], "lag": int(context["packed"]["lag"]), "period": context["period"]}
+    shell["params"] = {"seed": context["seed"], "lag": int(context["lag"]), "period": context["period"], "per_candidate_hard_timeout_sec": context["budget_sec"], "n_jobs": 1}
     return shell
 
 
-def _predict_origin(model_id: str, context: dict, origin: int) -> float:
-    packed = context["packed"]
+def _predict_from_train_pack(model_id: str, context: dict, origin: int) -> float:
+    packed = context["train_pack"]
     y = packed["y"]
-    X = packed["X"]
     if model_id == "naive":
         return float(y[origin - 1])
     if model_id == "seasonal_naive":
-        period = int(context["period"])
-        return float(y[origin - period])
-    train_end = origin
-    if train_end < 4:
+        return float(y[origin - int(context["period"])])
+    if origin < 4:
         return float(y[origin - 1])
     pipe = _lag_model(model_id, context["seed"])
-    pipe.fit(X[:train_end], y[:train_end])
-    return float(pipe.predict(X[origin : origin + 1])[0])
+    pipe.fit(packed["X"][:origin], y[:origin])
+    return float(pipe.predict(packed["X"][origin : origin + 1])[0])
 
 
 def _lag_model(model_id: str, seed: int) -> Pipeline:
@@ -299,30 +308,39 @@ def _lag_model(model_id: str, seed: int) -> Pipeline:
 
 
 def _test_metric(model_id: str, context: dict):
-    packed = context["packed"]
-    cut = context["train_slice"].stop
+    """最终检查只用已经在训练段拟合的模型。一步特征只取 t 之前的实际值。"""
+    y = context["y_raw"]
+    cut = int(context["cut"])
+    lag = int(context["lag"])
+    train_pack = context["train_pack"]
     errors = []
-    for pos in range(cut, len(packed["y"])):
+    pipe = None
+    if model_id in {"lag_ridge", "lag_tree"}:
+        pipe = _lag_model(model_id, context["seed"])
+        pipe.fit(train_pack["X"], train_pack["y"])
+    for t in range(cut, len(y)):
+        if t < lag:
+            continue
         if model_id == "naive":
-            pred = float(packed["y"][pos - 1])
+            pred = float(y[t - 1])
         elif model_id == "seasonal_naive":
             period = context["period"]
-            if not period or pos - int(period) < 0:
+            if not period or t - int(period) < 0:
                 return None
-            pred = float(packed["y"][pos - int(period)])
+            pred = float(y[t - int(period)])
         else:
-            pipe = _lag_model(model_id, context["seed"])
-            pipe.fit(packed["X"][:cut], packed["y"][:cut])
-            pred = float(pipe.predict(packed["X"][pos : pos + 1])[0])
-        errors.append(abs(pred - float(packed["y"][pos])))
+            window = y[t - lag : t].reshape(1, -1)
+            pred = float(pipe.predict(window)[0])
+        errors.append(abs(pred - float(y[t])))
     if not errors:
         return None
     return float(np.mean(errors))
 
 
 def refit_scaler_mean(y: np.ndarray, lag: int = TIME_LAGS) -> float:
-    packed = make_lag_matrix(y, lag)
+    n_test = max(1, int(round(len(y) * 0.2)))
+    cut = len(y) - n_test
+    packed = make_lag_matrix(y[:cut], lag)
     pipe = _lag_model("lag_ridge", DEFAULT_SEED)
-    cut = max(lag + 2, int(len(packed["y"]) * 0.8))
-    pipe.fit(packed["X"][:cut], packed["y"][:cut])
+    pipe.fit(packed["X"], packed["y"])
     return float(pipe.named_steps["scaler"].mean_[0])

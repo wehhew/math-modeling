@@ -10,10 +10,15 @@ function showError(err) {
   return node;
 }
 
+function csrfToken() {
+  const match = document.cookie.match(/(?:^|; )mmsel_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
 async function postJson(url, body) {
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken() },
     body: JSON.stringify(body),
   });
   const data = await response.json();
@@ -123,7 +128,7 @@ $("upload").addEventListener("click", async () => {
   const form = new FormData();
   form.append("file", file);
   form.append("encoding", $("encoding").value);
-  const response = await fetch("/api/upload", { method: "POST", body: form });
+  const response = await fetch("/api/upload", { method: "POST", body: form, headers: { "X-CSRF-Token": csrfToken() } });
   const data = await response.json();
   if (!response.ok || data.ok === false) {
     $("load-note").textContent = data.error || "导入失败";
@@ -183,6 +188,37 @@ $("do-profile").addEventListener("click", async () => {
   }
 });
 
+function candidateTable(items) {
+  const table = document.createElement("table");
+  const head = document.createElement("tr");
+  ["候选", "来源", "状态", "指标", "均值", "折间标准差", "耗时秒", "可解释性", "说明"].forEach((name) => {
+    const th = document.createElement("th");
+    th.textContent = name;
+    head.appendChild(th);
+  });
+  table.appendChild(head);
+  if (!items.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 9;
+    td.textContent = "这一组里没有候选。";
+    tr.appendChild(td);
+    table.appendChild(tr);
+    return table;
+  }
+  items.forEach((item) => {
+    const tr = document.createElement("tr");
+    const label = item.rank_eligible ? "同协议内已验证" : "不是已验证名次";
+    [item.display_name, `${item.origin || ""} / ${label}`, item.status, item.primary_metric_name || "", item.primary_metric_mean, item.primary_metric_std, item.runtime_sec, item.interpretability, item.notes].forEach((value) => {
+      const td = document.createElement("td");
+      td.textContent = value === null || value === undefined ? "" : String(value);
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+  return table;
+}
+
 function renderResult(data, mount) {
   mount.innerHTML = "";
   const banner = document.createElement("div");
@@ -207,24 +243,14 @@ function renderResult(data, mount) {
   const pareto = document.createElement("p");
   pareto.textContent = "帕累托非支配：" + ((data.pareto || []).join("、") || "无");
   mount.appendChild(pareto);
-  const table = document.createElement("table");
-  const head = document.createElement("tr");
-  ["候选", "来源", "状态", "指标", "均值", "折间标准差", "耗时秒", "可解释性", "说明"].forEach((name) => {
-    const th = document.createElement("th");
-    th.textContent = name;
-    head.appendChild(th);
-  });
-  table.appendChild(head);
-  (data.candidates || []).forEach((item) => {
-    const tr = document.createElement("tr");
-    [item.display_name, item.origin, item.status, item.primary_metric_name || "", item.primary_metric_mean, item.primary_metric_std, item.runtime_sec, item.interpretability, item.notes].forEach((value) => {
-      const td = document.createElement("td");
-      td.textContent = value === null || value === undefined ? "" : String(value);
-      tr.appendChild(td);
-    });
-    table.appendChild(tr);
-  });
-  mount.appendChild(table);
+  const verified = document.createElement("h3");
+  verified.textContent = "已在本次协议里实跑、并且可以参与同协议排序的候选";
+  mount.appendChild(verified);
+  mount.appendChild(candidateTable((data.candidates || []).filter((item) => item.rank_eligible)));
+  const restTitle = document.createElement("h3");
+  restTitle.textContent = "未运行、失败或不能跨方法排名的候选（不是已验证）";
+  mount.appendChild(restTitle);
+  mount.appendChild(candidateTable((data.candidates || []).filter((item) => !item.rank_eligible)));
   if (data.evaluation_preferences) {
     const extra = document.createElement("pre");
     extra.textContent = JSON.stringify({
@@ -259,7 +285,6 @@ $("do-run").addEventListener("click", async () => {
       split_mode: $("split").value || null,
       seed: Number($("seed").value),
       budget_sec: Number($("budget").value),
-      acknowledge_conflict: $("ack").checked,
       enable_mlp: $("mlp").checked,
       seasonal_period: $("period").value ? Number($("period").value) : null,
     };

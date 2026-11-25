@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import zipfile
 from io import BytesIO
 from pathlib import Path
 
@@ -10,7 +11,15 @@ import pandas as pd
 from openpyxl import load_workbook
 
 from mmsel.errors import UserFacingError
-from mmsel.limits import MAX_COLS, MAX_FILE_BYTES, MAX_ROWS, PREVIEW_ROWS
+from mmsel.limits import (
+    MAX_COLS,
+    MAX_FILE_BYTES,
+    MAX_ROWS,
+    MAX_XLSX_COMPRESSION_RATIO,
+    MAX_XLSX_UNCOMPRESSED,
+    MAX_XLSX_ZIP_FILES,
+    PREVIEW_ROWS,
+)
 
 ALLOWED_ENCODINGS = ("utf-8", "utf-8-sig", "gb18030")
 REJECTED_SUFFIXES = {".pkl", ".pickle", ".xlsm", ".xlsb", ".xls", ".xlsxm"}
@@ -21,6 +30,44 @@ def _check_size(num_bytes: int, max_bytes: int) -> None:
         raise UserFacingError(
             f"文件超过上限 {max_bytes} 字节（当前约 {num_bytes} 字节）。请缩小表格后再在本机分析。"
         )
+
+
+def safe_upload_name(name: str) -> str:
+    cleaned = str(name or "table").replace("\\", "/").split("/")[-1].strip()
+    if cleaned in {"", ".", ".."}:
+        raise UserFacingError("文件名无效。")
+    if any(ord(char) < 32 for char in cleaned):
+        raise UserFacingError("文件名含有控制字符，已拒绝。")
+    return cleaned[:180]
+
+
+def guard_xlsx_archive(payload: bytes) -> None:
+    """在 openpyxl 解压之前拒绝压缩膨胀和包内路径穿越。"""
+    if not payload.startswith(b"PK"):
+        raise UserFacingError("xlsx 不是有效的压缩包。")
+    try:
+        archive = zipfile.ZipFile(BytesIO(payload))
+    except zipfile.BadZipFile as exc:
+        raise UserFacingError("xlsx 压缩包无法读取，已拒绝。") from exc
+    total = 0
+    count = 0
+    for info in archive.infolist():
+        count += 1
+        if count > MAX_XLSX_ZIP_FILES:
+            raise UserFacingError("xlsx 内部文件过多，已拒绝。")
+        parts = info.filename.replace("\\", "/").split("/")
+        if info.filename.startswith("/") or any(part == ".." for part in parts):
+            raise UserFacingError("xlsx 内部路径不安全，已拒绝。")
+        total += int(info.file_size)
+        if total > MAX_XLSX_UNCOMPRESSED:
+            raise UserFacingError(
+                f"xlsx 解压后超过 {MAX_XLSX_UNCOMPRESSED} 字节，已拒绝，避免压缩膨胀占满内存。"
+            )
+        if info.compress_size > 0 and info.file_size > 1_000_000:
+            ratio = info.file_size / info.compress_size
+            if ratio > MAX_XLSX_COMPRESSION_RATIO:
+                raise UserFacingError("xlsx 压缩比异常，已按压缩膨胀拒绝。")
+    archive.close()
 
 
 def _reject_suffix(name: str) -> None:
@@ -93,6 +140,7 @@ def _cell_is_formula(cell) -> bool:
 def inspect_xlsx_bytes(payload: bytes, max_rows: int = MAX_ROWS, max_cols: int = MAX_COLS, max_bytes: int = MAX_FILE_BYTES, preview_rows: int = PREVIEW_ROWS) -> dict:
     """检查工作簿并给出各表预览。不选择表、不合并、不计算公式。"""
     _check_size(len(payload), max_bytes)
+    guard_xlsx_archive(payload)
     try:
         workbook = load_workbook(BytesIO(payload), read_only=False, data_only=False, keep_vba=False)
     except Exception as exc:
@@ -149,6 +197,7 @@ def inspect_xlsx_bytes(payload: bytes, max_rows: int = MAX_ROWS, max_cols: int =
 
 def load_xlsx_sheet_bytes(payload: bytes, sheet_name: str, max_rows: int = MAX_ROWS, max_cols: int = MAX_COLS, max_bytes: int = MAX_FILE_BYTES) -> pd.DataFrame:
     _check_size(len(payload), max_bytes)
+    guard_xlsx_archive(payload)
     try:
         workbook = load_workbook(BytesIO(payload), read_only=False, data_only=False, keep_vba=False)
     except Exception as exc:

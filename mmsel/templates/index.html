@@ -68,11 +68,11 @@
         </select>
       </label>
       <label>种子 <input id="seed" type="number" value="20261125"></label>
-      <label>预算秒 <input id="budget" type="number" value="20" min="1" max="90"></label>
+      <label>每个候选硬上限（秒） <input id="budget" type="number" value="20" min="1" max="90"></label>
       <label>季节周期（可选） <input id="period" type="number" min="2" placeholder="不填则不跑季节基线"></label>
-      <label><input id="ack" type="checkbox"> 我确认时间与分组冲突仍继续</label>
-      <label><input id="mlp" type="checkbox"> 允许小型 MLP（受预算）</label>
+      <label><input id="mlp" type="checkbox"> 允许小型 MLP（有行数、特征数和单候选时间上限；没跑就不是已验证）</label>
     </div>
+    <p>时序不支持多实体。有分组列会直接拒绝，没有“确认后继续”的按钮。预算是每个候选的硬上限：超时会终止该进程，未完成的拟合不会写成已验证。随机森林 n_jobs 固定为 1。</p>
     <div class="row">
       <button id="do-run" type="button">运行候选比较</button>
     </div>

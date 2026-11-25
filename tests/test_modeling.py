@@ -133,7 +133,7 @@ def test_classification_imbalance_multiclass_and_rare():
     wide = pd.DataFrame({"类别": ["甲", "乙"] * 20, "码": [f"K{i}" for i in range(40)]})
     roles_wide = {"类别": "target", "码": "feature"}
     with pytest.raises(UserFacingError):
-        prepare_supervised_frame(wide, roles_wide, "classification")
+        analyze(wide, roles_wide, "classification", {"features_confirmed": True}, {"format": "csv", "given_name": "wide.csv"})
 
 
 def test_time_and_group_rules():
@@ -143,10 +143,19 @@ def test_time_and_group_rules():
     roles = {"日期": "time", "分组": "group", "目标": "target"}
     with pytest.raises(UserFacingError) as blocked:
         analyze(frame, roles, "time_series", {"features_confirmed": True}, {"format": "csv", "given_name": "ts.csv"})
-    assert "分组" in blocked.value.message
+    assert "分组" in blocked.value.message or "面板" in blocked.value.message
+    with pytest.raises(UserFacingError) as still_blocked:
+        analyze(
+            frame,
+            roles,
+            "time_series",
+            {"features_confirmed": True, "acknowledge_conflict": True, "seasonal_period": 7, "seed": 4},
+            {"format": "csv", "given_name": "ts.csv"},
+        )
+    assert "确认" in still_blocked.value.message or "面板" in still_blocked.value.message
     result = analyze(
-        frame,
-        roles,
+        frame.drop(columns=["分组"]),
+        {"日期": "time", "目标": "target"},
         "time_series",
         {"features_confirmed": True, "acknowledge_conflict": True, "seasonal_period": 7, "seed": 4},
         {"format": "csv", "given_name": "ts.csv"},
@@ -160,7 +169,7 @@ def test_time_and_group_rules():
     no_period = analyze(frame.drop(columns=["分组"]), {"日期": "time", "目标": "target"}, "time_series", {"features_confirmed": True}, {"format": "csv", "given_name": "ts.csv"})
     seasonal = next(item for item in no_period["run"]["candidates"] if item["id"] == "seasonal_naive")
     assert seasonal["status"] == "not_run"
-    y = np.arange(12, dtype=float)
+    y = np.arange(30, dtype=float)
     packed = make_lag_matrix(y, 3)
     assert packed["feature_end"][0] == packed["t"][0] - 1
     assert packed["X"][0, -1] == y[packed["t"][0] - 1]

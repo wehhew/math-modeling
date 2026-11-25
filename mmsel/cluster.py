@@ -57,8 +57,8 @@ def run_clustering(frame: pd.DataFrame, roles: dict[str, str], spec: dict) -> di
     else:
         candidates.append(_shell("agglomerative", "not_run", "没有合法的簇数，或行数超过层次聚类的预算上限，未运行。", False))
     note = (
-        "轮廓系数只描述当前尺度下的几何分离，不是分类准确率，也不等于业务分群是否有意义。"
-        "预处理（中位数填补和标准化）拟合于全部纳入聚类的行；这里没有标签可泄漏，但填补没有独立测试集。"
+        "轮廓系数不是分类准确率，也不能跨 K-means、DBSCAN 和层次聚类排成一个名次。"
+        "单簇或几乎全是噪声时记为失败，不进入名次。预处理拟合于全部纳入聚类的行。"
     )
     return _pack(candidates, note, spec, numeric, seed=seed)
 
@@ -91,8 +91,8 @@ def _kmeans(scaled: np.ndarray, seed: int, k_user) -> tuple[dict, int]:
     shell = _shell(
         "kmeans",
         "ran",
-        "多起点 n_init=10。若搜索了多个 K，选择依据是轮廓系数，这不是业务最优。",
-        True,
+        "多起点 n_init=10。轮廓系数只描述这个算法自己的几何结果，不和其他聚类算法比名次，也不是已验证的最优分群。",
+        False,
     )
     shell["primary_metric_mean"] = score
     shell["runtime_sec"] = float(elapsed)
@@ -155,7 +155,7 @@ def _dbscan(scaled: np.ndarray, seed: int) -> dict:
             shell["params"] = {"min_samples": min_samples, "eps_tried": eps_list}
             return shell
         score, eps, labels, noise, n_clusters = best
-        shell = _shell("dbscan", "ran", "eps 从 k 距离分位数里挑选，仍受尺度影响。噪声点没有被删除，只是标成噪声。", True)
+        shell = _shell("dbscan", "ran", "eps 从 k 距离分位数里挑选。噪声点只标记不删除。该轮廓系数只在非噪声点上计算，不能和 K-means 比高低。", False)
         shell["primary_metric_mean"] = score
         shell["runtime_sec"] = float(elapsed)
         shell["params"] = {"eps": eps, "min_samples": min_samples, "noise_ratio": noise, "n_clusters": n_clusters}
@@ -173,7 +173,7 @@ def _hierarchical(scaled: np.ndarray, k: int, seed: int) -> dict:
     if len(set(labels)) < 2:
         return _shell("agglomerative", "failed", "层次聚类没有形成两个簇。", False)
     score = float(silhouette_score(scaled, labels))
-    shell = _shell("agglomerative", "ran", "使用与 K-means 相同的 K，只作几何对照，不是另一套业务真值。", True)
+    shell = _shell("agglomerative", "ran", "使用与 K-means 相同的 K，只作几何对照。不把轮廓系数当成跨算法名次。", False)
     shell["primary_metric_mean"] = score
     shell["runtime_sec"] = float(elapsed)
     shell["params"] = {"k": int(k), "linkage": "ward"}

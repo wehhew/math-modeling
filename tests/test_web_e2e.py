@@ -9,26 +9,40 @@ from mmsel.web import create_app
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.fixture()
-def client():
+def create_client():
     app = create_app()
     app.config["TESTING"] = True
     return app.test_client()
 
 
+@pytest.fixture()
+def client():
+    return create_client()
+
+
+def post(client, url, **kwargs):
+    client.get("/")
+    cookie = client.get_cookie("mmsel_csrf")
+    assert cookie is not None
+    headers = dict(kwargs.pop("headers", {}))
+    headers["X-CSRF-Token"] = cookie.value
+    return client.post(url, headers=headers, **kwargs)
+
+
 def test_ui_demo_profile_run_export(client):
-    loaded = client.post("/api/demo/regression")
+    loaded = post(client, "/api/demo/regression")
     assert loaded.status_code == 200
     body = loaded.get_json()
     assert body["prepared_roles"]["目标"] == "target"
     assert any(row.get("手机") == "已遮蔽" for row in body["preview"])
     sid = body["session_id"]
-    profile = client.post("/api/profile", json={"session_id": sid, "roles": body["prepared_roles"]})
+    profile = post(client, "/api/profile", json={"session_id": sid, "roles": body["prepared_roles"]})
     assert profile.status_code == 200
     profile_body = profile.get_json()
     assert profile_body["profile"]["schema_version"] == 1
     assert "P13800000000" not in json.dumps(profile_body["profile"], ensure_ascii=False)
-    run = client.post(
+    run = post(
+        client,
         "/api/run",
         json={
             "session_id": sid,
@@ -65,7 +79,7 @@ def test_server_refuses_public_bind():
 
 
 def test_error_hides_traceback(client):
-    response = client.post("/api/run", json={"session_id": "missing", "task": "regression", "roles": {}, "features_confirmed": True})
+    response = post(client, "/api/run", json={"session_id": "missing", "task": "regression", "roles": {}, "features_confirmed": True})
     text = response.get_data(as_text=True)
     assert response.status_code == 400
     assert "Traceback" not in text
@@ -74,10 +88,10 @@ def test_error_hides_traceback(client):
 
 def test_workbook_not_autojoined(client):
     payload = (ROOT / "demos" / "workbook.xlsx").read_bytes()
-    response = client.post("/api/upload", data={"file": (BytesIO(payload), "workbook.xlsx"), "encoding": "utf-8"})
+    response = post(client, "/api/upload", data={"file": (BytesIO(payload), "workbook.xlsx"), "encoding": "utf-8"})
     body = response.get_json()
     assert response.status_code == 200
     assert len(body["sheets"]) == 2
-    chosen = client.post("/api/sheet", json={"session_id": body["session_id"], "sheet": "字典"})
+    chosen = post(client, "/api/sheet", json={"session_id": body["session_id"], "sheet": "字典"})
     assert chosen.status_code == 200
     assert chosen.get_json()["not_joined"] is True

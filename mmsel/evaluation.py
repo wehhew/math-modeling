@@ -40,6 +40,20 @@ def run_evaluation(payload: dict) -> dict:
     raw_weights = np.asarray(weights, dtype=float)
     if raw_weights.sum() <= 0:
         raise UserFacingError("权重之和必须为正。")
+    constant_names = []
+    keep_idx = []
+    for idx, name in enumerate(names):
+        column = matrix[:, idx]
+        if float(np.max(column)) == float(np.min(column)):
+            constant_names.append(name)
+        else:
+            keep_idx.append(idx)
+    if not keep_idx:
+        raise UserFacingError("所有指标都是常数或全零，没有区分度，已停止。")
+    matrix = matrix[:, keep_idx]
+    directions = [directions[idx] for idx in keep_idx]
+    names = [names[idx] for idx in keep_idx]
+    raw_weights = raw_weights[keep_idx]
     weights_used = raw_weights / raw_weights.sum()
     renormalized = bool(abs(raw_weights.sum() - 1) > 1e-6)
     topsis = _topsis(matrix, directions, weights_used)
@@ -76,6 +90,7 @@ def run_evaluation(payload: dict) -> dict:
         "weights_input": raw_weights.tolist(),
         "weights_used": weights_used.tolist(),
         "weights_renormalized": renormalized,
+        "excluded_constant_criteria": constant_names,
         "scale_note": "TOPSIS 用列向量范数；加权和用按方向的极差缩放。两者分数不能混成一个准确率。",
         "preferences": preferences,
         "sensitivity": sensitivity,
@@ -85,7 +100,11 @@ def run_evaluation(payload: dict) -> dict:
         "accuracy_not_used": True,
         "statement": "没有方案的真实标签，不能用预测精度声称 TOPSIS 比加权和更正确。不同权重和尺度会改变名次。",
         "ranking_uses_test": False,
-        "warnings": ["评价结果是给定方向、权重和尺度下的相对次序，不是绝对最优。"],
+        "warnings": [
+            "评价结果是给定方向、权重和尺度下的相对次序，不是绝对最优。",
+            *(["常数或全零指标已排除，不参与排序：" + "、".join(constant_names)] if constant_names else []),
+            "成本型是数值越小越接近理想；效益型相反。负值也按这个方向处理，不会先取绝对值。",
+        ],
         "protocol": {"name": "not_applicable", "rank": False, "reason": "评价没有监督标签，不做交叉验证准确率。", "std_available": False},
         "split": {"mode": "not_applicable"},
         "seed": payload.get("seed"),

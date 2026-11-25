@@ -50,6 +50,8 @@ def run_optimization(model: dict) -> dict:
             integrality.append(0)
             lower.append(_bound(item.get("lb"), 0.0))
             upper.append(_bound(item.get("ub"), np.inf))
+        if lower[-1] > upper[-1]:
+            raise UserFacingError(f"变量「{name}」的下界大于上界。")
     sense = model.get("sense", "minimize")
     if sense not in {"minimize", "maximize"}:
         raise UserFacingError("目标方向必须是 minimize 或 maximize。")
@@ -110,18 +112,31 @@ def run_optimization(model: dict) -> dict:
         and status == "optimal"
     ):
         gap = abs(objective_value - relaxation["objective"])
+    if status == "optimal" and solution is not None:
+        for name, kind, value in zip(names, kinds, (solution[name] for name in names)):
+            if kind in {"integer", "binary"} and abs(value - round(value)) > 1e-5:
+                status = "not_proven"
+                solution = None
+                objective_value = None
+                break
+            if value < lower[names.index(name)] - 1e-6 or value > upper[names.index(name)] + 1e-6:
+                status = "not_proven"
+                solution = None
+                objective_value = None
+                break
     chapter, model_id = _chapter(kinds)
-    feasible = status == "optimal"
+    proven = status == "optimal"
+    feasible = proven
     notes = _status_note(status)
     candidate = {
         "id": model_id,
         "display_name": DISPLAY_NAME[model_id],
         "chapter_id": chapter,
-        "status": "ran" if status in {"optimal", "infeasible", "unbounded", "time_limit"} else "failed",
-        "origin": "本次实跑",
+        "status": "not_run" if status not in {"optimal", "infeasible", "unbounded"} else "ran",
+        "origin": "本次实跑" if proven else ("求解结论，不是最优方案" if status in {"infeasible", "unbounded"} else "未证明最优"),
         "rank_eligible": False,
         "primary_metric_name": "objective",
-        "primary_metric_mean": objective_value,
+        "primary_metric_mean": objective_value if proven else None,
         "primary_metric_std": None,
         "std_is_confidence_interval": False,
         "direction": "lower_better" if sense == "minimize" else "higher_better",
@@ -135,9 +150,10 @@ def run_optimization(model: dict) -> dict:
         "test_used_for_ranking": False,
         "params": {"sense": sense, "time_limit_sec": time_limit, "solver": "scipy.optimize.milp/HiGHS"},
         "solver_status": status,
+        "proven_optimal": proven,
         "feasible": feasible,
-        "solution": solution,
-        "objective": objective_value,
+        "solution": solution if proven or status in {"infeasible", "unbounded"} else None,
+        "objective": objective_value if proven else None,
         "relaxation": relaxation,
         "optimality_gap_vs_relaxation": gap,
         "constraints": cons_names,
@@ -175,9 +191,11 @@ def run_optimization(model: dict) -> dict:
         "task": "optimization",
         "candidates": [candidate, *theory],
         "solver_status": status,
-        "feasible": status == "optimal",
-        "objective": objective_value,
-        "solution": solution,
+        "feasible": proven,
+        "proven_optimal": proven,
+        "objective": objective_value if proven else None,
+        "unproven_incumbent": None if proven else objective_value,
+        "solution": solution if proven else None,
         "relaxation": relaxation,
         "optimality_gap_vs_relaxation": gap,
         "runtime_sec": float(elapsed),

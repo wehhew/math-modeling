@@ -71,20 +71,9 @@ def prepare_supervised_frame(frame: pd.DataFrame, roles: dict[str, str], task: s
         warnings.append(f"已剔除目标缺失的 {missing} 行，没有把缺失标签填成假标签。")
     if blocked:
         warnings.append("这些列像标识符或被禁止，未进入特征：" + "、".join(blocked))
-    kept = []
-    for name in features:
-        series = work[name]
-        if series.nunique(dropna=True) <= 1:
-            warnings.append(f"常数列「{name}」已从特征中去掉。")
-            continue
-        if not pd.api.types.is_numeric_dtype(series):
-            nunique = int(series.nunique(dropna=True))
-            if nunique > HIGH_CARDINALITY_UNIQUE or nunique > max(30, int(0.5 * len(work))):
-                warnings.append(f"类别列「{name}」基数过高（{nunique}），已排除，避免展开成大量哑变量。")
-                continue
-        kept.append(name)
-    if not kept:
-        raise UserFacingError("确认后的特征里没有可用列。常数列、标识符和高基数列已被明确排除。")
+    if not features:
+        raise UserFacingError("确认后的特征里没有可用列。常数列、标识符和高基数列会在切分之后只根据训练集排除。")
+    kept = list(features)
     kind = "numeric" if task == "regression" else ("binary" if y.nunique() == 2 else "multiclass")
     return {
         "frame": work,
@@ -103,6 +92,27 @@ def _looks_blocked_id(name: str) -> bool:
     from mmsel.roles import STRONG_SENSITIVE
 
     return bool(STRONG_SENSITIVE.search(str(name)))
+
+
+def _features_from_train_only(train_frame: pd.DataFrame, features: list[str]) -> tuple[list[str], list[str]]:
+    """常数和高基数只看训练集。测试段的取值不参与删列。"""
+    warnings = []
+    kept = []
+    n_train = len(train_frame)
+    for name in features:
+        series = train_frame[name]
+        if series.nunique(dropna=True) <= 1:
+            warnings.append(f"训练集里「{name}」是常数，已排除。这个判断没有看测试段。")
+            continue
+        if not pd.api.types.is_numeric_dtype(series):
+            nunique = int(series.nunique(dropna=True))
+            if nunique > HIGH_CARDINALITY_UNIQUE or nunique > max(30, int(0.5 * n_train)):
+                warnings.append(f"训练集里类别列「{name}」基数过高（{nunique}），已排除。没有用测试段的新类别来决定。")
+                continue
+        kept.append(name)
+    if not kept:
+        raise UserFacingError("按训练集筛完后没有可用特征。没有为了留下特征去看测试段。")
+    return kept, warnings
 
 
 def _one(roles: dict, role: str) -> str | None:
@@ -129,27 +139,24 @@ def run_supervised(frame: pd.DataFrame, roles: dict[str, str], task: str, spec: 
     seed = int(spec.get("seed", DEFAULT_SEED))
     budget = min(float(spec.get("budget_sec", DEFAULT_BUDGET_SEC)), MAX_BUDGET_SEC)
     test_ratio = float(spec.get("test_ratio", DEFAULT_TEST_RATIO))
-    acknowledge = bool(spec.get("acknowledge_conflict", False))
     if len(work) < MIN_ROWS_FOR_HOLDOUT:
         return _degraded(prepared, task, "行数不足以同时保留最终测试和训练内验证。已停止，不产出伪 CV 排名。", spec)
     train_idx, test_idx, split_info = _holdout(work, y, prepared, split_mode, test_ratio, seed, task)
     if prepared["group_column"] and split_mode == "time":
         overlap = group_overlap(work[prepared["group_column"]], train_idx, test_idx)
         split_info["group_overlap_count"] = len(overlap)
-        if overlap and not acknowledge:
+        if overlap:
             raise UserFacingError(
                 f"时间切分后有 {len(overlap)} 个分组同时出现在训练和测试。"
-                "这不能同时满足“预测未来”和“组间隔离”。请改为只有一种结构，或在了解泄漏风险后显式确认冲突。"
+                "不能勾选确认来忽略分组。请去掉分组，或改成没有时间列的分组任务。"
             )
-        if overlap and acknowledge:
-            prepared["warnings"].append("已按用户确认采用时间切分，但同一分组跨过了时间切分，存在组内泄漏风险。")
     if prepared["time_column"] and split_mode == "group":
-        if not acknowledge:
-            raise UserFacingError(
-                "数据里有时间列，但你选择了按组打乱。组切分不代表未来时段，可能把较晚的观测放进训练。"
-                "若仍要比较组间泛化而不是预测未来，请显式确认这一冲突。"
-            )
-        prepared["warnings"].append("已确认按组切分。这不是未来时段检验，不能写成时间外推成绩。")
+        raise UserFacingError(
+            "已经有时间列时，不能改成按组打乱。那会把较晚的目标放进训练。本版本不提供确认按钮来跳过这一泄漏。"
+        )
+    features, feature_warnings = _features_from_train_only(work.iloc[train_idx], features)
+    prepared["warnings"].extend(feature_warnings)
+    prepared["features"] = features
     X = work[features]
     X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
     y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
@@ -160,7 +167,7 @@ def run_supervised(frame: pd.DataFrame, roles: dict[str, str], task: str, spec: 
     candidates = []
     for model_id in model_ids:
         if time.perf_counter() - started > budget:
-            candidates.append(_skipped(model_id, "已达到本次时间预算，该候选未运行。"))
+            candidates.append(_skipped(model_id, "累计时间已超过预算，该候选没有开始。未运行不是已验证。"))
             continue
         candidates.append(
             _evaluate_model(
@@ -171,6 +178,7 @@ def run_supervised(frame: pd.DataFrame, roles: dict[str, str], task: str, spec: 
                 groups_train,
                 protocol,
                 seed,
+                budget,
             )
         )
     frozen = _freeze_ids(candidates)
@@ -313,7 +321,7 @@ def _candidate_shell(model_id: str, status: str, notes: str, rank_eligible: bool
     }
 
 
-def _evaluate_model(model_id, task, X_train, y_train, groups_train, protocol, seed) -> dict:
+def _evaluate_model(model_id, task, X_train, y_train, groups_train, protocol, seed, budget) -> dict:
     if model_id == "mlp_blocked":
         return _skipped(model_id, "")
     metric_name = "MAE" if task == "regression" else "balanced_accuracy"
@@ -321,22 +329,37 @@ def _evaluate_model(model_id, task, X_train, y_train, groups_train, protocol, se
     shell = _candidate_shell(model_id, "ran", "", rank_eligible=False)
     shell["primary_metric_name"] = metric_name
     shell["direction"] = direction
-    shell["params"] = {"seed": seed, "pipeline": "imputer+scaler/onehot 只在训练折拟合", "handle_unknown": "ignore"}
+    shell["params"] = {"seed": seed, "pipeline": "imputer+scaler/onehot 只在训练折拟合", "handle_unknown": "ignore", "n_jobs": 1, "per_candidate_hard_timeout_sec": float(budget)}
     if not protocol["rank"]:
         shell["status"] = "not_run"
         shell["origin"] = "未运行"
         shell["notes"] = protocol["reason"]
-        shell["risks"] = [protocol["reason"]]
+        shell["risks"] = [protocol["reason"] + " 未运行不是已验证。"]
         return shell
-    try:
-        scores, elapsed = _cv_scores(model_id, task, X_train, y_train, groups_train, protocol, seed)
-    except Exception as exc:  # noqa: BLE001
+    from mmsel.budget import run_bounded
+
+    kind, payload = run_bounded(
+        _cv_scores,
+        float(budget),
+        args=(model_id, task, X_train, y_train, groups_train, protocol, seed),
+    )
+    if kind == "timeout":
+        shell["status"] = "not_run"
+        shell["origin"] = "未运行"
+        shell["notes"] = "单个候选超过硬时间上限，进程已终止。没有采用未完成的拟合，也不是已验证结果。"
+        shell["risks"] = [shell["notes"]]
+        shell["rank_eligible"] = False
+        shell["params"]["per_candidate_hard_timeout_sec"] = float(budget)
+        shell["params"]["n_jobs"] = 1
+        return shell
+    if kind != "ok":
         shell["status"] = "failed"
         shell["origin"] = "实跑失败"
-        shell["notes"] = public_fail_text(exc)
+        shell["notes"] = str(payload)
         shell["risks"] = [shell["notes"]]
         shell["rank_eligible"] = False
         return shell
+    scores, elapsed = payload
     if not scores:
         shell["status"] = "failed"
         shell["origin"] = "实跑失败"

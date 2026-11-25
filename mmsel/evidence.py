@@ -9,6 +9,13 @@ import numpy as np
 import pandas as pd
 
 
+def dumps_strict(value: Any, indent: int | None = 2) -> str:
+    """只输出严格 JSON。NaN 和 Infinity 先变成 null，不允许默认的非标准字面量。"""
+    import json
+
+    return json.dumps(json_safe(value), ensure_ascii=False, allow_nan=False, indent=indent)
+
+
 def json_safe(value: Any) -> Any:
     if isinstance(value, dict):
         return {str(k): json_safe(v) for k, v in value.items()}

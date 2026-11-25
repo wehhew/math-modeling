@@ -1,4 +1,11 @@
-# 在 Python 3.12、Linux 上 pip freeze 得到的实测版本。安装仍以 requirements.txt 的兼容范围为准。
+# 在 Linux、Python 3.12.3 上实际 pip 安装并跑完测试的版本。
+# 不是“云端随便 freeze 的最新组合”。
+# PyPI 文件名核对（2026-11-25）：
+# numpy==2.2.6、scipy==1.15.3 同时有 cp311 与 cp312 的 win_amd64 和 manylinux wheel。
+# pandas==2.3.3、scikit-learn==1.7.2 有 cp311 win_amd64 wheel。
+# Flask、openpyxl、jsonschema 是纯 Python wheel，不绑解释器小版本。
+# numpy 2.5.5 与 scipy 1.18.1 没有 cp311 wheel，已从锁定版本中去掉。
+# 本环境没有 Python 3.11 解释器，因此没有在 3.11 进程里实跑；轮子兼容性以上述 PyPI 文件名为据。
 attrs==26.1.0
 blinker==1.9.0
 click==8.5.1
@@ -9,7 +16,7 @@ joblib==1.6.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 MarkupSafe==3.0.4
-numpy==2.5.5
+numpy==2.2.6
 openpyxl==3.1.5
 pandas==2.3.3
 python-dateutil==4.0.0
@@ -17,7 +24,7 @@ pytz==2026.6
 referencing==0.37.0
 rpds-py==2026.9.1
 scikit-learn==1.7.2
-scipy==1.18.1
+scipy==1.15.3
 threadpoolctl==3.8.0
 tzdata==2026.6
 Werkzeug==3.1.9
