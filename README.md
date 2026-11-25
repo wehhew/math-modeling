@@ -1,4 +1,4 @@
-# 数模数据画像与算法选型（本地 v1.0.1）
+# 数模数据画像与算法选型（本地 v1.0.2）
 
 这是一个在你自己电脑上运行的小工具。它读取 CSV 或 xlsx，做数据画像，并在预算内实际比较一部分候选方法。比较结果是多维参考：性能、速度、可解释性可以各自不同，帕累托集里可以同时留下多个方法。工具不宣布绝对最优，也不把不同任务的指标合成一个“准确率”。
 
@@ -17,7 +17,9 @@
 
 双击项目根目录的 `启动本地工具.bat`。
 
-脚本按 3.12、3.11、3.10 的顺序找已经安装的解释器（`py -3.12` / `py -3.11` / `py -3.10`，以及 `uv python find`）。它不调用默认的 `python` 或 `py -3`，因此不会误用 Python 3.14。找到后会打印解释器路径和版本；确认 `Y` 之后，创建 `.venv`、安装依赖和启动网页都使用这个解释器对应的 `.venv\Scripts\python.exe`。路径里可以有中文和空格。它不安装新的 Python，也不申请管理员。
+脚本按 3.12、3.11、3.10 的顺序找已经安装的解释器（`py -3.12` / `py -3.11` / `py -3.10`，以及 `uv python find`）。它不调用默认的 `python` 或 `py -3`，因此不会误用 Python 3.14。找到后会打印解释器路径和版本。若项目里已有 `.venv` 且它是 3.10、3.11 或 3.12，就直接复用，不重建、不删除。没有虚拟环境时才会新建。版本不对的已有 `.venv` 会停下来说明，不会被删掉。
+
+脚本为自己启动的进程设置 `PYTHONUTF8=1`，不需要你事先改系统环境变量。`requirements.txt` 和 `requirements.lock.txt` 的说明是纯 ASCII，中文 Windows 上 pip 23.2.1 用 GBK 打开也不会再因 `0xAE` 解码失败。安装前会只读打印当前 pip 索引，不修改、不删除 `pip.ini`。直接回车沿用该索引；输入 `P` 则只在这一次安装使用 `https://pypi.org/simple`，并带 `--timeout 60 --retries 5`。路径里可以有中文和空格。它不安装新的 Python，也不申请管理员。
 
 本环境没有 Windows，所以没有实际运行这个 bat。Python 3.11 的轮子依据是 PyPI 文件名：锁定的 numpy 2.2.6 与 scipy 1.15.3 同时有 `cp311` 的 `win_amd64` 和 manylinux 轮子；pandas 2.3.3、scikit-learn 1.7.2 也有 `cp311` 的 `win_amd64` 轮子。这些版本已在本机 Python 3.12 上安装并跑完测试。numpy 2.3 以上和 scipy 1.16 以上当时没有 cp311 的 Windows 轮子，所以不在依赖范围内。
 
@@ -33,25 +35,28 @@ http://127.0.0.1:8765
 
 Windows 上不要用默认的 `python` 或 `py -3`（那会落到 3.14）。命令行请点名解释器，例如父验收用的 3.11：
 
+下面的命令本身就能在中文 Windows 上使用。依赖文件没有非 ASCII 字符，因此不必先手动设置 `PYTHONUTF8`。若当前镜像超时，把安装那一行换成带官方索引的那一行即可，这不会写入 `pip.ini`。
+
 ```text
 py -3.11 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install --timeout 60 --retries 5 -r requirements.txt
+.venv\Scripts\python.exe -m pip install --index-url https://pypi.org/simple --timeout 60 --retries 5 -r requirements.txt
 .venv\Scripts\python.exe -m mmsel.cli serve --host 127.0.0.1 --port 8765
 ```
 
-`启动本地工具.bat` 会自己完成上面的选择，并把 venv、pip、serve 绑在同一个解释器上。
+已有合格的 `.venv` 时不要再执行第一行。`启动本地工具.bat` 会自己判断复用还是新建。
 
 不打开网页也可以跑合成回归示例：
 
 ```text
-python -m mmsel.cli run --csv demos/regression_mixed.csv --encoding utf-8 --task regression --roles-json "{\"编号\":\"identifier\",\"手机\":\"sensitive\",\"城市\":\"feature\",\"x1\":\"feature\",\"x2\":\"feature\",\"常数列\":\"ignore\",\"分组\":\"group\",\"目标\":\"target\"}" --spec-json "{\"seed\":20261125,\"budget_sec\":20}" --out exports/regression
+.venv\Scripts\python.exe -m mmsel.cli run --csv demos/regression_mixed.csv --encoding utf-8 --task regression --roles-json "{\"编号\":\"identifier\",\"手机\":\"sensitive\",\"城市\":\"feature\",\"x1\":\"feature\",\"x2\":\"feature\",\"常数列\":\"ignore\",\"分组\":\"group\",\"目标\":\"target\"}" --spec-json "{\"seed\":20261125,\"budget_sec\":20}" --out exports/regression
 ```
 
 评价和优化使用 JSON，不从普通表猜测模型：
 
 ```text
-python -m mmsel.cli evaluate --json demos/evaluation_matrix.json --out exports/eval
-python -m mmsel.cli optimize --json demos/lp_feasible.json --out exports/lp
+.venv\Scripts\python.exe -m mmsel.cli evaluate --json demos/evaluation_matrix.json --out exports/eval
+.venv\Scripts\python.exe -m mmsel.cli optimize --json demos/lp_feasible.json --out exports/lp
 ```
 
 Linux / macOS 使用 `启动本地工具.sh`，同样先提示，再在项目内创建虚拟环境。

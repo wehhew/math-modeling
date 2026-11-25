@@ -1,7 +1,10 @@
-# 兼容范围：Python 3.10–3.12。不使用 3.14。
-# 上限故意停在仍发布 cp311 Windows/Linux wheel 的版本。
-# numpy 2.3+ 与 scipy 1.16+ 在核对 PyPI 时没有 cp311 的 win_amd64 wheel，因此不放进范围。
-# 本环境用 Python 3.12 安装并跑测试的精确版本见 requirements.lock.txt。
+# ASCII on purpose. pip 23.2.1 on Chinese Windows opens this file with GBK
+# unless PYTHONUTF8=1. A UTF-8 comment byte 0xAE (inside U+5BB9) raises
+# UnicodeDecodeError. PEP 263 is not applied by that pip reader.
+# Range: Python 3.10, 3.11, 3.12. Not 3.14.
+# Upper bounds stay on releases that published cp311 win_amd64 wheels.
+# numpy>=2.3 and scipy>=1.16 had no cp311 win_amd64 wheel when checked.
+# Exact versions installed for tests: requirements.lock.txt.
 numpy>=1.26.4,<2.3
 pandas>=2.1,<2.4
 scipy>=1.11,<1.16

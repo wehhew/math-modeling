@@ -2,10 +2,12 @@
 setlocal EnableExtensions
 chcp 65001 >nul
 cd /d "%~dp0"
-echo 本脚本不会调用默认的 python，也不会调用 py -3。
-echo 若默认解释器是 Python 3.14，它会被跳过，不会用来创建虚拟环境。
-echo 只在已经安装的 3.12、3.11、3.10 里选择，顺序是 3.12、3.11、3.10。
-echo 不会安装新的 Python，也不会申请管理员权限。
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
+echo This script sets PYTHONUTF8=1 for the processes it starts.
+echo It does not ask you to set that variable yourself, and it does not edit pip.ini.
+echo It will not call the default python or py -3, so Python 3.14 is skipped.
+echo Search order: 3.12, 3.11, 3.10, including uv python find. No new Python is installed.
 echo.
 
 set "PYEXE="
@@ -17,31 +19,55 @@ if not defined PYEXE call :pick_py 3.10
 if not defined PYEXE call :pick_uv 3.10
 
 if not defined PYEXE (
-  echo 没有找到 Python 3.12、3.11 或 3.10。
-  echo 请安装其中一个后再运行。本脚本不会改用 Python 3.14。
+  echo No Python 3.12, 3.11, or 3.10 was found. Python 3.14 will not be used.
   exit /b 1
 )
 
 echo.
-echo 选中的解释器：
+echo Selected interpreter:
 "%PYEXE%" -c "import sys; print(sys.executable); print(sys.version)"
 if errorlevel 1 (
-  echo 解释器无法启动。
-  exit /b 1
-)
-echo venv、pip 和网页服务都会使用这个解释器生成的项目内 .venv\Scripts\python.exe。
-echo.
-set /p OK=继续在本目录创建 .venv 并启动? 输入 Y 继续:
-if /I not "%OK%"=="Y" (
-  echo 已取消。
+  echo The interpreter failed to start.
   exit /b 1
 )
 
+set "VACT="
+for /f "delims=" %%A in ('"%PYEXE%" "%~dp0tools\venv_reuse.py" "%~dp0"') do set "VACT=%%A"
+if /I "%VACT%"=="reuse" goto :have_venv
+if /I "%VACT%"=="create" goto :make_venv
+echo Existing .venv is not Python 3.10, 3.11, or 3.12. It was not deleted.
+exit /b 1
+
+:make_venv
+echo Creating a new .venv with the interpreter above.
 "%PYEXE%" -m venv "%~dp0.venv"
 if errorlevel 1 exit /b 1
-"%~dp0.venv\Scripts\python.exe" -m pip install -r "%~dp0requirements.txt"
+
+:have_venv
+set "VENVPY=%~dp0.venv\Scripts\python.exe"
+if not exist "%VENVPY%" (
+  echo .venv\Scripts\python.exe is missing. .venv was not deleted.
+  exit /b 1
+)
+echo.
+echo Virtual environment Python:
+"%VENVPY%" -c "import sys; print(sys.executable); print(sys.version)"
+echo.
+echo Read-only pip index configuration. This does not change or delete pip.ini.
+"%VENVPY%" -m pip config list
+echo.
+echo Press P and Enter to use https://pypi.org/simple for this run only.
+echo Press Enter to keep the index shown above.
+echo Install timeout is 60 seconds and retries is 5.
+set "IDX="
+set /p IDX=Index choice:
+set "IDXARGS=--timeout 60 --retries 5"
+if /I "%IDX%"=="P" set "IDXARGS=--index-url https://pypi.org/simple --timeout 60 --retries 5"
+echo.
+echo Running pip install %IDXARGS% -r requirements.txt
+"%VENVPY%" -m pip install %IDXARGS% -r "%~dp0requirements.txt"
 if errorlevel 1 exit /b 1
-"%~dp0.venv\Scripts\python.exe" -m mmsel.cli serve --host 127.0.0.1 --port 8765
+"%VENVPY%" -m mmsel.cli serve --host 127.0.0.1 --port 8765
 exit /b %errorlevel%
 
 :pick_py

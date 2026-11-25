@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-echo "本脚本不使用未核验版本的默认 python。只接受 3.12、3.11 或 3.10。"
-echo "它不会使用 sudo，也不会安装新的 Python。"
+export PYTHONUTF8=1
+export PYTHONIOENCODING=utf-8
+echo "PYTHONUTF8=1 is set for this script. You do not need to export it yourself."
+echo "Only Python 3.12, 3.11, or 3.10 is accepted. No new Python is installed."
 pick=""
 for cand in python3.12 python3.11 python3.10; do
   if command -v "$cand" >/dev/null 2>&1; then
@@ -13,15 +15,31 @@ for cand in python3.12 python3.11 python3.10; do
   fi
 done
 if [[ -z "$pick" ]]; then
-  echo "没有找到 Python 3.12、3.11 或 3.10。"
+  echo "No Python 3.12, 3.11, or 3.10 was found."
   exit 1
 fi
-echo "选中：$("$pick" -c 'import sys; print(sys.executable); print(sys.version)')"
-read -r -p "用这个解释器在本目录创建 .venv 并启动？输入 Y 继续：" OK
-if [[ "${OK}" != "Y" && "${OK}" != "y" ]]; then
-  echo "已取消。"
+echo "Selected: $("$pick" -c 'import sys; print(sys.executable); print(sys.version)')"
+action="$("$pick" tools/venv_reuse.py "$PWD" | tail -n 1)"
+if [[ "$action" != "create" && "$action" != "reuse" ]]; then
+  echo "Existing .venv is not Python 3.10, 3.11, or 3.12. It was not deleted."
   exit 1
 fi
-"$pick" -m venv .venv
-./.venv/bin/python -m pip install -r requirements.txt
-exec ./.venv/bin/python -m mmsel.cli serve --host 127.0.0.1 --port 8765
+if [[ "$action" == "create" ]]; then
+  echo "Creating a new .venv."
+  "$pick" -m venv .venv
+else
+  echo "Reusing the existing .venv."
+fi
+venv_py="./.venv/bin/python"
+echo "Read-only pip index configuration. pip.ini is not modified."
+"$venv_py" -m pip config list || true
+echo "Press P and Enter to use https://pypi.org/simple for this run only."
+echo "Press Enter to keep the index above. Timeout 60s, retries 5."
+read -r -p "Index choice: " IDX
+idx_args=(--timeout 60 --retries 5)
+if [[ "${IDX}" == "P" || "${IDX}" == "p" ]]; then
+  idx_args=(--index-url https://pypi.org/simple --timeout 60 --retries 5)
+fi
+echo "Running: $venv_py -m pip install ${idx_args[*]} -r requirements.txt"
+"$venv_py" -m pip install "${idx_args[@]}" -r requirements.txt
+exec "$venv_py" -m mmsel.cli serve --host 127.0.0.1 --port 8765
