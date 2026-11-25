@@ -214,9 +214,10 @@ def test_clustering_does_not_cross_rank_and_launcher_pins_python():
     assert "py -%1" in bat
     assert "uv python find" in bat
     assert "py -3 -m" not in bat
-    assert "python -m venv" not in bat
-    assert "python -m pip" not in bat
-    assert r".venv\Scripts\python.exe" in bat
+    assert '"%PYEXE%" tools\\launch_install.py' in bat
+    assert "for /f" not in bat.lower() or "%~dp0" not in "\n".join(
+        line for line in bat.splitlines() if line.lower().lstrip().startswith("for ")
+    )
 
 
 def post(client, url, **kwargs):
