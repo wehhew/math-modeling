@@ -55,7 +55,7 @@ def configure_stdio() -> None:
                 pass
 
 
-def run_argv(argv: list[str], env: dict[str, str] | None = None) -> int:
+def run_argv(argv: list[str], env: dict[str, str] | None = None, cwd: str | Path | None = None) -> int:
     """Run argv as a list. On Windows this quotes paths that contain spaces.
 
     The process-overlay function on Windows does not quote those paths, so a directory such as
@@ -67,7 +67,11 @@ def run_argv(argv: list[str], env: dict[str, str] | None = None) -> int:
     if not argv or not str(argv[0]):
         return 1
     try:
-        process = subprocess.Popen(list(argv), env=env if env is not None else child_env())
+        process = subprocess.Popen(
+            list(argv),
+            env=env if env is not None else child_env(),
+            cwd=None if cwd is None else str(cwd),
+        )
     except OSError:
         return 1
     try:

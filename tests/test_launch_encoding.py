@@ -144,30 +144,54 @@ def test_bat_call_survives_trailing_slash_spaces_and_chinese():
     assert dotted_argv[-1].endswith("\\.")
 
 
-def test_launch_dry_run_reads_official_index_choice():
+def _dry_run(root: Path) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.pop("PYTHONUTF8", None)
     env["PYTHONUTF8"] = "0"
     env.pop("PYTHONIOENCODING", None)
-    completed = subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "launch_install.py"), "--dry-run"],
+    return subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "launch_install.py"), "--dry-run", "--root", str(root)],
         input="P\n",
         capture_output=True,
-        cwd=ROOT,
+        cwd=root,
         check=False,
         env=env,
         encoding="utf-8",
         errors="strict",
     )
-    assert completed.returncode == 0, completed.stderr
-    output = completed.stdout
-    assert "venv_action=" in output
-    assert "https://pypi.org/simple" in output
-    assert "--timeout 60" in output and "--retries 5" in output
-    assert "requirements.txt" in output
-    assert "pip config set" not in output
-    assert "dry_run=1" in output
-    assert not (ROOT / ".venv").exists()
+
+
+def test_launch_dry_run_reads_official_index_choice(tmp_path: Path):
+    project_venv = ROOT / ".venv"
+    project_python = venv_python(ROOT)
+    project_existed = project_venv.exists()
+    project_stamp = project_python.stat().st_mtime_ns if project_python.exists() else None
+
+    absent = tmp_path / "absent-project"
+    absent.mkdir()
+    created = _dry_run(absent)
+    assert created.returncode == 0, created.stderr
+    assert "venv_action=create" in created.stdout
+    assert "https://pypi.org/simple" in created.stdout
+    assert "--timeout 60" in created.stdout and "--retries 5" in created.stdout
+    assert "dry_run=1" in created.stdout
+    assert "pip config set" not in created.stdout
+    assert not (absent / ".venv").exists()
+
+    present = tmp_path / "present-project"
+    subprocess.run([sys.executable, "-m", "venv", str(present / ".venv")], check=True)
+    present_python = venv_python(present)
+    present_stamp = present_python.stat().st_mtime_ns
+    reused = _dry_run(present)
+    assert reused.returncode == 0, reused.stderr
+    assert "venv_action=reuse" in reused.stdout
+    assert "https://pypi.org/simple" in reused.stdout
+    assert present_python.is_file()
+    assert present_python.stat().st_mtime_ns == present_stamp
+
+    assert project_venv.exists() is project_existed
+    if project_stamp is not None:
+        assert project_python.stat().st_mtime_ns == project_stamp
 
 
 def test_launcher_sets_utf8_and_does_not_edit_pip_config():
@@ -192,6 +216,31 @@ def test_launcher_sets_utf8_and_does_not_edit_pip_config():
     assert "execv(" not in launcher_source
 
 
+def _read_http(address: tuple[str, int]) -> bytes:
+    """Read one HTTP response.
+
+    Python's one-shot HTTPServer closes the socket after handle_request().
+    POSIX recv then returns b''. Windows often raises ConnectionResetError
+    (WSAECONNRESET, WinError 10054) on that same final read, after the
+    response bytes are already in the buffer. A reset before any HTTP
+    bytes is still a failure.
+    """
+    payload = b""
+    with socket.create_connection(address, timeout=5) as client:
+        client.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+        while True:
+            try:
+                chunk = client.recv(4096)
+            except (ConnectionResetError, ConnectionAbortedError):
+                if b"HTTP/" not in payload or b"SERVED:" not in payload:
+                    raise
+                break
+            if not chunk:
+                break
+            payload += chunk
+    return payload
+
+
 def test_unicode_space_venv_serves_and_failure_is_not_zero(tmp_path: Path):
     from tools.launch_install import run_argv, serve_command
 
@@ -204,28 +253,34 @@ def test_unicode_space_venv_serves_and_failure_is_not_zero(tmp_path: Path):
     assert failed == 4
     missing = run_argv([str(root / "没有 这个解释器.exe"), "-c", "print(1)"])
     assert missing == 1
-    unreachable = run_argv(serve_command(exe))
+    # Import failure must happen before any listen. cwd is the empty temp
+    # project, so this cannot bind the product port 8765.
+    unreachable = run_argv(
+        serve_command(exe),
+        cwd=root,
+        env={"PYTHONPATH": "", "PYTHONNOUSERSITE": "1", "PYTHONUTF8": "1", "PATH": os.environ.get("PATH", "")},
+    )
     assert unreachable != 0
 
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
     script = root / "serve_once.py"
     ready = root / "ready.txt"
     script.write_text(
         "import os, sys\n"
         "from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n"
         "class H(BaseHTTPRequestHandler):\n"
+        "    protocol_version = 'HTTP/1.1'\n"
         "    def do_GET(self):\n"
         "        data = b'SERVED:' + sys.executable.encode('utf-8')\n"
         "        self.send_response(200)\n"
         "        self.send_header('Content-Length', str(len(data)))\n"
+        "        self.send_header('Connection', 'close')\n"
         "        self.end_headers()\n"
         "        self.wfile.write(data)\n"
+        "        self.wfile.flush()\n"
         "    def log_message(self, *args):\n"
         "        return\n"
-        "server = ThreadingHTTPServer(('127.0.0.1', int(os.environ['PORT'])), H)\n"
-        "open(os.environ['READY'], 'w', encoding='utf-8').write('up')\n"
+        "server = ThreadingHTTPServer(('127.0.0.1', 0), H)\n"
+        "open(os.environ['READY'], 'w', encoding='utf-8').write(str(server.server_address[1]))\n"
         "server.handle_request()\n",
         encoding="utf-8",
     )
@@ -236,7 +291,6 @@ def test_unicode_space_venv_serves_and_failure_is_not_zero(tmp_path: Path):
             [str(exe), str(script)],
             env={
                 **os.environ,
-                "PORT": str(port),
                 "READY": str(ready),
                 "PYTHONUTF8": "1",
                 "PYTHONIOENCODING": "utf-8",
@@ -250,15 +304,9 @@ def test_unicode_space_venv_serves_and_failure_is_not_zero(tmp_path: Path):
         if time.time() > deadline or (holder.get("code") not in (None,) and not thread.is_alive()):
             raise AssertionError(f"server did not listen, exit={holder.get('code')}")
         time.sleep(0.05)
-    time.sleep(0.2)
-    with socket.create_connection(("127.0.0.1", port), timeout=5) as client:
-        client.sendall(b"GET / HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
-        payload = b""
-        while True:
-            chunk = client.recv(4096)
-            if not chunk:
-                break
-            payload += chunk
+    port = int(ready.read_text(encoding="utf-8").strip())
+    assert port != 8765
+    payload = _read_http(("127.0.0.1", port))
     body = payload.split(b"\r\n\r\n", 1)[-1]
     thread.join(timeout=20)
     assert holder["code"] == 0
