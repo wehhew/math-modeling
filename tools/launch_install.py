@@ -13,6 +13,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+_TOOLS = Path(__file__).resolve().parent
+if str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
 from venv_reuse import classify, probe_version, venv_python
 
 OFFICIAL_INDEX = "https://pypi.org/simple"
@@ -37,6 +40,52 @@ def child_env() -> dict[str, str]:
     return env
 
 
+def serve_command(exe: Path) -> list[str]:
+    return [str(exe), "-m", "mmsel.cli", "serve", "--host", "127.0.0.1", "--port", "8765"]
+
+
+def configure_stdio() -> None:
+    """Emit UTF-8 even when the parent process did not set PYTHONUTF8."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
+def run_argv(argv: list[str], env: dict[str, str] | None = None) -> int:
+    """Run argv as a list. On Windows this quotes paths that contain spaces.
+
+    The process-overlay function on Windows does not quote those paths, so a directory such as
+    ``数模 工具`` was split and the original interpreter tried to open a
+    nonexistent script. The parent waits for this one child. A start failure
+    or a non-zero child status is returned as non-zero; Ctrl+C stops the child
+    and returns 130.
+    """
+    if not argv or not str(argv[0]):
+        return 1
+    try:
+        process = subprocess.Popen(list(argv), env=env if env is not None else child_env())
+    except OSError:
+        return 1
+    try:
+        code = process.wait()
+    except KeyboardInterrupt:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+        return 130
+    if code is None or code < 0:
+        return 1
+    return int(code)
+
+
 def read_index_choice() -> str:
     print("直接回车：沿用上面显示的 pip 索引。")
     print("输入 P 再回车：这一次改用 " + OFFICIAL_INDEX + "。")
@@ -46,6 +95,7 @@ def read_index_choice() -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    configure_stdio()
     parser = argparse.ArgumentParser(description="Create or reuse .venv, install, and serve.")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--root", default="")
@@ -79,12 +129,11 @@ def main(argv: list[str] | None = None) -> int:
     install = pip_command(exe, requirements, official=official)
     print("install_cmd=" + subprocess.list2cmdline(install))
     if args.dry_run:
-        print("serve_cmd=" + subprocess.list2cmdline([str(exe), "-m", "mmsel.cli", "serve", "--host", "127.0.0.1", "--port", "8765"]))
+        print("serve_cmd=" + subprocess.list2cmdline(serve_command(exe)))
         print("dry_run=1")
         return 0
     subprocess.run(install, check=True, env=child_env())
-    os.execv(str(exe), [str(exe), "-m", "mmsel.cli", "serve", "--host", "127.0.0.1", "--port", "8765"])
-    return 1
+    return run_argv(serve_command(exe))
 
 
 if __name__ == "__main__":

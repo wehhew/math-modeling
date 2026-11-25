@@ -26,7 +26,8 @@ echo Selected interpreter:
 "%PYEXE%" -c "import sys; print(sys.executable); print(sys.version)"
 if errorlevel 1 exit /b 1
 "%PYEXE%" tools\launch_install.py
-exit /b %errorlevel%
+set "RC=%ERRORLEVEL%"
+exit /b %RC%
 
 :pick_py
 set "CAND="
