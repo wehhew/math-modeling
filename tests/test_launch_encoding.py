@@ -1,6 +1,7 @@
 """依赖文件能被 GBK 的 pip 读入；启动器不把目录结尾反斜杠送进 FOR /F。"""
 
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -216,28 +217,37 @@ def test_launcher_sets_utf8_and_does_not_edit_pip_config():
     assert "execv(" not in launcher_source
 
 
-def _read_http(address: tuple[str, int]) -> bytes:
-    """Read one HTTP response.
+def _http_response_complete(payload: bytes) -> bool:
+    head, sep, body = payload.partition(b"\r\n\r\n")
+    if not sep or b"HTTP/" not in head:
+        return False
+    match = re.search(br"(?i)content-length:\s*(\d+)", head)
+    if match is None:
+        return False
+    return len(body) >= int(match.group(1)) and b"SERVED:" in body
 
-    Python's one-shot HTTPServer closes the socket after handle_request().
-    POSIX recv then returns b''. Windows often raises ConnectionResetError
-    (WSAECONNRESET, WinError 10054) on that same final read, after the
-    response bytes are already in the buffer. A reset before any HTTP
-    bytes is still a failure.
+
+def _read_http(address: tuple[str, int]) -> bytes:
+    """Read one complete HTTP response, then close.
+
+    A Windows reset (WinError 10054) before the Content-Length body is in
+    hand is a failure. A reset after that body is only the peer closing.
     """
     payload = b""
     with socket.create_connection(address, timeout=5) as client:
         client.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
-        while True:
+        while not _http_response_complete(payload):
             try:
                 chunk = client.recv(4096)
             except (ConnectionResetError, ConnectionAbortedError):
-                if b"HTTP/" not in payload or b"SERVED:" not in payload:
+                if not _http_response_complete(payload):
                     raise
-                break
+                return payload
             if not chunk:
                 break
             payload += chunk
+    if not _http_response_complete(payload):
+        raise AssertionError(payload[:400])
     return payload
 
 
@@ -264,24 +274,58 @@ def test_unicode_space_venv_serves_and_failure_is_not_zero(tmp_path: Path):
 
     script = root / "serve_once.py"
     ready = root / "ready.txt"
+    # ThreadingHTTPServer.handle_request() returns as soon as it starts a
+    # daemon thread. The process then exits. Windows aborts that socket with
+    # RST (WSAECONNRESET, 10054) and drops the response before the first
+    # recv. This probe stays on the main thread, writes the whole response,
+    # and does not exit until the client has closed after reading it.
     script.write_text(
-        "import os, sys\n"
-        "from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n"
-        "class H(BaseHTTPRequestHandler):\n"
-        "    protocol_version = 'HTTP/1.1'\n"
-        "    def do_GET(self):\n"
-        "        data = b'SERVED:' + sys.executable.encode('utf-8')\n"
-        "        self.send_response(200)\n"
-        "        self.send_header('Content-Length', str(len(data)))\n"
-        "        self.send_header('Connection', 'close')\n"
-        "        self.end_headers()\n"
-        "        self.wfile.write(data)\n"
-        "        self.wfile.flush()\n"
-        "    def log_message(self, *args):\n"
-        "        return\n"
-        "server = ThreadingHTTPServer(('127.0.0.1', 0), H)\n"
-        "open(os.environ['READY'], 'w', encoding='utf-8').write(str(server.server_address[1]))\n"
-        "server.handle_request()\n",
+        "import os, socket, sys\n"
+        "body = b'SERVED:' + sys.executable.encode('utf-8')\n"
+        "response = (\n"
+        "    b'HTTP/1.1 200 OK\\r\\n'\n"
+        "    b'Content-Type: text/plain; charset=utf-8\\r\\n'\n"
+        "    b'Content-Length: ' + str(len(body)).encode('ascii') + b'\\r\\n'\n"
+        "    b'Connection: close\\r\\n'\n"
+        "    b'\\r\\n' + body\n"
+        ")\n"
+        "server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n"
+        "server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n"
+        "server.bind(('127.0.0.1', 0))\n"
+        "server.listen(1)\n"
+        "server.settimeout(15)\n"
+        "with open(os.environ['READY'], 'w', encoding='utf-8') as handle:\n"
+        "    handle.write(str(server.getsockname()[1]))\n"
+        "    handle.flush()\n"
+        "conn, _addr = server.accept()\n"
+        "try:\n"
+        "    conn.settimeout(15)\n"
+        "    conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)\n"
+        "    buf = b''\n"
+        "    while b'\\r\\n\\r\\n' not in buf:\n"
+        "        chunk = conn.recv(4096)\n"
+        "        if not chunk:\n"
+        "            raise SystemExit(2)\n"
+        "        buf += chunk\n"
+        "        if len(buf) > 65536:\n"
+        "            raise SystemExit(2)\n"
+        "    conn.sendall(response)\n"
+        "    try:\n"
+        "        conn.shutdown(socket.SHUT_WR)\n"
+        "    except OSError:\n"
+        "        raise SystemExit(3)\n"
+        "    try:\n"
+        "        while True:\n"
+        "            more = conn.recv(4096)\n"
+        "            if not more:\n"
+        "                break\n"
+        "    except (ConnectionResetError, ConnectionAbortedError):\n"
+        "        pass\n"
+        "    except (TimeoutError, socket.timeout):\n"
+        "        raise SystemExit(3)\n"
+        "finally:\n"
+        "    conn.close()\n"
+        "    server.close()\n",
         encoding="utf-8",
     )
     holder: dict[str, int] = {}
