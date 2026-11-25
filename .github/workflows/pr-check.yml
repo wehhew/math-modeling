@@ -1,0 +1,98 @@
+name: PR 规范校验
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-lint:
+    name: PR 标题、描述与文件规范检查
+    runs-on: ubuntu-latest
+    steps:
+      - name: 校验 PR 标题格式
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = context.payload.pull_request.title || '';
+            const pattern = /^(feat|fix|model|data|viz|paper|refactor|docs|test|chore)(\([a-zA-Z0-9_-]+\))?: .{3,100}$/;
+
+            if (!pattern.test(title.trim())) {
+              core.setFailed(
+                [
+                  `PR 标题不符合规范: "${title}"`,
+                  '',
+                  '正确格式: <type>(<scope>): <简明描述>  (scope 可选，冒号后需有空格，描述 3~100 字符)',
+                  '允许的 type: feat, fix, model, data, viz, paper, refactor, docs, test, chore',
+                  '示例: model(q1): 构建第一问多目标优化模型',
+                  '示例: paper(sec3): 补充模型假设与符号说明',
+                ].join('\n')
+              );
+            } else {
+              core.info(`PR 标题校验通过: "${title}"`);
+            }
+
+      - name: 校验 PR 描述完整性
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const rawBody = context.payload.pull_request.body || '';
+            // 移除 HTML 注释和空白字符后检查有效内容
+            const cleaned = rawBody
+              .replace(/<!--[\s\S]*?-->/g, '')
+              .replace(/##\s*.*/g, '')
+              .replace(/-\s*\[[ xX]\]\s*.*/g, '')
+              .replace(/\|.*\|/g, '')
+              .replace(/```[\s\S]*?```/g, '')
+              .replace(/[-*:\s]/g, '');
+
+            if (!rawBody.trim() || cleaned.length < 10) {
+              core.setFailed(
+                'PR 描述内容过于简略或未填写模板，请至少补充“变更摘要”说明本 PR 的目的与核心改动。'
+              );
+            } else {
+              core.info('PR 描述完整性校验通过。');
+            }
+
+      - name: 检出代码以检查大文件与硬编码路径
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 检查变更文件中的大文件 (>50MB) 与疑似本机绝对路径
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          MAX_BYTES=$((50 * 1024 * 1024))
+          LARGE_FOUND=0
+
+          mapfile -t CHANGED_FILES < <(git diff --name-only --diff-filter=AM "$BASE_SHA" "$HEAD_SHA")
+
+          for file in "${CHANGED_FILES[@]}"; do
+            [ -f "$file" ] || continue
+
+            size=$(stat -c%s "$file")
+            if [ "$size" -gt "$MAX_BYTES" ]; then
+              echo "::error file=$file::文件大小 ($size bytes) 超过 50MB 上限，请勿直接提交大体积数据或模型文件。"
+              LARGE_FOUND=1
+            fi
+
+            # 对常见脚本源码检测疑似本机绝对路径（仅发出警告，不阻断）
+            case "$file" in
+              *.py|*.m|*.r|*.R|*.jl|*.sh|*.ps1)
+                if grep -En '([A-Za-z]:\\Users\\|/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/)' "$file" >/dev/null 2>&1; then
+                  echo "::warning file=$file::检测到疑似本机绝对路径，建议改用项目相对路径以保证团队复现性。"
+                fi
+                ;;
+            esac
+          done
+
+          if [ "$LARGE_FOUND" -eq 1 ]; then
+            exit 1
+          fi
+          echo "文件体积与路径检查完成。"
