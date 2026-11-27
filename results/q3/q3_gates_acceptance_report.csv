@@ -1,0 +1,8 @@
+﻿Gate_ID,Gate_Name,Threshold,Observed_Value,Pass,Detail
+Q3-C1,Prefix_Causality_Exact,max_abs_diff < 1e-11 & zero O2,max_diff=1.776e-15,True,Feature extractor + M4 end-to-end truncation invariant; zero o2/o2_seg in inference
+Q3-C2,Zero_Leakage_Deterministic,SEED==2026 & repeat_diff < 1e-12,"seed=2026, diff=0.000e+00",True,Exact deterministic LOHO repeat; zero test group ID in M4
+Q3-C3,All10_Coverage_PositiveR2,"10/10 heats, min_pred>=0, min R2>0","n=10, min_pred=0.000, CO_minR2=0.760, CO2_minR2=0.606",True,All 10 EXPECTED_TAGS evaluated with positive R2 for both CO and CO2
+Q3-C4,Beats_ElapsedTime_Dummy,M4 > B1 on MAE/RMSE/R2/MedR2 & S2_wins>=8/10,CO_MAE=4.132<4.476 (S2=8/10); CO2_MAE=1.533<1.722 (S2=8/10),True,M4 strictly beats B1_ElapsedTime_Dummy globally and in S2 ignition transition
+Q3-C5,Att06_Immunity_and_Fusion_Gain,"Att06 CO R2>=0.85, CO2 R2>=0.75 & M4 < M1/M2a/M3 MAE","Att06(CO=0.980, CO2=0.835), M4_MAE=(4.132, 1.533)",True,M4 overcomes Att06 optical attenuation collapse and beats M1/M2a/M3
+Q3-C6,RightCensoring_and_Delay_Gain,"NaN tail, DynFOPDT < NoLag MAE, V_eff > 0","PureSpec CO=6.877<7.180, CO2=2.754<3.152, V_eff=82.21",True,Right-censored tail excluded from supervision; dynamic FOPDT improves alignment
+Q3-C7,Realtime_Latency_and_Hygiene,< 2.0 ms/frame & zero NaN/Inf,"0.1869 ms/frame, hygiene=True",True,Online dual-target step inference latency & CSV integrity verified
