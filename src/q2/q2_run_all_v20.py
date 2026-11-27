@@ -1784,7 +1784,11 @@ def main() -> int:
     dirs = ensure_output_dirs(OUT_ROOT)
     logger = RunLogger(dirs["logs"] / "q2_formal_run.log")
     try:
-        import matplotlib
+        try:
+            import matplotlib
+            mpl_ver = matplotlib.__version__
+        except ImportError:
+            mpl_ver = "not_installed"
         env_meta = {
             "timestamp_start": now_str(),
             "spec_version": "v2.2",
@@ -1792,7 +1796,7 @@ def main() -> int:
             "numpy_version": np.__version__,
             "scipy_version": scipy.__version__,
             "pandas_version": pd.__version__,
-            "matplotlib_version": matplotlib.__version__,
+            "matplotlib_version": mpl_ver,
             "seed": SEED,
         }
         (dirs["logs"] / "environment_manifest.json").write_text(

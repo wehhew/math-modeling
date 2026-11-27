@@ -17,13 +17,21 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import List
+from typing import Any, List
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib import gridspec
-from matplotlib.ticker import MaxNLocator
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib import gridspec
+    from matplotlib.ticker import MaxNLocator
+    _HAS_MPL = True
+except ImportError:  # pragma: no cover - headless CI import-smoke compatibility
+    matplotlib = None  # type: ignore[assignment]
+    plt = None  # type: ignore[assignment]
+    gridspec = None  # type: ignore[assignment]
+    MaxNLocator = None  # type: ignore[assignment]
+    _HAS_MPL = False
 import numpy as np
 import pandas as pd
 
@@ -55,22 +63,23 @@ try:
 except ImportError:
     import q2_core_v20 as core  # type: ignore
 
-plt.rcParams.update({
-    "font.family": "DejaVu Sans",
-    "font.size": 9.5,
-    "axes.titlesize": 10.5,
-    "axes.titleweight": "bold",
-    "axes.labelsize": 9.5,
-    "xtick.labelsize": 8.5,
-    "ytick.labelsize": 8.5,
-    "legend.fontsize": 8.0,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "axes.grid": True,
-    "grid.alpha": 0.25,
-    "grid.linestyle": "--",
-    "figure.dpi": 300,
-})
+if _HAS_MPL:
+    plt.rcParams.update({
+        "font.family": "DejaVu Sans",
+        "font.size": 9.5,
+        "axes.titlesize": 10.5,
+        "axes.titleweight": "bold",
+        "axes.labelsize": 9.5,
+        "xtick.labelsize": 8.5,
+        "ytick.labelsize": 8.5,
+        "legend.fontsize": 8.0,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": True,
+        "grid.alpha": 0.25,
+        "grid.linestyle": "--",
+        "figure.dpi": 300,
+    })
 
 COL_O2 = "#C0392B"
 COL_O2_RAW = "#B0B7C0"
@@ -79,7 +88,7 @@ COL_CO = "#D35400"
 COL_CTOT = "#6C3483"
 
 
-def draw_broken_axis_slashes(ax_left: plt.Axes, ax_right: plt.Axes) -> None:
+def draw_broken_axis_slashes(ax_left: Any, ax_right: Any) -> None:
     """Draw clean diagonal broken-axis // marks between primary and reblow sub-axes."""
     d = 0.018
     kwargs_l = dict(transform=ax_left.transAxes, color="#444444", clip_on=False, lw=1.1)
