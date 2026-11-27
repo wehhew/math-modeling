@@ -30,7 +30,8 @@ except ImportError:
     from src.q1.q1_core_v22 import evaluate_acceptance_criteria_v22, reconstruct_v22
 
 
-def _resolve_out_dir(out_dir_arg: str | None) -> Path:
+def resolve_q1_v22_out_dir(out_dir_arg: Path | str | None = None) -> Path:
+    """Use the explicit output path, then the v2.2 and legacy environment settings."""
     if out_dir_arg:
         return Path(out_dir_arg)
     env_out = os.environ.get("Q1_V22_OUT_DIR") or os.environ.get("Q1_OUT_DIR")
@@ -40,7 +41,7 @@ def _resolve_out_dir(out_dir_arg: str | None) -> Path:
 
 
 def run_all_heats_v22(out_dir: Path | str | None = None, verify_sha256: bool = True) -> tuple[bool, pd.DataFrame, pd.DataFrame]:
-    out_path = _resolve_out_dir(str(out_dir) if out_dir is not None else None)
+    out_path = resolve_q1_v22_out_dir(out_dir)
     native_dir = out_path / "recon_native_npz"
     align_dir = out_path / "recon_aligned_q3_npz"
     display_dir = out_path / "recon_display_q1_npz"

@@ -7,7 +7,7 @@ across all 10 real converter heats for B3 review.
 """
 from __future__ import annotations
 
-import os
+import argparse
 import sys
 import time
 from pathlib import Path
@@ -30,6 +30,7 @@ from src.q1.q1_benchmark_v21 import (
 )
 from src.q1.q1_core_v21 import reconstruct_v21
 from src.q1.q1_core_v22 import detect_anomalies_v22, reconstruct_v22
+from src.q1.q1_reconstruct_all_v22 import resolve_q1_v22_out_dir
 
 
 def _f1_stats(gt: np.ndarray, pred: np.ndarray) -> tuple[float, float, float]:
@@ -215,8 +216,11 @@ def build_v21_vs_v22_summary(root_dir: Path, v22_out_dir: Path | None = None) ->
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Q1 v2.2 blind benchmark and version comparison")
+    parser.add_argument("--out-dir", type=Path, help="Directory with the current v2.2 acceptance table")
+    args = parser.parse_args()
     root_dir = Path(__file__).resolve().parents[2]
-    out_dir = Path(os.environ.get("Q1_V22_OUT_DIR", str(root_dir / "results" / "q1_v22")))
+    out_dir = resolve_q1_v22_out_dir(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print("=== PART A: END-TO-END BLIND BENCHMARK (v2.2 vs v2.1 & Baselines) ===")
