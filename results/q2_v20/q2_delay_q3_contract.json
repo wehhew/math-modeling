@@ -1,0 +1,132 @@
+{
+  "schema_version": "2.1",
+  "model": "mass_conserving_integral_fopdt",
+  "selected_variant": "conserved_fopdt_4p",
+  "V_eff": 126.8266,
+  "primary_path": "Q_O2_to_C_tot",
+  "causal_alignment_convention": {
+    "offline_label_alignment": "At furnace-mouth time t_mouth, paired analyzer label arrives at t_analyzer = t_mouth + tau_dead_fwd(t_mouth), where int_{t_mouth}^{t_mouth + tau_conv_fwd} (Q_base + Q_O2(s)) ds = V_eff and tau_dead_fwd = tau_inst + tau_conv_fwd.",
+    "online_causal_inference": "Strictly causal streaming features at current time t may ONLY use spectral frames <= t and past gas analyzer readings <= t (which reflect earlier furnace state at t - tau_dead_bwd(t)); NEVER read future Q_O2 or future gas.",
+    "right_censor_rule": "Frames with t_mouth > T_primary_end - right_censor_tail_s_by_heat[tag] have right-censored off-gas ground truth due to duct transit after blow shutoff."
+  },
+  "global_params": {
+    "tau_inst_s": 14.3999,
+    "V_eff_m3": 126.8266,
+    "Q_base_m3s": 0.1663,
+    "Tm_s": 9.9975
+  },
+  "three_signal_global_params": {
+    "C_tot": {
+      "tau_inst_s": 14.3999,
+      "V_eff_m3": 126.8266,
+      "Q_base_m3s": 0.1663,
+      "Tm_s": 9.9975
+    },
+    "CO": {
+      "tau_inst_s": 20.212,
+      "V_eff_m3": 128.623,
+      "Q_base_m3s": 0.2452,
+      "Tm_s": 1.3911
+    },
+    "CO2": {
+      "tau_inst_s": 15.3708,
+      "V_eff_m3": 129.2287,
+      "Q_base_m3s": 0.07,
+      "Tm_s": 9.9565
+    }
+  },
+  "loho_fold_params": {
+    "Att01_6B03205": {
+      "tau_inst_s": 16.0356,
+      "V_eff_m3": 130.1668,
+      "Q_base_m3s": 0.2934,
+      "Tm_s": 9.9142
+    },
+    "Att02_6B03206": {
+      "tau_inst_s": 14.5206,
+      "V_eff_m3": 131.4804,
+      "Q_base_m3s": 0.2414,
+      "Tm_s": 9.5894
+    },
+    "Att03_6B03270": {
+      "tau_inst_s": 14.5018,
+      "V_eff_m3": 128.2675,
+      "Q_base_m3s": 0.2026,
+      "Tm_s": 9.7014
+    },
+    "Att04_6B03271": {
+      "tau_inst_s": 14.5673,
+      "V_eff_m3": 133.9793,
+      "Q_base_m3s": 0.3239,
+      "Tm_s": 9.9172
+    },
+    "Att05_6C02057": {
+      "tau_inst_s": 14.3999,
+      "V_eff_m3": 126.8266,
+      "Q_base_m3s": 0.1663,
+      "Tm_s": 9.9975
+    },
+    "Att06_6C02058": {
+      "tau_inst_s": 14.204,
+      "V_eff_m3": 121.6112,
+      "Q_base_m3s": 0.0536,
+      "Tm_s": 8.6069
+    },
+    "Att07_6C02059": {
+      "tau_inst_s": 12.6725,
+      "V_eff_m3": 135.0086,
+      "Q_base_m3s": 0.2155,
+      "Tm_s": 10.0
+    },
+    "Att08_6C02060": {
+      "tau_inst_s": 13.3936,
+      "V_eff_m3": 138.6478,
+      "Q_base_m3s": 0.3546,
+      "Tm_s": 10.0
+    },
+    "Att09_6C02107": {
+      "tau_inst_s": 17.143,
+      "V_eff_m3": 115.6577,
+      "Q_base_m3s": 0.0146,
+      "Tm_s": 8.8547
+    },
+    "Att10_6C02108": {
+      "tau_inst_s": 14.2325,
+      "V_eff_m3": 126.1274,
+      "Q_base_m3s": 0.0802,
+      "Tm_s": 9.2752
+    }
+  },
+  "steady_lag_table_s": {
+    "2.4": 63.82,
+    "2.8": 57.155,
+    "3": 54.455,
+    "3.25": 51.524,
+    "3.5": 48.992,
+    "4": 44.841,
+    "4.36": 42.42,
+    "4.5": 41.579,
+    "4.75": 40.197,
+    "5": 38.949,
+    "5.2": 38.034,
+    "6": 34.968
+  },
+  "right_censor_tail_s_by_heat": {
+    "Att01_6B03205": 38.785,
+    "Att02_6B03206": 37.935,
+    "Att03_6B03270": 35.783,
+    "Att04_6B03271": 37.44,
+    "Att05_6C02057": 42.18,
+    "Att06_6C02058": 40.243,
+    "Att07_6C02059": 41.502,
+    "Att08_6C02060": 36.965,
+    "Att09_6C02107": 42.147,
+    "Att10_6C02108": 42.299
+  },
+  "validation_summary": {
+    "loho_9heat_mean_comp_r_fopdt": 0.3275,
+    "loho_9heat_mean_comp_r_const_lag": 0.2806,
+    "loho_9heat_mean_comp_r_zero_lag": 0.0525,
+    "pooled_500x_circular_perm_p": 0.001996
+  }
+}

@@ -1,0 +1,7 @@
+﻿Gate_ID,Dimension,Pass,Key_Evidence
+Q2-G1,"Outlier Audit, Analytical Calculus Duality & <0.1% Conservation",True,"12/12 segments zero NaN/neg, full monotone=True, zero-leak=0.0500, max_end_rel_err=1.80e-04"
+Q2-G2,"N4 Second-Order Strict Convergence, Beat Removal & Step Fidelity",True,"12/12 converged (max KKT=8.02e-09, max nit=75), max update RMSE=1.456 m3 (<1.5), mid_spikes=0, syn_step_err=0.25s"
+Q2-G3,Model-Free Empirical Lag Monotonicity (Dual Matched-Order Excitations),True,Pair1 raw-diff: 47.0s -> 28.5s (rho=-0.426); Pair2 dQ/dt: 48.0s -> 28.8s (rho=-0.441)
+Q2-G4,Volume-Domain Conserved FOPDT LOHO Superiority & Step Continuity,True,"9-fold LOHO r: FOPDT=0.328 > Const=0.281 > Zero=0.053 (perm p=0.0020); step 10s jump 5.06s vs k/Q 14.41s; tau_dead in [35.7, 64.8]s"
+Q2-G5,"Three-Signal Reporting, Four-Quantity O2-Gas Study & Q3 Contract",True,"3 signals (C_tot, CO, CO2) reported, 10-heat stoichiometry R2_min=0.9305, q2_delay_q3_contract.json exported"
+Q2-G6,Official Six-Curve English Plotting Gate (All 10 Heats + True Broken-Axis Reblows),True,"Generated 14/14 300-DPI English figures (10 per-heat six-curve PNGs incl. Att05/07 '//' broken-axis + 4 master figures), all >50 KB"
