@@ -1,98 +1,149 @@
-name: PR 规范校验
+name: PR 规范与建模质量门禁
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    # 不限制目标分支名称，全面覆盖两阶段 PR 工作流：
+    # 子分支 -> 特性集成分支 (如 model/q1-*, model/q2-*, model/q3-*) -> dev -> main
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+# 同一 PR 快速连续推送时自动取消旧运行，节省私有仓库 Actions 免费分钟数
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
+  # =========================================================================
+  # Job 1: 快速必跑门禁（~8s）—— 保留原 job ID `pr-lint` 兼容分支保护规则
+  # =========================================================================
   pr-lint:
     name: PR 标题、描述与文件规范检查
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needs_verify: ${{ steps.file_guard.outputs.needs_verify }}
+      needs_paper_viz: ${{ steps.file_guard.outputs.needs_paper_viz }}
     steps:
-      - name: 校验 PR 标题格式
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const title = context.payload.pull_request.title || '';
-            const pattern = /^(feat|fix|model|data|viz|paper|refactor|docs|test|chore)(\([a-zA-Z0-9_-]+\))?: .{3,100}$/;
-
-            if (!pattern.test(title.trim())) {
-              core.setFailed(
-                [
-                  `PR 标题不符合规范: "${title}"`,
-                  '',
-                  '正确格式: <type>(<scope>): <简明描述>  (scope 可选，冒号后需有空格，描述 3~100 字符)',
-                  '允许的 type: feat, fix, model, data, viz, paper, refactor, docs, test, chore',
-                  '示例: model(q1): 构建第一问多目标优化模型',
-                  '示例: paper(sec3): 补充模型假设与符号说明',
-                ].join('\n')
-              );
-            } else {
-              core.info(`PR 标题校验通过: "${title}"`);
-            }
-
-      - name: 校验 PR 描述完整性
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const rawBody = context.payload.pull_request.body || '';
-            // 移除 HTML 注释和空白字符后检查有效内容
-            const cleaned = rawBody
-              .replace(/<!--[\s\S]*?-->/g, '')
-              .replace(/##\s*.*/g, '')
-              .replace(/-\s*\[[ xX]\]\s*.*/g, '')
-              .replace(/\|.*\|/g, '')
-              .replace(/```[\s\S]*?```/g, '')
-              .replace(/[-*:\s]/g, '');
-
-            if (!rawBody.trim() || cleaned.length < 10) {
-              core.setFailed(
-                'PR 描述内容过于简略或未填写模板，请至少补充“变更摘要”说明本 PR 的目的与核心改动。'
-              );
-            } else {
-              core.info('PR 描述完整性校验通过。');
-            }
-
-      - name: 检出代码以检查大文件与硬编码路径
+      - name: 检出仓库代码
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: 检查变更文件中的大文件 (>50MB) 与疑似本机绝对路径
-        shell: bash
+      - name: 校验 PR 标题、两阶段分支流向与模板完整性
+        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: python3 .github/scripts/ci_guard.py pr-meta
+
+      - name: 扫描禁入库数据格式 (.xlsb/.npz)、大文件 (>50MB)、冲突标记与本机绝对路径 (L0-C5)
+        id: file_guard
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: python3 .github/scripts/ci_guard.py files
+
+  # =========================================================================
+  # Job 2: 算法代码静态质量、2026 APMCM B 无数据合成烟雾测试 & 结果表四层门禁审计
+  # =========================================================================
+  model-and-code-verify:
+    name: 算法契约、合成物理盲测与结果门禁验证
+    needs: pr-lint
+    if: needs.pr-lint.outputs.needs_verify == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python 科学计算环境
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装科学计算与静态分析依赖
+        shell: bash
         run: |
-          MAX_BYTES=$((50 * 1024 * 1024))
-          LARGE_FOUND=0
+          python -m pip install --upgrade pip
+          python -m pip install numpy scipy pandas pytest ruff
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          fi
+          if [ -f requirements-dev.txt ]; then
+            python -m pip install -r requirements-dev.txt
+          fi
 
-          mapfile -t CHANGED_FILES < <(git diff --name-only --diff-filter=AM "$BASE_SHA" "$HEAD_SHA")
+      - name: Python 语法编译、Ruff 致命错误与随机种子可复现性检查
+        run: python .github/scripts/ci_guard.py static-py
 
-          for file in "${CHANGED_FILES[@]}"; do
-            [ -f "$file" ] || continue
+      - name: 运行 2026 APMCM B 无数据合成物理与接口契约烟雾测试
+        run: python .github/scripts/smoke_apmcm_b.py
 
-            size=$(stat -c%s "$file")
-            if [ "$size" -gt "$MAX_BYTES" ]; then
-              echo "::error file=$file::文件大小 ($size bytes) 超过 50MB 上限，请勿直接提交大体积数据或模型文件。"
-              LARGE_FOUND=1
-            fi
+      - name: 审计已入库 results/ 四层答案合格判定门禁表 (L0 / Q1 / Q2 / Q3)
+        run: python .github/scripts/audit_results_gates.py
 
-            # 对常见脚本源码检测疑似本机绝对路径（仅发出警告，不阻断）
-            case "$file" in
-              *.py|*.m|*.r|*.R|*.jl|*.sh|*.ps1)
-                if grep -En '([A-Za-z]:\\Users\\|/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/)' "$file" >/dev/null 2>&1; then
-                  echo "::warning file=$file::检测到疑似本机绝对路径，建议改用项目相对路径以保证团队复现性。"
-                fi
-                ;;
-            esac
-          done
+  # =========================================================================
+  # Job 3: 论文源码 (LaTeX/BibTeX)、文献 JSON 与高清图表分辨率检查
+  # =========================================================================
+  paper-and-viz-check:
+    name: 论文源码、文献库与图表资产检查
+    needs: pr-lint
+    if: needs.pr-lint.outputs.needs_paper_viz == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-          if [ "$LARGE_FOUND" -eq 1 ]; then
+      - name: 校验 JSON 文献库、PNG/SVG/PDF 图表头与分辨率、LaTeX 环境闭合性
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/ci_guard.py paper-viz
+
+  # =========================================================================
+  # Job 4: 统一门禁汇总（方便设为唯一必过 Status Check，兼容按路径跳过的子任务）
+  # =========================================================================
+  ci-gate:
+    name: PR 质量门禁总览
+    if: always()
+    needs: [pr-lint, model-and-code-verify, paper-and-viz-check]
+    runs-on: ubuntu-latest
+    steps:
+      - name: 汇总所有门禁状态
+        env:
+          R_LINT: ${{ needs.pr-lint.result }}
+          R_MODEL: ${{ needs.model-and-code-verify.result }}
+          R_PAPER: ${{ needs.paper-and-viz-check.result }}
+        run: |
+          {
+            echo "## 🏁 PR 自动化质量门禁汇总"
+            echo ""
+            echo "| 检查模块 | 运行状态 |"
+            echo "| :--- | :---: |"
+            echo "| 1. PR 标题、两阶段分支流向与文件/路径红线 (\`pr-lint\`) | \`$R_LINT\` |"
+            echo "| 2. 算法静态检查、合成物理烟雾测试与结果表四层审计 (\`model-and-code-verify\`) | \`$R_MODEL\` |"
+            echo "| 3. 论文 LaTeX、文献 JSON 与高清图表检查 (\`paper-and-viz-check\`) | \`$R_PAPER\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$R_LINT" != "success" ]; then
+            echo "::error::PR 基础规范与文件红线检查未通过 ($R_LINT)。"
             exit 1
           fi
-          echo "文件体积与路径检查完成。"
+          if [ "$R_MODEL" != "success" ] && [ "$R_MODEL" != "skipped" ]; then
+            echo "::error::算法契约、合成物理测试或结果门禁审计未通过 ($R_MODEL)。"
+            exit 1
+          fi
+          if [ "$R_PAPER" != "success" ] && [ "$R_PAPER" != "skipped" ]; then
+            echo "::error::论文源码、文献库或图表资产检查未通过 ($R_PAPER)。"
+            exit 1
+          fi
+          echo "所有适用的 PR 质量门禁均已通过！"

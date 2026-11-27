@@ -9,6 +9,26 @@ env/
 .mypy_cache/
 .ruff_cache/
 
+# 2026 APMCM Problem B — Raw Datasets, NPZ Caches & Model Weights (Forbidden in Git)
+*.xlsb
+*.npz
+*.npy
+*.pkl
+*.pickle
+*.joblib
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.ckpt
+*.onnx
+原始数据/
+cache_npz/
+data/raw/
+data/cache_npz/
+results/**/recon_*_npz/
+outputs/
+
 # Jupyter Notebook
 .ipynb_checkpoints/
 
@@ -44,7 +64,7 @@ env/
 Thumbs.db
 desktop.ini
 
-# Large / temporary data & cache
+# Large / temporary data & Office lock files
 *.tmp
 *.bak
 ~$*.docx
