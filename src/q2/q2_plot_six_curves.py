@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Publication-Grade English Visualization Suite for Problem 2 (Track T3, v2.1)
-2026 APMCM Problem B — Portable English visualization suite writing to results/q2_v20/figures
+Publication-Grade English Visualization Suite for Problem 2 (Track T3, v2.2)
+2026 APMCM Problem B — Portable CLI & library module writing to results/q2_v20 (or Q2_OUT_DIR)
 
 Outputs:
   1. 10 Individual Official Six-Curve Figures: {Tag}_six_curves_official.png (300 DPI, true broken-axis // for Att05/07)
@@ -9,35 +9,61 @@ Outputs:
   3. N4 Synthetic & Real Beat-Elimination Figure: q2_n4_synthetic_and_beat_elimination.png
   4. Cumulative Oxygen vs Four Flue-Gas Quantities Figure: q2_oxygen_fluegas_relationships.png
   5. Two-Stage Variable-Flow Delay & LOHO Diagnostics Figure: q2_variable_flow_delay_diagnostics.png
-  Updates Q2-G6 gate in tables/q2_gates_verification_report.csv upon completion.
+  Updates Q2-G6 gate in both tables/q2_gates_verification_report.csv and q2_gates_verification_report.csv.
 """
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, List
 
-import os
-import numpy as np
-import pandas as pd
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-from src.q2 import q2_core_v20 as core
-
-OUT_ROOT = Path(os.environ.get("Q2_OUT_DIR", REPO_ROOT / "results" / "q2_v20")).resolve()
-TABLES_DIR = OUT_ROOT / "tables"
-CURVES_DIR = OUT_ROOT / "six_curves"
-FIGS_DIR = OUT_ROOT / "figures"
-
-
-def _get_mpl():
+try:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib import gridspec
+    from matplotlib.ticker import MaxNLocator
+    _HAS_MPL = True
+except ImportError:  # pragma: no cover - headless CI import-smoke compatibility
+    matplotlib = None  # type: ignore[assignment]
+    plt = None  # type: ignore[assignment]
+    gridspec = None  # type: ignore[assignment]
+    MaxNLocator = None  # type: ignore[assignment]
+    _HAS_MPL = False
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+
+
+def _resolve_out_root() -> Path:
+    env_out = os.environ.get("Q2_OUT_DIR")
+    if env_out:
+        return Path(env_out)
+    wb_candidate = HERE.parent.parent.parent
+    if (wb_candidate / "cache_npz").is_dir():
+        return HERE.parent
+    return HERE.parents[1] / "results" / "q2_v20"
+
+
+OUT_ROOT = _resolve_out_root()
+TABLES_DIR = OUT_ROOT / "tables"
+CURVES_DIR = OUT_ROOT / "six_curves"
+FIGS_DIR = OUT_ROOT / "figures"
+
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+if str(HERE.parents[1]) not in sys.path:
+    sys.path.insert(0, str(HERE.parents[1]))
+
+try:
+    from src.q2 import q2_core_v20 as core  # type: ignore
+except ImportError:
+    import q2_core_v20 as core  # type: ignore
+
+if _HAS_MPL:
     plt.rcParams.update({
         "font.family": "DejaVu Sans",
         "font.size": 9.5,
@@ -54,16 +80,15 @@ def _get_mpl():
         "grid.linestyle": "--",
         "figure.dpi": 300,
     })
-    return plt, gridspec
 
-COL_O2 = "#C0392B"       # Deep crimson (inferno mid-high)
-COL_O2_RAW = "#B0B7C0"   # Muted slate for raw staircase
-COL_CO2 = "#1F618D"      # Steel sapphire
-COL_CO = "#D35400"       # Burnt amber-orange (inferno warm)
-COL_CTOT = "#6C3483"     # Deep violet (inferno mid-dark)
+COL_O2 = "#C0392B"
+COL_O2_RAW = "#B0B7C0"
+COL_CO2 = "#1F618D"
+COL_CO = "#D35400"
+COL_CTOT = "#6C3483"
 
 
-def draw_broken_axis_slashes(ax_left, ax_right) -> None:
+def draw_broken_axis_slashes(ax_left: Any, ax_right: Any) -> None:
     """Draw clean diagonal broken-axis // marks between primary and reblow sub-axes."""
     d = 0.018
     kwargs_l = dict(transform=ax_left.transAxes, color="#444444", clip_on=False, lw=1.1)
@@ -76,7 +101,6 @@ def draw_broken_axis_slashes(ax_left, ax_right) -> None:
 
 
 def plot_single_heat_six_curves(tag: str) -> Path:
-    plt, gridspec = _get_mpl()
     """Plot official 6 continuous curves against physical time (true broken-axis // for Att05/07 reblows)."""
     dense = pd.read_csv(CURVES_DIR / f"{tag}_six_curves_0p25s_full.csv")
     native = pd.read_csv(CURVES_DIR / f"{tag}_native_full_series.csv")
@@ -104,6 +128,8 @@ def plot_single_heat_six_curves(tag: str) -> Path:
 
     for idx, (title, ylabel, col_c, col_raw, color, is_cum) in enumerate(panel_specs):
         r_i, c_i = divmod(idx, 2)
+        # Subplot (d) (idx == 3) uses upper-left legend to avoid late-blow CO plateau occlusion
+        leg_loc = "upper left" if (is_cum or idx == 3) else "upper right"
         if not has_reblow:
             ax = fig.add_subplot(outer[r_i, c_i])
             if col_raw is not None:
@@ -155,7 +181,7 @@ def plot_single_heat_six_curves(tag: str) -> Path:
             ax.set_ylabel(ylabel)
             if r_i == 2:
                 ax.set_xlabel("Physical Time t (s)")
-            ax.legend(loc="upper left" if is_cum else "upper right", frameon=True, framealpha=0.85)
+            ax.legend(loc=leg_loc, frameon=True, framealpha=0.85)
         else:
             sub_gs = gridspec.GridSpecFromSubplotSpec(
                 1, 2, subplot_spec=outer[r_i, c_i], width_ratios=[4.8, 1.35], wspace=0.07
@@ -215,7 +241,7 @@ def plot_single_heat_six_curves(tag: str) -> Path:
             if r_i == 2:
                 ax_l.set_xlabel("Primary Blow Time (s)")
                 ax_r.set_xlabel("Reblow (s)")
-            ax_l.legend(loc="upper left" if is_cum else "upper right", frameon=True, framealpha=0.85)
+            ax_l.legend(loc=leg_loc, frameon=True, framealpha=0.85)
 
     reb_note = " (Broken Axis '//': Primary Blow + Post-Turndown Reblow)" if has_reblow else " (Single Continuous Blow)"
     fig.suptitle(
@@ -233,7 +259,6 @@ def plot_single_heat_six_curves(tag: str) -> Path:
 
 
 def plot_all10_overview(tags: List[str]) -> Path:
-    plt, gridspec = _get_mpl()
     """Master 10-heat six-curve comparison figure distinguishing Converter 6B (4 heats) vs 6C (6 heats)."""
     fig, axes = plt.subplots(3, 2, figsize=(13.0, 9.4), sharex=False)
     cmap_6b = plt.cm.Blues(np.linspace(0.50, 0.88, 4))
@@ -254,9 +279,11 @@ def plot_all10_overview(tags: List[str]) -> Path:
         d_pri = df[df["segment_id"] == 0]
         grp = "6B" if "_6B" in tag else "6C"
         if grp == "6B":
-            col = cmap_6b[b_idx]; b_idx += 1
+            col = cmap_6b[b_idx]
+            b_idx += 1
         else:
-            col = cmap_6c[c_idx]; c_idx += 1
+            col = cmap_6c[c_idx]
+            c_idx += 1
         short_lbl = f"{tag.split('_')[0]} ({tag.split('_')[1]})"
         ls = "--" if tag == "Att05_6C02057" else "-"
 
@@ -294,8 +321,7 @@ def plot_all10_overview(tags: List[str]) -> Path:
 
 
 def plot_n4_synthetic_and_beat_elimination() -> Path:
-    plt, gridspec = _get_mpl()
-    """Plot SYNTHETIC benchmark Pareto-knee reconstruction alongside real-heat 12s beat & Att06 burst repair."""
+    """Plot SYNTHETIC benchmark exact-argmin calibration alongside real-heat 12s beat & Att06 burst repair."""
     syn_s = pd.read_csv(TABLES_DIR / "n4_synthetic_series.csv")
     syn_p = pd.read_csv(TABLES_DIR / "n4_synthetic_pareto_selection.csv")
     att01 = pd.read_csv(CURVES_DIR / "Att01_6B03205_native_full_series.csv")
@@ -303,58 +329,60 @@ def plot_n4_synthetic_and_beat_elimination() -> Path:
 
     fig, axes = plt.subplots(2, 2, figsize=(12.6, 7.8))
 
-    # (a) SYNTHETIC benchmark flow reconstruction
     ax = axes[0, 0]
     ax.plot(syn_s["t_s"], syn_s["q_naive_m3s"], color="#BDC3C7", lw=0.65, label="Naive dV/dt (19.2 m³/s 12s beat)")
     ax.plot(syn_s["t_s"], syn_s["q_true_m3s"], color="#111111", lw=1.8, ls="--", label="Ground Truth Q_true(t) [SYNTHETIC]")
-    ax.plot(syn_s["t_s"], syn_s["q_tv_selected_m3s"], color=COL_O2, lw=1.6, label="Exact-Hessian Newton TV Q_hat(t)")
+    ax.plot(syn_s["t_s"], syn_s["q_tv_selected_m3s"], color=COL_O2, lw=1.6, label="Step-Normalized Newton TV Q_hat(t)")
     ax.set_ylim(-0.5, 11.5)
     ax.set_title("(a) SYNTHETIC (seed=2026): Beat Removal & Step Fidelity", loc="left", fontsize=9.8)
     ax.set_ylabel("Flow Rate (m³/s)")
     ax.set_xlabel("Time (s)")
     ax.legend(loc="upper right")
 
-    # (b) SYNTHETIC Pareto trade-off curve
+    # (b) SYNTHETIC Exact-Argmin trade-off curve with strictly nonnegative integer right y-axis
     ax = axes[0, 1]
-    tv_only = syn_p[syn_p["lam"].notna() & (syn_p["lam"] > 0)].copy()
+    tv_only = syn_p[syn_p["lam"] > 0].copy()
+    best_row = tv_only.sort_values(["rmse_vs_q_true_m3s", "lam"]).iloc[0]
     ax.plot(tv_only["lam"], tv_only["rmse_vs_q_true_m3s"], "o-", color=COL_CO2, lw=1.6, label="Flow RMSE vs Q_true (m³/s)")
+    ax.axvline(float(best_row["lam"]), color="#27AE60", ls=":", lw=1.6, label=f"Exact Global Argmin λ*={best_row['lam']:g}")
     ax2 = ax.twinx()
-    ax2.plot(tv_only["lam"], tv_only["spikes_mid150_500"] + tv_only["spikes_late565_685"], "s--", color=COL_CO, lw=1.3, label="Steady-State Beat Spikes")
+    tot_sp = (tv_only["spikes_mid150_500"] + tv_only["spikes_late565_685"]).astype(int)
+    ax2.plot(tv_only["lam"], tot_sp, "s--", color=COL_CO, lw=1.3, label="Steady-State 30s Beat Spikes")
+    ax2.set_ylim(0, max(5, int(tot_sp.max()) + 2))
+    ax2.yaxis.set_major_locator(MaxNLocator(integer=True))
     ax.set_xscale("log")
-    ax.set_title("(b) SYNTHETIC Pareto-Knee λ Selection (No Max-λ Bias)", loc="left", fontsize=9.8)
-    ax.set_xlabel("Pseudo-Huber TV Weight λ (log scale)")
+    ax.set_title("(b) SYNTHETIC Exact Argmin λ* Selection (30s Window)", loc="left", fontsize=9.8)
+    ax.set_xlabel("Step-Normalized Pseudo-Huber TV Weight λ (log scale)")
     ax.set_ylabel("Flow Reconstruction RMSE (m³/s)", color=COL_CO2)
-    ax2.set_ylabel("Total Beat Spikes Count", color=COL_CO)
+    ax2.set_ylabel("Steady Beat Spikes Count (int)", color=COL_CO)
     ax2.spines["top"].set_visible(False)
     lines1, labels1 = ax.get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
-    ax.legend(lines1 + lines2, labels1 + labels2, loc="upper center")
+    ax.legend(lines1 + lines2, labels1 + labels2, loc="upper center", fontsize=7.5)
 
-    # (c) Real Heat Att01 (Zero-Drop Reference): 12s PLC Beat vs Smooth TV
     ax = axes[1, 0]
     a1 = att01[att01["segment_id"] == 0]
     ax.plot(a1["t_phys_seg_s"], a1["Q_O2_naive_m3s"], color="#BDC3C7", lw=0.6, label="Raw Finite Diff (325 mid-blow spikes)")
-    ax.plot(a1["t_phys_seg_s"], a1["Q_O2_m3s"], color=COL_O2, lw=1.7, label="Exact-Newton TV (0 mid-blow spikes, KKT < 1e-8)")
+    ax.plot(a1["t_phys_seg_s"], a1["Q_O2_m3s"], color=COL_O2, lw=1.7, label="Step-Normalized TV (0 spikes, KKT < 1e-8)")
     ax.set_ylim(-0.4, 11.5)
     ax.set_title("(c) Real Heat Att01 (6B03205): Complete Elimination of 12s PLC Beat", loc="left")
     ax.set_ylabel("Oxygen-Lance Flow Rate (m³/s)")
     ax.set_xlabel("Physical Time t (s)")
     ax.legend(loc="upper right")
 
-    # (d) Real Heat Att06 (Burst Drop Zone [155..198] Repaired)
     ax = axes[1, 1]
     a6 = att06[att06["segment_id"] == 0]
     ax.plot(a6["t_phys_seg_s"], a6["Q_O2_naive_m3s"], color="#BDC3C7", lw=0.6, label="Naive dV/dt on Repaired t_phys")
-    ax.plot(a6["t_phys_seg_s"], a6["Q_O2_m3s"], color="#8E44AD", lw=1.7, label="Exact-Newton TV on Layer-0 t_phys")
+    ax.plot(a6["t_phys_seg_s"], a6["Q_O2_m3s"], color="#8E44AD", lw=1.7, label="Anchor-Preserving TV on Layer-0 t_phys")
     ax.axvspan(float(a6["t_phys_seg_s"].iloc[155]), float(a6["t_phys_seg_s"].iloc[198]), color="#F5B041", alpha=0.22, label="Layer-0 Burst-Drop Repaired Window")
     ax.set_ylim(-0.4, 11.5)
-    ax.set_title("(d) Real Heat Att06: Smooth Flow Across Burst-Drop Zone", loc="left", fontsize=9.8)
+    ax.set_title("(d) Real Heat Att06: Zero Drift & Smooth Flow Across Burst-Drop Zone", loc="left", fontsize=9.8)
     ax.set_ylabel("Oxygen-Lance Flow Rate (m³/s)")
     ax.set_xlabel("Physical Time t (s)")
     ax.legend(loc="upper right")
 
     fig.suptitle(
-        "Second-Order Exact-Hessian Newton TV Inversion: Synthetic Calibration & Real-Heat Beat Elimination",
+        "Step-Normalized Exact-Hessian Newton TV Inversion: Synthetic Calibration & Real-Heat Beat Elimination",
         fontsize=11.5,
         fontweight="bold",
         y=0.98,
@@ -367,7 +395,6 @@ def plot_n4_synthetic_and_beat_elimination() -> Path:
 
 
 def plot_oxygen_fluegas_relationships(tags: List[str]) -> Path:
-    plt, gridspec = _get_mpl()
     """Section 3 dedicated figure: Cumulative Oxygen V_O2 vs ALL FOUR Flue-Gas Quantities."""
     with (OUT_ROOT / "q2_delay_q3_contract.json").open("r", encoding="utf-8") as fh:
         contract = json.load(fh)
@@ -406,8 +433,6 @@ def plot_oxygen_fluegas_relationships(tags: List[str]) -> Path:
     axes[0, 1].set_xlabel("Cumulative Oxygen Consumption V_O2 (m³)")
     axes[0, 1].set_ylabel("Total CO₂ Emission V_CO2 (m³)")
 
-    # Panels (c) & (d): Instantaneous Q_CO(V_O2) and Q_CO2(V_O2) Unaligned vs Dynamic Lag-Compensated
-    # Show group ensemble trajectories + representative heat (Att03 for 6B, Att09 for 6C)
     for rep_tag, rep_col, grp_lbl in [("Att03_6B03270", "#1F618D", "6B (Att03)"), ("Att09_6C02107", "#D35400", "6C (Att09)")]:
         df = pd.read_csv(CURVES_DIR / f"{rep_tag}_six_curves_0p25s_full.csv")
         d = df[df["segment_id"] == 0]
@@ -417,10 +442,9 @@ def plot_oxygen_fluegas_relationships(tags: List[str]) -> Path:
         qco = d["Q_CO_m3s"].to_numpy()
         qco2 = d["Q_CO2_m3s"].to_numpy()
 
-        q_eff = qo2 + float(gp["Q_base_m3s"])
-        vcum = np.concatenate([[0.0], np.cumsum(0.5 * (q_eff[:-1] + q_eff[1:]) * np.diff(t))])
-        vu, iu = np.unique(vcum, return_index=True)
-        t_arr = np.interp(vcum + float(gp["V_eff_m3"]), vu, t[iu], right=np.nan) + float(gp["tau_inst_s"])
+        t_arr = core.forward_volume_domain_arrival_time(
+            t, qo2, float(gp["tau_inst_s"]), float(gp["V_eff_m3"]), float(gp["Q_base_m3s"])
+        )
         qco_al = np.interp(t_arr, t, qco, left=np.nan, right=np.nan)
         qco2_al = np.interp(t_arr, t, qco2, left=np.nan, right=np.nan)
 
@@ -442,7 +466,7 @@ def plot_oxygen_fluegas_relationships(tags: List[str]) -> Path:
 
     fig.suptitle(
         "Quantitative Relationships Between Cumulative Oxygen Consumption and All Four Flue-Gas Quantities\n"
-        "(Note: Att05 dashed curve aligns identically with intact 6C heats in dV_O2 space, proving stoichiometric conservation)",
+        "(10/10 Heats Preserve Positive Si-Oxidation VO2 > 15 m³ After Causal Integral Lag Compensation)",
         fontsize=11.2,
         fontweight="bold",
         y=0.98,
@@ -455,10 +479,9 @@ def plot_oxygen_fluegas_relationships(tags: List[str]) -> Path:
 
 
 def plot_variable_flow_delay_diagnostics() -> Path:
-    plt, gridspec = _get_mpl()
-    """Two-stage variable-flow delay identification, 3-signal curves, step continuity, & LOHO validation."""
-    win_df = pd.read_csv(TABLES_DIR / "stageA_excited_windows.csv")
-    mono_df = pd.read_csv(TABLES_DIR / "stageA_monotonicity_test.csv")
+    """Two-stage variable-flow delay identification, 3-signal convergence, prefilled step continuity, & LOHO."""
+    curves_df = pd.read_csv(TABLES_DIR / "stageA_binned_xcorr_curves.csv")
+    mono_df = pd.read_csv(TABLES_DIR / "stageA_monotonicity_test.csv").set_index("pair_id")
     lk_df = pd.read_csv(TABLES_DIR / "stageB_discrete_flow_delay_table.csv")
     loho_df = pd.read_csv(TABLES_DIR / "stageB_loho_comparison.csv")
     with (OUT_ROOT / "q2_delay_q3_contract.json").open("r", encoding="utf-8") as fh:
@@ -467,35 +490,31 @@ def plot_variable_flow_delay_diagnostics() -> Path:
 
     fig, axes = plt.subplots(2, 2, figsize=(13.0, 8.6))
 
-    # (a) Stage A Model-Free Empirical Lag vs Flow Rate (BEFORE any parametric formula!)
+    # (a) Stage A Pure-Input Non-Overlapping Flow-Binned Pooled Cross-Correlation Curves
     ax = axes[0, 0]
-    ax.scatter(
-        win_df["Q_eff_mean_m3s"],
-        win_df["tau_pair1_rawdiff_Ctot_s"],
-        s=32,
-        color="#2E86C1",
-        alpha=0.72,
-        marker="o",
-        label="Pair ① Raw Diff Rate ΔV_O2/Δt ↔ ΔV_gas/Δt (Zero N4 Model)",
-    )
-    ax.scatter(
-        win_df["Q_eff_mean_m3s"],
-        win_df["tau_pair2_dQdt_Ctot_s"],
-        s=34,
-        color=COL_CO,
-        alpha=0.78,
-        marker="^",
-        label="Pair ② Continuous Flow Accel dQ_O2/dt ↔ dC_tot/dt",
-    )
-    qg_lin = np.linspace(float(win_df["Q_eff_mean_m3s"].min()) - 0.1, float(win_df["Q_eff_mean_m3s"].max()) + 0.1, 50)
-    c_fit = np.polyfit(win_df["Q_eff_mean_m3s"], win_df["tau_pair2_dQdt_Ctot_s"], 1)
-    ax.plot(qg_lin, np.polyval(c_fit, qg_lin), color="#922B21", lw=1.8, ls="--", label=f"Model-Free Empirical Trend (slope={c_fit[0]:.1f} s/(m³/s))")
-    ax.set_title("(a) Stage A Model-Free Empirical Lag (Proving dτ/dQ < 0 Prior to Model)", loc="left")
-    ax.set_xlabel("Window Mean Oxygen-Lance Flow Rate Q_O2 (m³/s)")
-    ax.set_ylabel("Empirical Derivative Cross-Corr Lag τ_emp (s)")
-    ax.legend(loc="upper right", fontsize=7.4)
+    p1_m = mono_df.loc["Pair1"]
+    p2_m = mono_df.loc["Pair2"]
+    c_p1_lo = curves_df[(curves_df["pair_id"] == "Pair1") & (curves_df["bin_name"] == "Lower_Q (<Q_med)")]
+    c_p1_hi = curves_df[(curves_df["pair_id"] == "Pair1") & (curves_df["bin_name"] == "Higher_Q (>=Q_med)")]
+    c_p2_lo = curves_df[(curves_df["pair_id"] == "Pair2") & (curves_df["bin_name"] == "Lower_Q (<Q_med)")]
+    c_p2_hi = curves_df[(curves_df["pair_id"] == "Pair2") & (curves_df["bin_name"] == "Higher_Q (>=Q_med)")]
 
-    # (b) Stage B Conserved Plug-Flow FOPDT tau(Q) Curves & Three-Signal Comparison
+    ax.plot(c_p1_lo["lag_s"], c_p1_lo["r_pooled"], color="#2874A6", lw=1.6, ls="--",
+            label=f"Pair ① Raw Lower-Q Peak={p1_m['tau_low_Q_s']:.1f}s")
+    ax.plot(c_p1_hi["lag_s"], c_p1_hi["r_pooled"], color="#1B4F72", lw=1.9, ls="-",
+            label=f"Pair ① Raw Higher-Q Peak={p1_m['tau_high_Q_s']:.1f}s (p={p1_m['block_perm_p_one_sided']:.3f})")
+    ax.plot(c_p2_lo["lag_s"], c_p2_lo["r_pooled"], color="#E67E22", lw=1.6, ls="--",
+            label=f"Pair ② dQ/dt Lower-Q Peak={p2_m['tau_low_Q_s']:.1f}s")
+    ax.plot(c_p2_hi["lag_s"], c_p2_hi["r_pooled"], color="#BA4A00", lw=1.9, ls="-",
+            label=f"Pair ② dQ/dt Higher-Q Peak={p2_m['tau_high_Q_s']:.1f}s (p={p2_m['block_perm_p_one_sided']:.3f})")
+    ax.axvline(float(p2_m["tau_low_Q_s"]), color="#E67E22", ls=":", lw=1.1, alpha=0.8)
+    ax.axvline(float(p2_m["tau_high_Q_s"]), color="#BA4A00", ls=":", lw=1.1, alpha=0.8)
+    ax.set_title("(a) Stage A Non-Overlapping Flow-Binned Pooled XCorr (Zero Model)", loc="left", fontsize=9.8)
+    ax.set_xlabel("Candidate Lag τ (s)")
+    ax.set_ylabel("Pooled Derivative Cross-Correlation r(τ)")
+    ax.legend(loc="upper right", fontsize=7.1)
+
+    # (b) Stage B Conserved Plug-Flow FOPDT tau(Q) Curves & Three-Channel Convergence
     ax = axes[0, 1]
     qg = np.linspace(2.2, 6.2, 120)
     sig_df = pd.read_csv(TABLES_DIR / "stageB_three_signals_models.csv").set_index("signal")
@@ -508,7 +527,6 @@ def plot_variable_flow_delay_diagnostics() -> Path:
     td_co = eval_td(sig_df.loc["CO"], qg)
     td_co2 = eval_td(sig_df.loc["CO2"], qg)
 
-    # LOHO uncertainty band across 9 folds
     fold_curves = np.vstack([
         fp["tau_inst_s"] + fp["V_eff_m3"] / (fp["Q_base_m3s"] + qg)
         for tg, fp in contract["loho_fold_params"].items()
@@ -519,58 +537,66 @@ def plot_variable_flow_delay_diagnostics() -> Path:
     ax.plot(qg, t50_ctot, color=COL_CTOT, lw=1.4, ls="--", label="Auxiliary: C_tot Peak Delay τ_50(Q) (+ln2·T_m)")
     ax.plot(qg, td_co, color=COL_CO, lw=1.4, ls="-.", label="CO Channel τ_dead,CO(Q)")
     ax.plot(qg, td_co2, color=COL_CO2, lw=1.4, ls=":", label="CO₂ Channel τ_dead,CO2(Q)")
+    ax.axhline(49.5, color="#7F8C8D", ls="--", lw=1.0, label="Clean Startup Causal Ceiling (49.5 s)")
     ax.axvspan(5.85, 6.2, color="#EAEDED", alpha=0.7, label="Extrapolation Ref (>5.85 m³/s)")
-    ax.set_title("(b) Stage B Steady-State Delay Curves τ(Q) Across Flue-Gas Signals", loc="left")
+    ax.set_title("(b) Stage B Converged 3-Channel Delay Curves τ(Q) (dτ/dQ < 0)", loc="left", fontsize=9.8)
     ax.set_xlabel("Oxygen-Lance Flow Rate Q_O2 (m³/s)")
     ax.set_ylabel("Time Delay τ (s)")
-    ax.legend(loc="upper right", fontsize=7.2)
+    ax.legend(loc="upper right", fontsize=7.0)
 
-    # (c) Dynamic Step-Transient Continuity: Conserved Integral FOPDT vs Instantaneous k/Q(t)
+    # (c) Dynamic Step-Transient Continuity with Prefilled Pipe Operator (Zero Pre-Sweep Ramp!)
     ax = axes[1, 0]
     d3 = pd.read_csv(CURVES_DIR / "Att03_6B03270_six_curves_0p25s_full.csv")
     d3 = d3[d3["segment_id"] == 0]
     t3 = d3["t_phys_seg_s"].to_numpy()
     q3 = d3["Q_O2_m3s"].to_numpy()
-    tau_int3 = float(gp["tau_inst_s"]) + core.volume_domain_plug_flow_tau(t3, q3, float(gp["V_eff_m3"]), float(gp["Q_base_m3s"]))
-    # Compare against matched-endpoint instantaneous k/Q curve from lookup table
+    tau_int3 = float(gp["tau_inst_s"]) + core.volume_domain_plug_flow_tau(
+        t3, q3, float(gp["V_eff_m3"]), float(gp["Q_base_m3s"]), prefilled=True
+    )
     q_pts = lk_df["Q_O2_m3s"].to_numpy()
     kq_pts = lk_df["ablation_inst_kQ_tau_s"].to_numpy()
     tau_kq3 = np.interp(q3, q_pts, kq_pts)
 
     m_zoom = (t3 >= 35.0) & (t3 <= 165.0)
     ax.plot(t3[m_zoom], tau_kq3[m_zoom], color="#95A5A6", lw=1.7, ls="--", label="Instantaneous τ_0 + k/Q(t) (Unphysical Step Cliff)")
-    ax.plot(t3[m_zoom], tau_int3[m_zoom], color=COL_O2, lw=2.1, label="Volume-Domain Conserved FOPDT τ_dead(t) (Smooth Transit)")
+    ax.plot(t3[m_zoom], tau_int3[m_zoom], color=COL_O2, lw=2.1, label="Prefilled Volume-Conserved FOPDT τ_dead(t)")
     ax_q = ax.twinx()
     ax_q.plot(t3[m_zoom], q3[m_zoom], color="#27AE60", lw=1.1, alpha=0.55, label="Lance Flow Q_O2(t)")
     ax_q.set_ylabel("Lance Flow Q_O2 (m³/s)", color="#27AE60")
     ax_q.spines["top"].set_visible(False)
-    ax.set_title("(c) Physical Time Continuity Across ~72 s Lance Step (Att03_6B03270)", loc="left")
+    ax.set_title("(c) Prefilled Step Continuity Across ~72 s Lance Step (Att03_6B03270)", loc="left", fontsize=9.8)
     ax.set_xlabel("Physical Time t (s)")
     ax.set_ylabel("Instantaneous Transport Dead Time τ(t) (s)")
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax_q.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.3)
+    ax.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.2)
 
-    # (d) 9-Fold LOHO Out-of-Fold Generalization Performance Across Competing Baselines
+    # (d) 9-Fold LOHO Out-of-Fold Generalization Performance (9/9 Positive!)
     ax = axes[1, 1]
     sub9 = loho_df[loho_df["held_out_tag"] != "Att05_6C02057"].copy()
     x = np.arange(len(sub9))
     w = 0.25
     short_tags = [t.split("_")[0] for t in sub9["held_out_tag"]]
-    r_fopdt_col = "r_fopdt4_comp" if contract["selected_variant"] == "conserved_fopdt_4p" else "r_fopdt3_comp"
+    vs = contract["validation_summary"]
 
     ax.bar(x - w, sub9["r_zero_comp"], width=w, color="#BDC3C7", label=f"Zero Lag (mean={sub9['r_zero_comp'].mean():.3f})")
     ax.bar(x, sub9["r_const_comp"], width=w, color="#5DADE2", label=f"Constant Fixed Lag (mean={sub9['r_const_comp'].mean():.3f})")
-    ax.bar(x + w, sub9[r_fopdt_col], width=w, color=COL_O2, label=f"Conserved FOPDT (mean={sub9[r_fopdt_col].mean():.3f}, perm p={contract['validation_summary']['pooled_500x_circular_perm_p']:.4f})")
+    ax.bar(
+        x + w,
+        sub9["r_fopdt4_comp"],
+        width=w,
+        color=COL_O2,
+        label=f"Conserved FOPDT (mean={sub9['r_fopdt4_comp'].mean():.3f}, Wilc p={vs['loho_wilcoxon_one_sided_p']:.3f})",
+    )
     ax.axhline(0.0, color="#333333", lw=0.8)
     ax.set_xticks(x)
     ax.set_xticklabels(short_tags, rotation=20)
-    ax.set_title("(d) 9-Fold Leave-One-Heat-Out (LOHO) Derivative Prediction Accuracy", loc="left")
-    ax.set_ylabel("Out-of-Fold Composite Derivative r")
-    ax.legend(loc="upper left", fontsize=7.4)
+    ax.set_title("(d) 9-Fold LOHO Out-of-Fold Derivative Accuracy (9/9 Positive)", loc="left", fontsize=9.8)
+    ax.set_ylabel("Out-of-Fold Coupled Derivative r")
+    ax.legend(loc="upper left", fontsize=7.2)
 
     fig.suptitle(
-        "Two-Stage Flue-Gas Variable Time-Delay Identification & Out-of-Fold Generalization Validation",
+        "Two-Stage Flue-Gas Variable Time-Delay Identification & Out-of-Fold Generalization Validation (v2.2)",
         fontsize=11.5,
         fontweight="bold",
         y=0.98,
@@ -604,14 +630,13 @@ def main() -> int:
         generated.append(p)
         print(f"[Plot] Wrote {p.name}", flush=True)
 
-    # Verify all 14 PNGs exist and are non-empty (> 50 KB), then append Q2-G6 to gates report
     all_ok = all(p.is_file() and p.stat().st_size > 50_000 for p in generated)
     gates_path = TABLES_DIR / "q2_gates_verification_report.csv"
     gates_df = pd.read_csv(gates_path)
     gates_df = gates_df[gates_df["Gate_ID"] != "Q2-G6"]
     g6_row = pd.DataFrame([{
         "Gate_ID": "Q2-G6",
-        "Dimension": "Official Six-Curve English Plotting Gate (All 10 Heats + True Broken-Axis Reblows)",
+        "Dimension": "Official Six-Curve English Plotting Gate (14/14 300-DPI PNGs + Broken-Axis Reblows)",
         "Pass": bool(all_ok and len(generated) == 14),
         "Key_Evidence": f"Generated {len(generated)}/14 300-DPI English figures (10 per-heat six-curve PNGs incl. Att05/07 '//' broken-axis + 4 master figures), all >50 KB",
     }])

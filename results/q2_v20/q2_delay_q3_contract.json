@@ -1,132 +1,214 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "2.2",
   "model": "mass_conserving_integral_fopdt",
   "selected_variant": "conserved_fopdt_4p",
-  "V_eff": 126.8266,
   "primary_path": "Q_O2_to_C_tot",
+  "tau_inst": 24.8688,
+  "V_eff": 76.7412,
+  "Q_base": 0.9228,
+  "T_m": 3.5,
+  "tau_dead_at_2_4_m3s": 47.9643,
+  "tau_eff_at_2_4_m3s": 50.3903,
+  "tau_dead_at_4_74_m3s": 38.4206,
+  "tau_eff_at_4_74_m3s": 40.8467,
   "causal_alignment_convention": {
-    "offline_label_alignment": "At furnace-mouth time t_mouth, paired analyzer label arrives at t_analyzer = t_mouth + tau_dead_fwd(t_mouth), where int_{t_mouth}^{t_mouth + tau_conv_fwd} (Q_base + Q_O2(s)) ds = V_eff and tau_dead_fwd = tau_inst + tau_conv_fwd.",
-    "online_causal_inference": "Strictly causal streaming features at current time t may ONLY use spectral frames <= t and past gas analyzer readings <= t (which reflect earlier furnace state at t - tau_dead_bwd(t)); NEVER read future Q_O2 or future gas.",
-    "right_censor_rule": "Frames with t_mouth > T_primary_end - right_censor_tail_s_by_heat[tag] have right-censored off-gas ground truth due to duct transit after blow shutoff."
+    "authoritative_forward_alignment": "At furnace-mouth time t_mouth, paired off-gas arrives at analyzer time t_analyzer = t_mouth + tau_inst + tau_hood_fwd(t_mouth), where tau_hood_fwd MUST be inverted from cumulative throughput volume V_cum(t_mouth + tau_hood_fwd) - V_cum(t_mouth) = V_eff (with Q_eff(s) = Q_base + Q_O2_N4(s)). NEVER replace cumulative volume inversion with instantaneous V_eff/(Q_base + Q(t)) across lance steps, NEVER add 0.693*T_m as a rigid time shift, and ALWAYS evaluate Raman flatline/outlier masks at shifted analyzer time t_analyzer (or directly sample Q2 reconstructed Q_CO_m3s / Q_CO2_m3s).",
+    "online_causal_inference": "Strictly causal streaming features at current time t may ONLY use spectral frames <= t and past gas analyzer readings <= t; NEVER read future Q_O2 or future gas.",
+    "initial_prefill_and_nan_rule": "Backward transport dead time tau_dead_bwd(t) uses steady initial throughput prefill Q_base + Q_O2(0) when V_cum(t) < V_eff so physical dead time stays smooth, while any unobserved emission frame t - tau_dead_bwd(t) < 0 MUST be masked as NaN without extrapolation.",
+    "right_censor_rule": "Frames where t_analyzer > T_primary_end (approximated out-of-fold by t_mouth > T_primary_end - right_censor_tail_s_by_heat[tag]) are right-censored and MUST be NaN."
   },
   "global_params": {
-    "tau_inst_s": 14.3999,
-    "V_eff_m3": 126.8266,
-    "Q_base_m3s": 0.1663,
-    "Tm_s": 9.9975
+    "tau_inst_s": 24.8688,
+    "V_eff_m3": 76.7412,
+    "Q_base_m3s": 0.9228,
+    "Tm_s": 3.5
   },
   "three_signal_global_params": {
     "C_tot": {
-      "tau_inst_s": 14.3999,
-      "V_eff_m3": 126.8266,
-      "Q_base_m3s": 0.1663,
-      "Tm_s": 9.9975
+      "tau_inst_s": 24.8688,
+      "V_eff_m3": 76.7412,
+      "Q_base_m3s": 0.9228,
+      "Tm_s": 3.5
     },
     "CO": {
-      "tau_inst_s": 20.212,
-      "V_eff_m3": 128.623,
-      "Q_base_m3s": 0.2452,
-      "Tm_s": 1.3911
+      "tau_inst_s": 20.7721,
+      "V_eff_m3": 85.3054,
+      "Q_base_m3s": 0.8079,
+      "Tm_s": 3.5
     },
     "CO2": {
-      "tau_inst_s": 15.3708,
-      "V_eff_m3": 129.2287,
-      "Q_base_m3s": 0.07,
-      "Tm_s": 9.9565
+      "tau_inst_s": 24.9025,
+      "V_eff_m3": 76.3298,
+      "Q_base_m3s": 0.907,
+      "Tm_s": 3.5
+    }
+  },
+  "fold_params": {
+    "Att01_6B03205": {
+      "tau_inst": 26.0877,
+      "V_eff": 73.5131,
+      "Q_base": 0.9712,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
+    },
+    "Att02_6B03206": {
+      "tau_inst": 21.8332,
+      "V_eff": 83.9725,
+      "Q_base": 0.8241,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
+    },
+    "Att03_6B03270": {
+      "tau_inst": 23.8412,
+      "V_eff": 79.5452,
+      "Q_base": 0.8829,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
+    },
+    "Att04_6B03271": {
+      "tau_inst": 24.6996,
+      "V_eff": 77.5673,
+      "Q_base": 0.916,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
+    },
+    "Att05_6C02057": {
+      "tau_inst": 24.8688,
+      "V_eff": 76.7412,
+      "Q_base": 0.9228,
+      "T_m": 3.5,
+      "source": "all9_normal_heats_oos_for_att05"
+    },
+    "Att06_6C02058": {
+      "tau_inst": 23.1533,
+      "V_eff": 80.9567,
+      "Q_base": 0.8665,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
+    },
+    "Att07_6C02059": {
+      "tau_inst": 25.4557,
+      "V_eff": 74.8067,
+      "Q_base": 0.9416,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
+    },
+    "Att08_6C02060": {
+      "tau_inst": 23.9964,
+      "V_eff": 78.8083,
+      "Q_base": 0.8991,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
+    },
+    "Att09_6C02107": {
+      "tau_inst": 25.9415,
+      "V_eff": 74.5031,
+      "Q_base": 0.9477,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
+    },
+    "Att10_6C02108": {
+      "tau_inst": 28.0161,
+      "V_eff": 68.3328,
+      "Q_base": 1.0061,
+      "T_m": 3.5,
+      "source": "loho_8heat_train_fold"
     }
   },
   "loho_fold_params": {
     "Att01_6B03205": {
-      "tau_inst_s": 16.0356,
-      "V_eff_m3": 130.1668,
-      "Q_base_m3s": 0.2934,
-      "Tm_s": 9.9142
+      "tau_inst_s": 26.0877,
+      "V_eff_m3": 73.5131,
+      "Q_base_m3s": 0.9712,
+      "Tm_s": 3.5
     },
     "Att02_6B03206": {
-      "tau_inst_s": 14.5206,
-      "V_eff_m3": 131.4804,
-      "Q_base_m3s": 0.2414,
-      "Tm_s": 9.5894
+      "tau_inst_s": 21.8332,
+      "V_eff_m3": 83.9725,
+      "Q_base_m3s": 0.8241,
+      "Tm_s": 3.5
     },
     "Att03_6B03270": {
-      "tau_inst_s": 14.5018,
-      "V_eff_m3": 128.2675,
-      "Q_base_m3s": 0.2026,
-      "Tm_s": 9.7014
+      "tau_inst_s": 23.8412,
+      "V_eff_m3": 79.5452,
+      "Q_base_m3s": 0.8829,
+      "Tm_s": 3.5
     },
     "Att04_6B03271": {
-      "tau_inst_s": 14.5673,
-      "V_eff_m3": 133.9793,
-      "Q_base_m3s": 0.3239,
-      "Tm_s": 9.9172
+      "tau_inst_s": 24.6996,
+      "V_eff_m3": 77.5673,
+      "Q_base_m3s": 0.916,
+      "Tm_s": 3.5
     },
     "Att05_6C02057": {
-      "tau_inst_s": 14.3999,
-      "V_eff_m3": 126.8266,
-      "Q_base_m3s": 0.1663,
-      "Tm_s": 9.9975
+      "tau_inst_s": 24.8688,
+      "V_eff_m3": 76.7412,
+      "Q_base_m3s": 0.9228,
+      "Tm_s": 3.5
     },
     "Att06_6C02058": {
-      "tau_inst_s": 14.204,
-      "V_eff_m3": 121.6112,
-      "Q_base_m3s": 0.0536,
-      "Tm_s": 8.6069
+      "tau_inst_s": 23.1533,
+      "V_eff_m3": 80.9567,
+      "Q_base_m3s": 0.8665,
+      "Tm_s": 3.5
     },
     "Att07_6C02059": {
-      "tau_inst_s": 12.6725,
-      "V_eff_m3": 135.0086,
-      "Q_base_m3s": 0.2155,
-      "Tm_s": 10.0
+      "tau_inst_s": 25.4557,
+      "V_eff_m3": 74.8067,
+      "Q_base_m3s": 0.9416,
+      "Tm_s": 3.5
     },
     "Att08_6C02060": {
-      "tau_inst_s": 13.3936,
-      "V_eff_m3": 138.6478,
-      "Q_base_m3s": 0.3546,
-      "Tm_s": 10.0
+      "tau_inst_s": 23.9964,
+      "V_eff_m3": 78.8083,
+      "Q_base_m3s": 0.8991,
+      "Tm_s": 3.5
     },
     "Att09_6C02107": {
-      "tau_inst_s": 17.143,
-      "V_eff_m3": 115.6577,
-      "Q_base_m3s": 0.0146,
-      "Tm_s": 8.8547
+      "tau_inst_s": 25.9415,
+      "V_eff_m3": 74.5031,
+      "Q_base_m3s": 0.9477,
+      "Tm_s": 3.5
     },
     "Att10_6C02108": {
-      "tau_inst_s": 14.2325,
-      "V_eff_m3": 126.1274,
-      "Q_base_m3s": 0.0802,
-      "Tm_s": 9.2752
+      "tau_inst_s": 28.0161,
+      "V_eff_m3": 68.3328,
+      "Q_base_m3s": 1.0061,
+      "Tm_s": 3.5
     }
   },
   "steady_lag_table_s": {
-    "2.4": 63.82,
-    "2.8": 57.155,
-    "3": 54.455,
-    "3.25": 51.524,
-    "3.5": 48.992,
-    "4": 44.841,
-    "4.36": 42.42,
-    "4.5": 41.579,
-    "4.75": 40.197,
-    "5": 38.949,
-    "5.2": 38.034,
-    "6": 34.968
+    "2.4": 47.964,
+    "2.8": 45.483,
+    "3": 44.432,
+    "3.25": 43.26,
+    "3.5": 42.22,
+    "4": 40.458,
+    "4.36": 39.395,
+    "4.5": 39.02,
+    "4.75": 38.397,
+    "4.8": 38.279,
+    "5": 37.826,
+    "5.2": 37.402,
+    "6": 35.954
   },
   "right_censor_tail_s_by_heat": {
-    "Att01_6B03205": 38.785,
-    "Att02_6B03206": 37.935,
-    "Att03_6B03270": 35.783,
-    "Att04_6B03271": 37.44,
-    "Att05_6C02057": 42.18,
-    "Att06_6C02058": 40.243,
-    "Att07_6C02059": 41.502,
-    "Att08_6C02060": 36.965,
-    "Att09_6C02107": 42.147,
-    "Att10_6C02108": 42.299
+    "Att01_6B03205": 38.334,
+    "Att02_6B03206": 35.809,
+    "Att03_6B03270": 35.564,
+    "Att04_6B03271": 38.798,
+    "Att05_6C02057": 39.276,
+    "Att06_6C02058": 37.634,
+    "Att07_6C02059": 39.17,
+    "Att08_6C02060": 36.389,
+    "Att09_6C02107": 39.865,
+    "Att10_6C02108": 40.704
   },
   "validation_summary": {
-    "loho_9heat_mean_comp_r_fopdt": 0.3275,
-    "loho_9heat_mean_comp_r_const_lag": 0.2806,
-    "loho_9heat_mean_comp_r_zero_lag": 0.0525,
+    "loho_9heat_mean_comp_r_fopdt": 0.3374,
+    "loho_9heat_mean_comp_r_const_lag": 0.291,
+    "loho_9heat_mean_comp_r_zero_lag": -0.0099,
+    "loho_wilcoxon_one_sided_p": 0.027344,
     "pooled_500x_circular_perm_p": 0.001996
   }
 }

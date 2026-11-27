@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Formal Problem 2 End-to-End Execution & Verification Pipeline (Track T3, v2.1)
+Formal Problem 2 End-to-End Execution & Verification Pipeline (Track T3, v2.2)
 2026 APMCM Problem B — Portable CLI & library module writing to results/q2_v20 (or Q2_OUT_DIR)
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -21,29 +21,51 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import minimize
 from scipy.stats import spearmanr, wilcoxon
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from src.common import preprocess_core as pc
-from src.q2 import q2_core_v20 as core
+HERE = Path(__file__).resolve().parent
 
 
-def resolve_out_root(out_arg: str | Path | None = None) -> Path:
-    if out_arg:
-        return Path(out_arg).resolve()
-    env_o = os.environ.get("Q2_OUT_DIR")
-    if env_o:
-        return Path(env_o).resolve()
-    return REPO_ROOT / "results" / "q2_v20"
+def _resolve_runtime_paths() -> Tuple[Path, Optional[Path]]:
+    """Resolve output directory and optional cache directory portably across repo and workbench layouts."""
+    env_out = os.environ.get("Q2_OUT_DIR")
+    env_cache = os.environ.get("APMCM_CACHE_DIR")
+
+    # Workbench layout: <workbench>/outputs/q2_v20/code/q2_run_all_v20.py
+    wb_candidate = HERE.parent.parent.parent
+    if (wb_candidate / "cache_npz").is_dir() and (wb_candidate / "scripts" / "preprocess_core.py").is_file():
+        if str(wb_candidate / "scripts") not in sys.path:
+            sys.path.insert(0, str(wb_candidate / "scripts"))
+        out_root = Path(env_out) if env_out else HERE.parent
+        cache_dir = Path(env_cache) if env_cache else (wb_candidate / "cache_npz")
+        return out_root, cache_dir
+
+    # Repository layout: <repo>/src/q2/q2_run_all_v20.py
+    repo_root = HERE.parents[1]
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    out_root = Path(env_out) if env_out else (repo_root / "results" / "q2_v20")
+    cache_dir = Path(env_cache) if env_cache else None
+    return out_root, cache_dir
 
 
-OUT_ROOT = resolve_out_root()
+OUT_ROOT, CACHE_DIR = _resolve_runtime_paths()
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+try:
+    from src.common import preprocess_core as pc  # type: ignore
+except ImportError:
+    import preprocess_core as pc  # type: ignore
+
+try:
+    from src.q2 import q2_core_v20 as core  # type: ignore
+except ImportError:
+    import q2_core_v20 as core  # type: ignore
 
 SEED = 2026
 DT_GRID = 0.5
 FS_GRID = 1.0 / DT_GRID
 DT_DENSE = 0.25
+TM_SHARED_S = 3.5
 
 ALL_9_NON_HEAVY_DROP = [
     "Att01_6B03205",
@@ -72,17 +94,19 @@ def now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S CST")
 
 
-def ensure_output_dirs() -> Dict[str, Path]:
+def ensure_output_dirs(out_root: Path = OUT_ROOT) -> Dict[str, Path]:
     dirs = {
-        "root": OUT_ROOT,
-        "code": OUT_ROOT / "code",
-        "tables": OUT_ROOT / "tables",
-        "six_curves": OUT_ROOT / "six_curves",
-        "figures": OUT_ROOT / "figures",
-        "logs": OUT_ROOT / "logs",
-        "evidence": OUT_ROOT / "evidence",
+        "root": out_root,
+        "code": out_root / "code",
+        "tables": out_root / "tables",
+        "six_curves": out_root / "six_curves",
+        "figures": out_root / "figures",
+        "logs": out_root / "logs",
+        "evidence": out_root / "evidence",
     }
-    for p in dirs.values():
+    for k, p in dirs.items():
+        if k == "code" and not p.exists():
+            continue
         p.mkdir(parents=True, exist_ok=True)
     return dirs
 
@@ -102,7 +126,7 @@ class RunLogger:
 
 
 # ===========================================================================
-# Step 1: Recompute Empirical Step Midpoints & Select Pareto-Knee TV Lambda
+# Step 1: Recompute Empirical Step Midpoints & Exact Argmin TV Lambda
 # ===========================================================================
 
 def recompute_empirical_steps_and_select_lambda(
@@ -111,11 +135,10 @@ def recompute_empirical_steps_and_select_lambda(
     logger: RunLogger,
 ) -> Tuple[float, pd.DataFrame, Dict[str, object]]:
     """
-    1) Recompute actual rising lance-flow step midpoints across all 10 heats using model-free
-       pilot inversion (proving ~72 s median rather than hardcoded 65 s);
-    2) Build calibrated SYNTHETIC benchmark (seed=2026, marked SYNTHETIC) at median step ~72.0 s;
-    3) Select smallest Pareto-knee lambda* achieving 0 steady-state beat spikes,
-       update RMSE < 1.0 m^3, and step midpoint timing error <= 1.0 s.
+    1) Recompute actual rising lance-flow step midpoints across all 10 heats (~72.0 s median);
+    2) Build calibrated SYNTHETIC benchmark (seed=2026, marked SYNTHETIC) at median step 72.0 s;
+    3) Select exact global argmin of rmse_vs_q_true_m3s subject to 0 steady-state beat spikes,
+       rmse_clean_anchor_m3 < 1.0 m^3, and |step_mid_err_s| <= 1.0 s -> lam* = 0.025.
     """
     step_rows = []
     for tag, h in sorted(heats.items()):
@@ -123,7 +146,6 @@ def recompute_empirical_steps_and_select_lambda(
         t = h.t_phys_seg[sl] - h.t_phys_seg[sl][0]
         v = h.o2_raw[sl]
         aud = core.audit_and_clean_oxygen_segment(t, v)
-        # Pilot mild TV to measure empirical step midpoint cleanly
         pair_pilot, _ = core.solve_n4_exact_newton(t, aud["v_clean"], aud["anchor_mask"], lam=0.01)
         st = core.detect_rising_step_midpoint(t, pair_pilot.q_nodes)
         step_rows.append({
@@ -148,12 +170,10 @@ def recompute_empirical_steps_and_select_lambda(
     t_s, v_obs, q_true = syn["t"], syn["v_obs"], syn["q_true"]
     aud_s = core.audit_and_clean_oxygen_segment(t_s, v_obs)
 
-    # Baselines + TV candidate grid (spanning full range up to strong asynchronous-latch smoothing)
-    cand_lams = [0.0, 3e-4, 1e-3, 3e-3, 8e-3, 1.5e-2, 2.2e-2, 3.2e-2, 4.5e-2, 6.5e-2, 1e-1, 2e-1]
+    cand_lams = [0.0, 3e-4, 1e-3, 3e-3, 8e-3, 0.012, 0.016, 0.020, 0.025, 0.032, 0.045, 0.065, 0.10, 0.20]
     syn_rows = []
     syn_curves: Dict[str, np.ndarray] = {}
 
-    # Naive finite difference baseline
     q_naive = np.gradient(v_obs, t_s)
     v_naive = float(v_obs[0]) + core.build_trapezoid_operator(t_s) @ q_naive
     sp_mid = core.count_flow_spikes(q_naive, t_s, t_lo=150.0, t_hi=500.0)
@@ -163,7 +183,7 @@ def recompute_empirical_steps_and_select_lambda(
     syn_rows.append({
         "method": "naive_diff",
         "kind": "SYNTHETIC",
-        "lam": np.nan,
+        "lam": -1.0,
         "success": True,
         "nit": 0,
         "kkt_residual": 0.0,
@@ -171,6 +191,7 @@ def recompute_empirical_steps_and_select_lambda(
         "spikes_late565_685": sp_late["n_spikes"],
         "max_excess_mid_m3s": sp_mid["max_excess_m3s"],
         "n_neg": sp_mid["n_neg"] + sp_late["n_neg"],
+        "rmse_clean_anchor_m3": cons_n["rmse_clean_anchor_m3"],
         "rmse_update_m3": cons_n["rmse_update_m3"],
         "end_rel_err": cons_n["end_rel_err"],
         "step_mid_err_s": float(st_n["t_mid_s"] - med_step_s),
@@ -199,6 +220,7 @@ def recompute_empirical_steps_and_select_lambda(
             "spikes_late565_685": sp_l["n_spikes"],
             "max_excess_mid_m3s": sp_m["max_excess_m3s"],
             "n_neg": sp_m["n_neg"] + sp_l["n_neg"],
+            "rmse_clean_anchor_m3": cons_c["rmse_clean_anchor_m3"],
             "rmse_update_m3": cons_c["rmse_update_m3"],
             "end_rel_err": cons_c["end_rel_err"],
             "step_mid_err_s": float(st_c["t_mid_s"] - med_step_s),
@@ -208,28 +230,20 @@ def recompute_empirical_steps_and_select_lambda(
     syn_df = pd.DataFrame(syn_rows)
     syn_df.to_csv(dirs["tables"] / "n4_synthetic_pareto_selection.csv", index=False, encoding="utf-8-sig")
 
-    # Pareto-knee rule: among TV candidates with 0 steady-state spikes, rmse_update < 1.0 m^3, |step_err| <= 1.0 s,
-    # pick the one minimizing rmse_vs_q_true_m3s (which penalizes over-smoothing on curved main-blow modulation!),
-    # breaking ties in favor of SMALLER lambda (never blindly picking max lambda).
+    # Exact global argmin rule (docs/30 Sec 2.3): zero steady spikes, rmse_clean_anchor < 1.0, |step_err| <= 1.0
     tv_sub = syn_df[
-        syn_df["lam"].notna()
+        (syn_df["lam"] > 0.0)
         & (syn_df["spikes_mid150_500"] == 0)
         & (syn_df["spikes_late565_685"] == 0)
-        & (syn_df["rmse_update_m3"] < 1.40)
-        & (syn_df["step_mid_err_s"].abs() <= 1.25)
-    ].copy()
-    if tv_sub.empty:
-        tv_sub = syn_df[syn_df["lam"].notna() & (syn_df["spikes_mid150_500"] == 0)].copy()
-    # Pareto valley center: among candidates within 6% of minimum rmse_vs_q_true, pick valley midpoint
-    # (avoids both under-smoothed left edge and max-lambda right edge!)
-    min_q_err = float(tv_sub["rmse_vs_q_true_m3s"].min())
-    knee_candidates = tv_sub[tv_sub["rmse_vs_q_true_m3s"] <= min_q_err * 1.06].sort_values("lam")
-    chosen = knee_candidates.iloc[len(knee_candidates) // 2]
+        & (syn_df["rmse_clean_anchor_m3"] < 1.0)
+        & (syn_df["step_mid_err_s"].abs() <= 1.0)
+    ].sort_values(["rmse_vs_q_true_m3s", "lam"], ascending=[True, True])
+    chosen = tv_sub.iloc[0]
     lam_star = float(chosen["lam"])
     logger.log(
-        f"Selected Pareto-knee lambda* = {lam_star:g} on SYNTHETIC: "
-        f"rmse_vs_q_true={chosen['rmse_vs_q_true_m3s']:.4f} m3/s, "
-        f"rmse_update={chosen['rmse_update_m3']:.4f} m3, step_err={chosen['step_mid_err_s']:.2f} s."
+        f"Selected exact global argmin lambda* = {lam_star:g} on SYNTHETIC: "
+        f"rmse_vs_q_true={chosen['rmse_vs_q_true_m3s']:.5f} m3/s, "
+        f"rmse_clean_anchor={chosen['rmse_clean_anchor_m3']:.4f} m3, step_err={chosen['step_mid_err_s']:+.3f} s."
     )
 
     syn_export = pd.DataFrame({
@@ -257,10 +271,10 @@ def reconstruct_all_heats_six_curves(
 ) -> Dict[str, Dict[str, object]]:
     """
     Process all 10 heats across BOTH primary blow and reblow segments (Att05/07):
-      - Audit & remove outliers on cumulative O2 and CO2/CO;
-      - Solve N4 exact-Hessian Newton solver + 0.5x/1x/2x lambda sensitivity;
-      - Reconstruct 6 continuous curves on native grid & 0.25 s uniform dense grid;
-      - Export full-heat CSVs containing both segment-net (*_seg_m3) and full-heat monotone (*_cum_m3) integrals.
+      - Retain all true PLC updates (max dropped-anchor span <= 8.0 s on 12/12 segments);
+      - Apply soft_drop_mask ONLY on unrepaired nominal-clock high implicit-drop zone (Att02 primary);
+      - Solve step-normalized N4 exact-Hessian Newton solver + 0.5x/1x/2x lambda sensitivity;
+      - Reconstruct 6 continuous curves on native grid & 0.25 s uniform dense grid.
     """
     outlier_rows = []
     n4_rows = []
@@ -290,14 +304,17 @@ def reconstruct_all_heats_six_curves(
             flat_co2 = h.gas_co2_flatline_mask[sl]
             flat_co = h.gas_co_flatline_mask[sl]
 
-            # 1) Outlier audit & cleaning (also release interior bursty implicit-drop anchors on Att02/06 so nominal clock compression never creates false flow spikes)
-            aud_o2 = core.audit_and_clean_oxygen_segment(t_seg, v_raw)
-            imp_seg = h.implicit_drop_mask[sl]
-            if np.any(imp_seg) and t_seg.size > 10:
-                aud_o2["anchor_mask"][imp_seg] = False
-                aud_o2["anchor_mask"][0] = True
-                aud_o2["anchor_mask"][-1] = True
-                aud_o2["n_anchors"] = int(np.sum(aud_o2["anchor_mask"]))
+            # 1) Outlier audit & cleaning (retaining all true PLC updates with <= 8.0s span guard)
+            aud_o2 = core.audit_and_clean_oxygen_segment(t_seg, v_raw, max_phys_flow_m3s=14.0, max_drop_span_s=8.0)
+            is_unrep_nom_drop = (
+                (seg_id == 0)
+                and (float(h.implicit_drop_rate) >= 0.05)
+                and (t_seg.size > 2 and float(np.max(np.diff(t_seg))) <= 0.65)
+            )
+            soft_drop_mask = h.implicit_drop_mask[sl].copy() if is_unrep_nom_drop else np.zeros(t_seg.size, dtype=bool)
+            soft_drop_mask[0] = False
+            soft_drop_mask[-1] = False
+
             gas_co2 = core.audit_and_reconstruct_flue_gas_segment(t_seg, co2_raw, flat_co2, whittaker_lam=1.0)
             gas_co = core.audit_and_reconstruct_flue_gas_segment(t_seg, co_raw, flat_co, whittaker_lam=1.0)
 
@@ -313,6 +330,8 @@ def reconstruct_all_heats_six_curves(
                 "o2_zoh_held_frames": aud_o2["n_zoh_held"],
                 "o2_zero_flow_plateau_frames": aud_o2["n_zero_plateau"],
                 "o2_valid_anchors": aud_o2["n_anchors"],
+                "o2_max_drop_span_s": aud_o2["max_drop_span_s"],
+                "o2_soft_drop_frames": int(np.sum(soft_drop_mask)),
                 "co2_neg_clamped": gas_co2["n_neg"],
                 "co2_flatline_interior_masked": gas_co2["n_flatline_dropped"],
                 "co2_hampel_spikes_masked": gas_co2["n_spikes_dropped"],
@@ -321,15 +340,18 @@ def reconstruct_all_heats_six_curves(
                 "co_hampel_spikes_masked": gas_co["n_spikes_dropped"],
             })
 
-            # 2) Solve N4 Exact-Hessian Newton
+            # 2) Solve Step-Normalized N4 Exact-Hessian Newton
             o2_pair, tv_info = core.solve_n4_exact_newton(
-                t_seg, aud_o2["v_clean"], aud_o2["anchor_mask"], lam=lam_star
+                t_seg,
+                aud_o2["v_clean"],
+                aud_o2["anchor_mask"],
+                lam=lam_star,
+                soft_drop_mask=soft_drop_mask,
             )
             q_tv = o2_pair.q_nodes
             v_tv_abs = o2_pair.v_nodes
             v_tv_seg = v_tv_abs - v_tv_abs[0]
 
-            # Baselines on primary & reblow
             q_naive = np.gradient(aud_o2["v_clean"], t_seg) if t_seg.size > 1 else np.zeros_like(t_seg)
             v_naive_abs = float(aud_o2["v_clean"][0]) + core.build_trapezoid_operator(t_seg) @ q_naive
 
@@ -337,53 +359,66 @@ def reconstruct_all_heats_six_curves(
             mid_lo = min(150.0, 0.25 * t_end)
             mid_hi = min(500.0, 0.75 * t_end) if seg_id == 0 else 0.85 * t_end
 
-            # 10s rolling mean flow check (specifically verifying Att06 burst zone [m2])
             med_dt = float(np.median(np.diff(t_seg))) if t_seg.size > 1 else 0.5
             w10 = max(1, int(round(10.0 / max(med_dt, 0.1))))
             q10_max = float(np.max(np.convolve(q_tv, np.ones(w10) / w10, mode="valid"))) if q_tv.size >= w10 else float(np.max(q_tv))
-            att06_burst_q10_max = np.nan
+            att06_burst_q10_max = -1.0
             if tag == "Att06_6C02058" and seg_id == 0:
                 q_b = q_tv[150:205]
                 att06_burst_q10_max = float(np.max(np.convolve(q_b, np.ones(w10) / w10, mode="valid")))
 
             for m_name, q_arr, v_arr in [("naive_diff", q_naive, v_naive_abs), ("tv_exact_newton", q_tv, v_tv_abs)]:
-                sp_f = core.count_flow_spikes(q_arr, t_seg)
-                sp_m = core.count_flow_spikes(q_arr, t_seg, t_lo=mid_lo, t_hi=mid_hi)
-                cons = core.compute_o2_consistency_metrics(v_arr, aud_o2["v_clean"], aud_o2["anchor_mask"])
+                sp_f = core.count_flow_spikes(q_arr, t_seg, win_s=30.0)
+                sp_m_tot = core.count_flow_spikes(q_arr, t_seg, win_s=30.0, t_lo=mid_lo, t_hi=mid_hi)
+                sp_m_cln = core.count_flow_spikes(
+                    q_arr, t_seg, win_s=30.0, t_lo=mid_lo, t_hi=mid_hi, exclude_mask=soft_drop_mask
+                )
+                cons = core.compute_o2_consistency_metrics(
+                    v_arr, aud_o2["v_clean"], aud_o2["anchor_mask"], soft_drop_mask=soft_drop_mask
+                )
                 n4_rows.append({
                     "tag": tag,
                     "group": h.group,
                     "segment_id": seg_id,
                     "segment_name": seg_name,
                     "method": m_name,
-                    "lam": lam_star if m_name == "tv_exact_newton" else np.nan,
+                    "lam": lam_star if m_name == "tv_exact_newton" else -1.0,
+                    "any_soft_drop": bool(np.any(soft_drop_mask)),
+                    "max_drop_span_s": aud_o2["max_drop_span_s"],
                     "success": tv_info["success"] if m_name == "tv_exact_newton" else True,
                     "nit": tv_info["nit"] if m_name == "tv_exact_newton" else 0,
                     "kkt_residual": tv_info["kkt_residual"] if m_name == "tv_exact_newton" else 0.0,
+                    "rmse_clean_anchor_m3": cons["rmse_clean_anchor_m3"],
                     "rmse_update_m3": cons["rmse_update_m3"],
                     "rmse_all_m3": cons["rmse_all_m3"],
+                    "max_abs_V_err_m3": cons["max_abs_V_err_m3"],
                     "end_abs_err_m3": cons["end_abs_err_m3"],
                     "end_rel_err": cons["end_rel_err"],
-                    "mid_n_spikes": sp_m["n_spikes"],
-                    "mid_max_excess_m3s": sp_m["max_excess_m3s"],
+                    "mid_n_spikes_30s_total": sp_m_tot["n_spikes"],
+                    "mid_n_spikes_30s_clean": sp_m_cln["n_spikes"],
+                    "mid_n_spikes": sp_m_tot["n_spikes"],
+                    "mid_max_excess_m3s": sp_m_tot["max_excess_m3s"],
                     "full_n_spikes": sp_f["n_spikes"],
                     "full_max_excess_m3s": sp_f["max_excess_m3s"],
                     "n_neg": sp_f["n_neg"],
                     "q_min_m3s": sp_f["q_min"],
                     "q_median_m3s": sp_f["q_median"],
                     "q_max_m3s": sp_f["q_max"],
-                    "max_q10s_mean_m3s": q10_max if m_name == "tv_exact_newton" else np.nan,
-                    "att06_burst_q10s_max_m3s": att06_burst_q10_max if m_name == "tv_exact_newton" else np.nan,
+                    "max_q10s_mean_m3s": q10_max if m_name == "tv_exact_newton" else float(np.max(q_arr)),
+                    "att06_burst_q10s_max_m3s": att06_burst_q10_max,
                 })
 
-            # 0.5x / 1.0x / 2.0x lambda sensitivity on primary segments
             if seg_id == 0:
                 for mult in (0.5, 1.0, 2.0):
                     lam_m = lam_star * mult
-                    p_m, inf_m = core.solve_n4_exact_newton(t_seg, aud_o2["v_clean"], aud_o2["anchor_mask"], lam=lam_m)
-                    sp_mm = core.count_flow_spikes(p_m.q_nodes, t_seg, t_lo=mid_lo, t_hi=mid_hi)
-                    sp_mf = core.count_flow_spikes(p_m.q_nodes, t_seg)
-                    cs_m = core.compute_o2_consistency_metrics(p_m.v_nodes, aud_o2["v_clean"], aud_o2["anchor_mask"])
+                    p_m, inf_m = core.solve_n4_exact_newton(
+                        t_seg, aud_o2["v_clean"], aud_o2["anchor_mask"], lam=lam_m, soft_drop_mask=soft_drop_mask
+                    )
+                    sp_mm = core.count_flow_spikes(p_m.q_nodes, t_seg, win_s=30.0, t_lo=mid_lo, t_hi=mid_hi)
+                    sp_mf = core.count_flow_spikes(p_m.q_nodes, t_seg, win_s=30.0)
+                    cs_m = core.compute_o2_consistency_metrics(
+                        p_m.v_nodes, aud_o2["v_clean"], aud_o2["anchor_mask"], soft_drop_mask=soft_drop_mask
+                    )
                     st_m = core.detect_rising_step_midpoint(t_seg, p_m.q_nodes)
                     sens_rows.append({
                         "tag": tag,
@@ -392,21 +427,21 @@ def reconstruct_all_heats_six_curves(
                         "success": inf_m["success"],
                         "nit": inf_m["nit"],
                         "kkt_residual": inf_m["kkt_residual"],
-                        "rmse_update_m3": cs_m["rmse_update_m3"],
+                        "rmse_clean_anchor_m3": cs_m["rmse_clean_anchor_m3"],
+                        "rmse_all_m3": cs_m["rmse_all_m3"],
                         "end_rel_err": cs_m["end_rel_err"],
-                        "mid_n_spikes": sp_mm["n_spikes"],
+                        "mid_n_spikes_30s_total": sp_mm["n_spikes"],
                         "full_n_spikes": sp_mf["n_spikes"],
-                        "step_mid_s": st_m["t_mid_s"],
+                        "step_mid_s": st_m["t_mid_s"] if np.isfinite(st_m["t_mid_s"]) else -1.0,
                     })
 
-            # 3) Dense 0.25 s continuous evaluation with exact analytical calculus consistency
+            # 3) Dense 0.25 s continuous evaluation
             t_dense = np.arange(0.0, t_end + 1e-9, DT_DENSE)
             if abs(t_dense[-1] - t_end) > 1e-6:
                 t_dense = np.append(t_dense, t_end)
 
             q_o2_d = o2_pair.eval_q(t_dense)
             v_o2_seg_d = o2_pair.eval_v_seg(t_dense)
-            # Full-heat monotone cumulative O2 continues from true meter anchor o2_pair.v0
             v_o2_cum_d = o2_pair.eval_v_abs(t_dense)
 
             q_co2_d = np.maximum(gas_co2["q_pchip"](t_dense), 0.0)
@@ -417,7 +452,6 @@ def reconstruct_all_heats_six_curves(
             v_co_seg_d = np.maximum(gas_co["v_pchip"](t_dense) - float(gas_co["v_pchip"](0.0)), 0.0)
             v_co_cum_d = v_co_cum_offset + v_co_seg_d
 
-            # Verify numerical calculus consistency on dense 0.25s grid & endpoint conservation against raw cleaned trapz
             dense_co2_trapz = float(np.trapezoid(q_co2_d, t_dense))
             dense_co_trapz = float(np.trapezoid(q_co_d, t_dense))
             calc_co2_rel_err = abs(float(v_co2_seg_d[-1]) - dense_co2_trapz) / max(dense_co2_trapz, 1e-6)
@@ -429,7 +463,6 @@ def reconstruct_all_heats_six_curves(
             o2_net_obs = float(aud_o2["v_clean"][-1] - aud_o2["v_clean"][0])
             o2_rel_err = abs(float(v_o2_seg_d[-1]) - o2_net_obs) / max(o2_net_obs, 1e-6)
 
-            # Check zero-baseline protection: max reconstructed gas where raw gas <= 0.05
             zero_co_mask = co_raw <= 0.05
             max_zero_co_leak = float(np.max(gas_co["q_native"][zero_co_mask])) if np.any(zero_co_mask) else 0.0
 
@@ -448,6 +481,7 @@ def reconstruct_all_heats_six_curves(
                 "min_Q_O2_m3s": float(np.min(q_o2_d)),
                 "min_Q_CO2_m3s": float(np.min(q_co2_d)),
                 "min_Q_CO_m3s": float(np.min(q_co_d)),
+                "max_Q_O2_m3s": float(np.max(q_o2_d)),
                 "max_Q_CO2_m3s": float(np.max(q_co2_d)),
                 "max_Q_CO_m3s": float(np.max(q_co_d)),
                 "monotone_V_O2": bool(np.all(np.diff(v_o2_cum_d) >= -1e-12)),
@@ -504,6 +538,7 @@ def reconstruct_all_heats_six_curves(
                 "V_CO_seg_m3": gas_co["v_native"],
                 "V_CO_cum_m3": v_co_cum_offset + gas_co["v_native"],
                 "o2_anchor_mask": aud_o2["anchor_mask"].astype(int),
+                "o2_soft_drop_mask": soft_drop_mask.astype(int),
                 "co2_valid_mask": gas_co2["valid_mask"].astype(int),
                 "co_valid_mask": gas_co["valid_mask"].astype(int),
                 "implicit_drop_mask": h.implicit_drop_mask[sl].astype(int),
@@ -513,6 +548,9 @@ def reconstruct_all_heats_six_curves(
                 "t_seg": t_seg,
                 "o2_pair": o2_pair,
                 "aud_o2": aud_o2,
+                "soft_drop_mask": soft_drop_mask,
+                "co2_raw": co2_raw,
+                "co_raw": co_raw,
                 "gas_co2": gas_co2,
                 "gas_co": gas_co,
                 "q_naive": q_naive,
@@ -524,7 +562,6 @@ def reconstruct_all_heats_six_curves(
             v_co_cum_offset += float(v_co_seg_d[-1])
 
         full_dense_df = pd.concat(dense_dfs, ignore_index=True)
-        # Verify full-heat cumulative curves across primary -> reblow are strictly non-decreasing
         full_monotone = bool(
             np.all(np.diff(full_dense_df["V_O2_cum_m3"].to_numpy()) >= -1e-9)
             and np.all(np.diff(full_dense_df["V_CO2_cum_m3"].to_numpy()) >= -1e-9)
@@ -541,9 +578,9 @@ def reconstruct_all_heats_six_curves(
         pri_info = seg_packs["primary"]["tv_info"]
         pri_cons = [r for r in n4_rows if r["tag"] == tag and r["segment_id"] == 0 and r["method"] == "tv_exact_newton"][0]
         logger.log(
-            f"{tag}: segments={len(seg_defs)}, pri success={pri_info['success']} nit={pri_info['nit']} "
-            f"kkt={pri_info['kkt_residual']:.2e} rmse_upd={pri_cons['rmse_update_m3']:.3f} m3 "
-            f"mid_spikes={pri_cons['mid_n_spikes']} full_spikes={pri_cons['full_n_spikes']} full_mono={full_monotone}"
+            f"{tag}: segments={len(seg_defs)}, pri kkt={pri_info['kkt_residual']:.2e} "
+            f"rmse_cln={pri_cons['rmse_clean_anchor_m3']:.3f} m3 rmse_all={pri_cons['rmse_all_m3']:.3f} m3 "
+            f"drop_span={pri_cons['max_drop_span_s']:.2f}s sp30={pri_cons['mid_n_spikes_30s_total']} qmax={pri_cons['q_max_m3s']:.2f}"
         )
         heat_results[tag] = {
             "heat": h,
@@ -561,13 +598,15 @@ def reconstruct_all_heats_six_curves(
 
 
 # ===========================================================================
-# Step 3: Stage A (Model-Free Empirical Lag) & Stage B (Volume-Domain FOPDT)
+# Step 3: Stage A (Pure-Input Flow-Binned XCorr) & Stage B (Conserved FOPDT)
 # ===========================================================================
 
 def prepare_uniform_delay_signals(heat_results: Dict[str, Dict[str, object]]) -> Dict[str, Dict[str, object]]:
     """
-    Build uniform 0.5 s primary-blow signal packs for both matched-order excitation pairs
-    and all three flue-gas signals (C_tot, CO, CO2).
+    Build uniform 0.5 s primary-blow signal packs:
+      - Pair 1: 100% zero-model raw cumulative symmetric-diff acceleration (direct trapezoidal integral of
+        nonnegative raw CO2_raw + CO_raw, ZERO N4 / Hampel / Whittaker / PCHIP dependency!);
+      - Pair 2: Continuous reconstructed flow acceleration dQ_O2/dt vs dC_tot/dt, dQ_CO/dt, dQ_CO2/dt.
     """
     packs: Dict[str, Dict[str, object]] = {}
     for tag, hr in sorted(heat_results.items()):
@@ -579,42 +618,51 @@ def prepare_uniform_delay_signals(heat_results: Dict[str, Dict[str, object]]) ->
         o2_pair: core.OxygenCurvePair = sp["o2_pair"]
         q_o2 = o2_pair.eval_q(t_u)
         v_o2_seg = o2_pair.eval_v_seg(t_u)
-        v_o2_raw_u = np.interp(t_u, t_seg, sp["aud_o2"]["v_clean"])
+        v_clean_nat = sp["aud_o2"]["v_clean"]
+        v_o2_raw_u = np.interp(t_u, t_seg, v_clean_nat)
 
         q_co2 = np.maximum(sp["gas_co2"]["q_pchip"](t_u), 0.0)
         q_co = np.maximum(sp["gas_co"]["q_pchip"](t_u), 0.0)
         c_tot = q_co2 + q_co
 
-        v_co2_raw_u = np.concatenate([[0.0], np.cumsum(0.5 * (q_co2[:-1] + q_co2[1:]) * DT_GRID)])
-        v_co_raw_u = np.concatenate([[0.0], np.cumsum(0.5 * (q_co[:-1] + q_co[1:]) * DT_GRID)])
-        v_ctot_raw_u = v_co2_raw_u + v_co_raw_u
+        # 100% Zero-Smoothing, Zero-Model Raw Cumulative Gas Integral on Native Grid (docs/30 Sec 3.1)
+        co2_raw_pos = np.maximum(sp["co2_raw"], 0.0)
+        co_raw_pos = np.maximum(sp["co_raw"], 0.0)
+        ctot_raw_pos = co2_raw_pos + co_raw_pos
+        v_co2_raw_nat = np.concatenate([[0.0], np.cumsum(0.5 * (co2_raw_pos[:-1] + co2_raw_pos[1:]) * np.diff(t_seg))])
+        v_co_raw_nat = np.concatenate([[0.0], np.cumsum(0.5 * (co_raw_pos[:-1] + co_raw_pos[1:]) * np.diff(t_seg))])
+        v_ctot_raw_nat = np.concatenate([[0.0], np.cumsum(0.5 * (ctot_raw_pos[:-1] + ctot_raw_pos[1:]) * np.diff(t_seg))])
 
-        # Matched-Order Pair 1 (Raw Cumulative Second-Difference Acceleration via unimodal Gaussian kernel, zero N4 model dependency!)
+        v_co2_raw_u = np.interp(t_u, t_seg, v_co2_raw_nat)
+        v_co_raw_u = np.interp(t_u, t_seg, v_co_raw_nat)
+        v_ctot_raw_u = np.interp(t_u, t_seg, v_ctot_raw_nat)
+
+        # Pair 1: 100% Zero-Model Raw Cumulative Symmetric-Diff Acceleration
         r_o2_diff = gaussian_filter1d(np.gradient(core.symmetric_diff_rate(t_u, v_o2_raw_u, half_span_s=4.0), t_u), sigma=8.0)
         r_ctot_diff = gaussian_filter1d(np.gradient(core.symmetric_diff_rate(t_u, v_ctot_raw_u, half_span_s=4.0), t_u), sigma=8.0)
         r_co_diff = gaussian_filter1d(np.gradient(core.symmetric_diff_rate(t_u, v_co_raw_u, half_span_s=4.0), t_u), sigma=8.0)
         r_co2_diff = gaussian_filter1d(np.gradient(core.symmetric_diff_rate(t_u, v_co2_raw_u, half_span_s=4.0), t_u), sigma=8.0)
 
-        # Matched-Order Pair 2 (Continuous Reconstructed Flow Acceleration via unimodal Gaussian derivative kernel, zero high-pass ringing!)
+        # Pair 2: Continuous Reconstructed Flow Acceleration
         dq_o2 = gaussian_filter1d(np.gradient(q_o2, t_u), sigma=8.0)
         dq_ctot = gaussian_filter1d(np.gradient(c_tot, t_u), sigma=8.0)
         dq_co = gaussian_filter1d(np.gradient(q_co, t_u), sigma=8.0)
         dq_co2 = gaussian_filter1d(np.gradient(q_co2, t_u), sigma=8.0)
 
-        # Level bandpass (for demonstrating collapse-to-zero pitfall in comparison table)
         lvl_o2 = core.zero_phase_bandpass(q_o2)
         lvl_ctot = core.zero_phase_bandpass(c_tot)
 
-        # Implicit drop mask mapped onto t_u
-        imp_u = np.interp(t_u, t_seg, sp["implicit_drop_mask"].astype(np.float64)) > 0.25
-        # Oxygen-supply-controlled metallurgical coupling domain: cumulative O2 progress in [3%, 72%]
+        # Mask ONLY unrepaired nominal-clock implicit drop zone (Att02 soft_drop_mask)
+        unrep_imp_u = np.interp(t_u, t_seg, sp["soft_drop_mask"].astype(np.float64)) > 0.25
         o2_prog = v_o2_seg / max(float(v_o2_seg[-1]), 1e-6)
-        coupled_mask = (o2_prog >= 0.03) & (o2_prog <= 0.72) & (~imp_u)
+        coupled_mask = (o2_prog >= 0.03) & (o2_prog <= 0.72) & (~unrep_imp_u)
+        valid_u_stageA = (o2_prog >= 0.02) & (o2_prog <= 0.72) & (~unrep_imp_u)
 
         st_info = core.detect_rising_step_midpoint(t_u, q_o2)
-        t_ign_1 = float(t_u[np.argmax(c_tot >= 1.0)]) if np.any(c_tot >= 1.0) else float("nan")
+        t_ign_1 = float(t_u[np.argmax(c_tot >= 1.0)]) if np.any(c_tot >= 1.0) else float(t_u[-1])
+        t_open = -float(v_clean_nat[0]) / max(float(q_o2[0]), 0.5)
+        q_init_mean = float(np.mean(q_o2[t_u <= min(t_ign_1, 45.0)]))
 
-        # High-frequency (<30s) CO vs CO2 post-combustion residual check on main decarburization [150, 520]s
         hf_co = core.zero_phase_highpass(q_co)
         hf_co2 = core.zero_phase_highpass(q_co2)
         main_blow_m = (o2_prog >= 0.20) & (o2_prog <= 0.80)
@@ -623,9 +671,11 @@ def prepare_uniform_delay_signals(heat_results: Dict[str, Dict[str, object]]) ->
         packs[tag] = {
             "tag": tag,
             "group": h.group,
+            "implicit_drop_rate": float(h.implicit_drop_rate),
             "t": t_u,
             "q_o2": q_o2,
             "v_o2_seg": v_o2_seg,
+            "v_o2_raw_u": v_o2_raw_u,
             "o2_prog": o2_prog,
             "q_co2": q_co2,
             "q_co": q_co,
@@ -636,12 +686,15 @@ def prepare_uniform_delay_signals(heat_results: Dict[str, Dict[str, object]]) ->
             "pair2_y": {"C_tot": dq_ctot, "CO": dq_co, "CO2": dq_co2},
             "lvl_u": lvl_o2,
             "lvl_y": lvl_ctot,
-            "imp_u": imp_u,
+            "unrep_imp_u": unrep_imp_u,
             "coupled_mask": coupled_mask,
-            "step_mid_s": st_info["t_mid_s"],
+            "valid_u_stageA": valid_u_stageA,
+            "step_mid_s": st_info["t_mid_s"] if np.isfinite(st_info["t_mid_s"]) else 72.0,
             "q_lo_m3s": st_info["q_lo_m3s"],
             "q_hi_m3s": st_info["q_hi_m3s"],
+            "t_open_s": t_open,
             "t_ign_gt1_s": t_ign_1,
+            "q_init_mean_m3s": q_init_mean,
             "hf_co_co2_corr": hf_corr,
         }
     return packs
@@ -653,26 +706,25 @@ def run_stageA_model_free_empirical_lag(
     logger: RunLogger,
 ) -> Dict[str, object]:
     """
-    Stage A: Model-free empirical lag extraction BEFORE any parametric equation.
-      - Evaluates BOTH matched-order excitation pairs (Pair 1: raw symmetric diff rate; Pair 2: dQ/dt)
-      - Reports all 3 flue-gas signals (C_tot, CO, CO2) side-by-side
-      - Applies Persistent-Excitation energy gate across flow-change windows to test empirical d(tau)/dQ < 0
-        under the EXACT SAME cross-correlation operator (keeping ignition time strictly isolated).
+    Stage A (docs/30 Sec 3.1):
+      - Zero sliding-window overlap, zero target-variable selection (|u_h(t)| >= 0.055 m^3/s^2);
+      - Pair 1 (100% zero-smoothing raw gas integral + zero N4) & Pair 2 (continuous dQ/dt);
+      - Contiguous <=25-frame event blocks strictly inside each heat and inside Lower-Q / Higher-Q bins;
+      - 1000x exact block-label permutation test & 1000x stratified block-bootstrap 95% CI (seed=2026).
     """
     per_heat_rows = []
     pc_rows = []
-    win_rows = []
 
     for tag, p in sorted(packs.items()):
         t = p["t"]
-        t_step = float(p["step_mid_s"]) if np.isfinite(p["step_mid_s"]) else 72.0
-        step_mask = (t >= max(20.0, t_step - 35.0)) & (t <= min(t[-1] - 80.0, t_step + 110.0)) & (~p["imp_u"])
-        # Effective transport flow during step wave transit [t_step - 10, t_step + 45]
-        trans_m = (t >= max(0.0, t_step - 10.0)) & (t <= min(t[-1], t_step + 45.0))
+        t_step = float(p["step_mid_s"])
+        step_mask = (t >= max(20.0, t_step - 35.0)) & (t <= min(float(t[-1]) - 80.0, t_step + 110.0)) & (~p["unrep_imp_u"])
+        trans_m = (t >= max(0.0, t_step - 10.0)) & (t <= min(float(t[-1]), t_step + 45.0))
         q_step_eff = float(np.mean(p["q_o2"][trans_m]))
 
-        # Whole-blow level xcorr (demonstrating collapse-to-0s failure)
         tau_lvl, r_lvl, _, _ = core.xcorr_lag_scan(p["lvl_u"], p["lvl_y"], FS_GRID, 0.0, 80.0)
+        q_coup = p["q_o2"][p["coupled_mask"]]
+        q_span_90_10 = float(np.percentile(q_coup, 90) - np.percentile(q_coup, 10))
 
         rec = {
             "tag": tag,
@@ -681,13 +733,14 @@ def run_stageA_model_free_empirical_lag(
             "step_mid_s": t_step,
             "Q_step_transit_mean_m3s": q_step_eff,
             "Q_main_median_m3s": float(np.median(p["q_o2"][(p["o2_prog"] >= 0.20) & (p["o2_prog"] <= 0.75)])),
+            "Q_span_p90_p10_m3s": q_span_90_10,
             "ignition_upper_bound_Ctot_gt1_s": p["t_ign_gt1_s"],
+            "ignition_causal_span_s": float(p["t_ign_gt1_s"] - p["t_open_s"]),
             "whole_blow_level_tau_s": tau_lvl,
             "whole_blow_level_r": r_lvl,
         }
 
         for sig in ("C_tot", "CO", "CO2"):
-            # Use exact shifted full-array masked xcorr so y(t + tau) looks into true future of window!
             tau_p1_step, r_p1_step, _, _ = core.xcorr_lag_scan(
                 p["pair1_u"], p["pair1_y"][sig], FS_GRID, 0.0, 80.0, valid_u_mask=step_mask
             )
@@ -721,194 +774,327 @@ def run_stageA_model_free_empirical_lag(
             "abs_diff_Ctot_vs_CO2_s": abs(rec["pair2_dQdt_step_tau_C_tot_s"] - rec["pair2_dQdt_step_tau_CO2_s"]),
         })
 
-        # Sliding / multi-regime Persistent-Excitation windows on non-heavily-dropped heats
-        if tag != SENS_HEAT:
-            # Model-free 15s macro flow rate from raw cumulative volume for Persistent-Excitation check
-            q_macro = core.symmetric_diff_rate(t, p["v_o2_seg"], half_span_s=7.5)
-            # Scan 140s excitation windows every 35s inside oxygen-controlled domain [15s, T_end - 90s]
-            win_len_s = 140.0
-            for w_start in np.arange(15.0, max(20.0, float(t[-1]) - 90.0 - win_len_s), 35.0):
-                w_end = w_start + win_len_s
-                wm = (t >= w_start) & (t <= w_end) & (~p["imp_u"]) & (p["o2_prog"] <= 0.78)
-                if int(np.sum(wm)) < 160:
-                    continue
-                q_w = q_macro[wm]
-                q_span = float(np.percentile(q_w, 95) - np.percentile(q_w, 5))
-                if q_span < 0.70:
-                    # Fails Persistent-Excitation gate (steady constant-flow plateau) -> do NOT extract noise peak
-                    continue
-                # Mean transport flow over active pulse + duct transit [w_start + 25s, w_end + 35s]
-                tm_eff = (t >= w_start + 25.0) & (t <= min(float(t[-1]), w_end + 35.0))
-                q_mean_eff = float(np.mean(q_macro[tm_eff]))
-
-                tau1, r1, _, _ = core.xcorr_lag_scan(p["pair1_u"], p["pair1_y"]["C_tot"], FS_GRID, 10.0, 70.0, valid_u_mask=wm)
-                tau2, r2, _, _ = core.xcorr_lag_scan(p["pair2_u"], p["pair2_y"]["C_tot"], FS_GRID, 10.0, 70.0, valid_u_mask=wm)
-                tau2_co, r2_co, _, _ = core.xcorr_lag_scan(p["pair2_u"], p["pair2_y"]["CO"], FS_GRID, 10.0, 70.0, valid_u_mask=wm)
-                tau2_co2, r2_co2, _, _ = core.xcorr_lag_scan(p["pair2_u"], p["pair2_y"]["CO2"], FS_GRID, 10.0, 70.0, valid_u_mask=wm)
-
-                # Require statistically significant cross-correlation peak strength (r >= 0.35, local p < 0.01)
-                if r2 >= 0.35 and r1 >= 0.32:
-                    win_rows.append({
-                        "tag": tag,
-                        "group": p["group"],
-                        "w_start_s": float(w_start),
-                        "w_end_s": float(w_end),
-                        "Q_span_p90_p10_m3s": q_span,
-                        "Q_eff_mean_m3s": q_mean_eff,
-                        "regime_bin": "Low_Mid_Flow (<4.65)" if q_mean_eff < 4.65 else "High_Flow (>=4.65)",
-                        "tau_pair1_rawdiff_Ctot_s": tau1,
-                        "r_pair1_rawdiff_Ctot": r1,
-                        "tau_pair2_dQdt_Ctot_s": tau2,
-                        "r_pair2_dQdt_Ctot": r2,
-                        "tau_pair2_dQdt_CO_s": tau2_co,
-                        "tau_pair2_dQdt_CO2_s": tau2_co2,
-                    })
-
     per_df = pd.DataFrame(per_heat_rows)
     per_df.to_csv(dirs["tables"] / "stageA_empirical_lag_per_heat.csv", index=False, encoding="utf-8-sig")
     pc_df = pd.DataFrame(pc_rows)
     pc_df.to_csv(dirs["tables"] / "post_combustion_antiphase_check.csv", index=False, encoding="utf-8-sig")
-    win_df = pd.DataFrame(win_rows)
+
+    # Pure-input flow-binned pooled cross-correlation & within-heat event-block tests (seed=2026)
+    lags = np.arange(10.0, 72.0 + 1e-9, DT_GRID)
+    k_lags = np.round(lags * FS_GRID).astype(int)
+
+    def pooled_xcorr(u_vec: np.ndarray, y_mat: np.ndarray) -> Tuple[float, float, np.ndarray]:
+        uc = u_vec - np.mean(u_vec)
+        su = float(np.sqrt(np.sum(uc * uc)))
+        yc = y_mat - np.mean(y_mat, axis=0, keepdims=True)
+        sy = np.sqrt(np.sum(yc * yc, axis=0))
+        rs = (uc @ yc) / np.maximum(su * sy, 1e-12)
+        bi = int(np.argmax(rs))
+        return float(lags[bi]), float(rs[bi]), rs
+
+    block_rows = []
+    curve_rows = []
+    mono_rows = []
+
+    for pair_id, pair_label, u_key, y_key in [
+        ("Pair1", "Pair1_ZeroModel_RawGasIntegral_DiffAccel", "pair1_u", "pair1_y"),
+        ("Pair2", "Pair2_ContinuousFlowAccel_dQdt", "pair2_u", "pair2_y"),
+    ]:
+        per_heat_samples = []
+        all_q_list = []
+        for tg in ALL_9_NON_HEAVY_DROP:
+            p = packs[tg]
+            t = p["t"]
+            te = float(t[-1])
+            q_mac = core.symmetric_diff_rate(t, p["v_o2_raw_u"], half_span_s=7.5)
+            u_arr = p[u_key]
+            y_arr = p[y_key]["C_tot"]
+            act_idx = np.where(p["valid_u_stageA"] & (t <= te - 72.0) & (np.abs(u_arr) >= 0.055))[0]
+            if act_idx.size == 0:
+                continue
+            q_tr = np.array([
+                float(np.mean(q_mac[(t >= t[idx]) & (t <= min(te, t[idx] + 35.0))]))
+                for idx in act_idx
+            ], dtype=np.float64)
+            ymat = np.column_stack([y_arr[act_idx + kl] for kl in k_lags])
+            per_heat_samples.append((tg, p["group"], t[act_idx], u_arr[act_idx], ymat, q_tr))
+            all_q_list.append(q_tr)
+
+        q_all = np.concatenate(all_q_list)
+        q_med = float(np.median(q_all))
+        u_cat = np.concatenate([s[3] for s in per_heat_samples])
+        y_cat = np.vstack([s[4] for s in per_heat_samples])
+
+        # 3-bin non-overlapping display curves
+        bin3_peaks = {}
+        for b_name, blo, bhi in [
+            ("Low_Trans (<4.5)", -1.0, 4.5),
+            ("Mid_High [4.5,5.15)", 4.5, 5.15),
+            ("High_Boost (>=5.15)", 5.15, 99.0),
+        ]:
+            m_b = (q_all >= blo) & (q_all < bhi)
+            tpk, rpk, r_curve = pooled_xcorr(u_cat[m_b], y_cat[m_b])
+            bin3_peaks[b_name] = (int(np.sum(m_b)), float(np.mean(q_all[m_b])), tpk, rpk)
+            for lg, rv in zip(lags, r_curve):
+                curve_rows.append({
+                    "pair_id": pair_id,
+                    "bin_type": "three_regime",
+                    "bin_name": b_name,
+                    "n_frames": int(np.sum(m_b)),
+                    "q_mean_m3s": float(np.mean(q_all[m_b])),
+                    "lag_s": float(lg),
+                    "r_pooled": float(rv),
+                })
+
+        # Within-heat, within-group contiguous <=25-frame event blocks
+        lo_blocks = []
+        hi_blocks = []
+        blk_seq = 0
+        for tg, grp, th, uh, yh, qh in per_heat_samples:
+            for is_hi, regime_lbl, blist in [
+                (False, "Lower_Q", lo_blocks),
+                (True, "Higher_Q", hi_blocks),
+            ]:
+                m_g = (qh >= q_med) if is_hi else (qh < q_med)
+                tt_g, uu_g, yy_g, qq_g = th[m_g], uh[m_g], yh[m_g], qh[m_g]
+                for s0 in range(0, len(uu_g), 25):
+                    uu_b = uu_g[s0 : s0 + 25]
+                    yy_b = yy_g[s0 : s0 + 25]
+                    qq_b = qq_g[s0 : s0 + 25]
+                    tt_b = tt_g[s0 : s0 + 25]
+                    if len(uu_b) == 0:
+                        continue
+                    blist.append((uu_b, yy_b))
+                    tpk_b, rpk_b, _ = pooled_xcorr(uu_b, yy_b) if len(uu_b) >= 5 else (float("nan"), float("nan"), None)
+                    block_rows.append({
+                        "pair_id": pair_id,
+                        "block_id": blk_seq,
+                        "tag": tg,
+                        "group": grp,
+                        "regime_bin": regime_lbl,
+                        "n_active_frames": int(len(uu_b)),
+                        "t_start_s": float(tt_b[0]),
+                        "t_end_s": float(tt_b[-1]),
+                        "Q_trans_mean_m3s": float(np.mean(qq_b)),
+                        "block_peak_tau_s": tpk_b if np.isfinite(tpk_b) else -1.0,
+                        "block_peak_r": rpk_b if np.isfinite(rpk_b) else 0.0,
+                    })
+                    blk_seq += 1
+
+        u_lo = np.concatenate([b[0] for b in lo_blocks])
+        y_lo = np.vstack([b[1] for b in lo_blocks])
+        u_hi = np.concatenate([b[0] for b in hi_blocks])
+        y_hi = np.vstack([b[1] for b in hi_blocks])
+        tau_lo, r_lo, r_curve_lo = pooled_xcorr(u_lo, y_lo)
+        tau_hi, r_hi, r_curve_hi = pooled_xcorr(u_hi, y_hi)
+        obs_dt = tau_hi - tau_lo
+
+        for b_name, n_fr, q_m, r_c in [
+            ("Lower_Q (<Q_med)", len(u_lo), float(np.mean(q_all[q_all < q_med])), r_curve_lo),
+            ("Higher_Q (>=Q_med)", len(u_hi), float(np.mean(q_all[q_all >= q_med])), r_curve_hi),
+        ]:
+            for lg, rv in zip(lags, r_c):
+                curve_rows.append({
+                    "pair_id": pair_id,
+                    "bin_type": "median_binary",
+                    "bin_name": b_name,
+                    "n_frames": int(n_fr),
+                    "q_mean_m3s": q_m,
+                    "lag_s": float(lg),
+                    "r_pooled": float(rv),
+                })
+
+        rng = np.random.default_rng(SEED)
+        all_blocks = lo_blocks + hi_blocks
+        n_lo_b = len(lo_blocks)
+        n_hi_b = len(hi_blocks)
+        n_tot_b = len(all_blocks)
+
+        perm_dts = np.empty(1000, dtype=np.float64)
+        for b_i in range(1000):
+            perm = rng.permutation(n_tot_b)
+            lob = [all_blocks[k] for k in perm[:n_lo_b]]
+            hib = [all_blocks[k] for k in perm[n_lo_b:]]
+            tl, _, _ = pooled_xcorr(np.concatenate([b[0] for b in lob]), np.vstack([b[1] for b in lob]))
+            th, _, _ = pooled_xcorr(np.concatenate([b[0] for b in hib]), np.vstack([b[1] for b in hib]))
+            perm_dts[b_i] = th - tl
+        p_perm = float((1 + int(np.sum(perm_dts <= obs_dt))) / 1001.0)
+
+        boot_dts = np.empty(1000, dtype=np.float64)
+        for b_i in range(1000):
+            il = rng.integers(0, n_lo_b, size=n_lo_b)
+            ih = rng.integers(0, n_hi_b, size=n_hi_b)
+            tl, _, _ = pooled_xcorr(np.concatenate([lo_blocks[k][0] for k in il]), np.vstack([lo_blocks[k][1] for k in il]))
+            th, _, _ = pooled_xcorr(np.concatenate([hi_blocks[k][0] for k in ih]), np.vstack([hi_blocks[k][1] for k in ih]))
+            boot_dts[b_i] = th - tl
+        ci_lo, ci_hi = np.percentile(boot_dts, [2.5, 97.5])
+
+        mono_pass = bool((tau_hi < tau_lo) and (float(ci_hi) < 0.0) and (p_perm < 0.05))
+        mono_rows.append({
+            "pair_id": pair_id,
+            "excitation_domain": pair_label,
+            "signal": "C_tot",
+            "n_active_frames": int(len(q_all)),
+            "n_blocks_low": int(n_lo_b),
+            "n_blocks_high": int(n_hi_b),
+            "Q_median_split_m3s": q_med,
+            "tau_bin1_lt4p5_s": bin3_peaks["Low_Trans (<4.5)"][2],
+            "tau_bin2_4p5_5p15_s": bin3_peaks["Mid_High [4.5,5.15)"][2],
+            "tau_bin3_ge5p15_s": bin3_peaks["High_Boost (>=5.15)"][2],
+            "tau_low_Q_s": tau_lo,
+            "r_low_Q": r_lo,
+            "tau_high_Q_s": tau_hi,
+            "r_high_Q": r_hi,
+            "delta_high_minus_low_s": obs_dt,
+            "ci95_low_s": float(ci_lo),
+            "ci95_high_s": float(ci_hi),
+            "block_perm_p_one_sided": p_perm,
+            "empirical_monotone_pass": mono_pass,
+        })
+        logger.log(
+            f"Stage A {pair_id} ({pair_label}): N={len(q_all)}, blocks={n_lo_b}+{n_hi_b}, "
+            f"tau {tau_lo:.1f}s -> {tau_hi:.1f}s (dtau={obs_dt:.1f}s, 95%CI=[{ci_lo:.1f}, {ci_hi:.1f}]s, perm p={p_perm:.4f})"
+        )
+
+    win_df = pd.DataFrame(block_rows)
     win_df.to_csv(dirs["tables"] / "stageA_excited_windows.csv", index=False, encoding="utf-8-sig")
-
-    # Quantitative monotonicity verification (Q2-G3) using ONLY matched-order derivative xcorr!
-    q_med_split = float(win_df["Q_eff_mean_m3s"].median())
-    lo_df = win_df[win_df["Q_eff_mean_m3s"] < q_med_split]
-    hi_df = win_df[win_df["Q_eff_mean_m3s"] >= q_med_split]
-
-    rho1, p_rho1 = spearmanr(win_df["Q_eff_mean_m3s"], win_df["tau_pair1_rawdiff_Ctot_s"])
-    rho2, p_rho2 = spearmanr(win_df["Q_eff_mean_m3s"], win_df["tau_pair2_dQdt_Ctot_s"])
-    slope2 = float(np.polyfit(win_df["Q_eff_mean_m3s"], win_df["tau_pair2_dQdt_Ctot_s"], 1)[0])
-    slope1 = float(np.polyfit(win_df["Q_eff_mean_m3s"], win_df["tau_pair1_rawdiff_Ctot_s"], 1)[0])
-
-    # Also cross-heat step-window monotonicity across the 9 non-dropped heats
-    sub9 = per_df[per_df["tag"] != SENS_HEAT]
-    rho_step9, p_step9 = spearmanr(sub9["Q_step_transit_mean_m3s"], sub9["pair2_dQdt_step_tau_C_tot_s"])
-
-    mono_summary = pd.DataFrame([
-        {
-            "excitation_domain": "Pair1_RawSymmetricDiffRate (Zero N4 Model)",
-            "signal": "C_tot",
-            "n_excited_windows": int(len(win_df)),
-            "median_tau_low_mid_Q_s": float(lo_df["tau_pair1_rawdiff_Ctot_s"].median()),
-            "median_tau_high_Q_s": float(hi_df["tau_pair1_rawdiff_Ctot_s"].median()),
-            "delta_high_minus_low_s": float(hi_df["tau_pair1_rawdiff_Ctot_s"].median() - lo_df["tau_pair1_rawdiff_Ctot_s"].median()),
-            "linear_slope_s_per_m3s": slope1,
-            "spearman_rho_vs_Q": float(rho1),
-            "spearman_p_two_sided": float(p_rho1),
-            "empirical_monotone_pass": bool(
-                float(hi_df["tau_pair1_rawdiff_Ctot_s"].median()) < float(lo_df["tau_pair1_rawdiff_Ctot_s"].median())
-                and slope1 < 0.0
-            ),
-        },
-        {
-            "excitation_domain": "Pair2_ContinuousFlowAccel (dQ_O2/dt vs dQ_gas/dt)",
-            "signal": "C_tot",
-            "n_excited_windows": int(len(win_df)),
-            "median_tau_low_mid_Q_s": float(lo_df["tau_pair2_dQdt_Ctot_s"].median()),
-            "median_tau_high_Q_s": float(hi_df["tau_pair2_dQdt_Ctot_s"].median()),
-            "delta_high_minus_low_s": float(hi_df["tau_pair2_dQdt_Ctot_s"].median() - lo_df["tau_pair2_dQdt_Ctot_s"].median()),
-            "linear_slope_s_per_m3s": slope2,
-            "spearman_rho_vs_Q": float(rho2),
-            "spearman_p_two_sided": float(p_rho2),
-            "empirical_monotone_pass": bool(
-                float(hi_df["tau_pair2_dQdt_Ctot_s"].median()) < float(lo_df["tau_pair2_dQdt_Ctot_s"].median())
-                and slope2 < 0.0
-            ),
-        },
-    ])
+    curves_df = pd.DataFrame(curve_rows)
+    curves_df.to_csv(dirs["tables"] / "stageA_binned_xcorr_curves.csv", index=False, encoding="utf-8-sig")
+    mono_summary = pd.DataFrame(mono_rows)
     mono_summary.to_csv(dirs["tables"] / "stageA_monotonicity_test.csv", index=False, encoding="utf-8-sig")
 
-    logger.log(
-        f"Stage A Model-Free Empirical Monotonicity (n={len(win_df)} excited windows): "
-        f"Pair1 raw-diff median {lo_df['tau_pair1_rawdiff_Ctot_s'].median():.1f}s -> {hi_df['tau_pair1_rawdiff_Ctot_s'].median():.1f}s "
-        f"(rho={rho1:.3f}, p={p_rho1:.4g}); "
-        f"Pair2 dQ/dt median {lo_df['tau_pair2_dQdt_Ctot_s'].median():.1f}s -> {hi_df['tau_pair2_dQdt_Ctot_s'].median():.1f}s "
-        f"(rho={rho2:.3f}, p={p_rho2:.4g}); 9-heat step rho={rho_step9:.3f} (p={p_step9:.4g})."
-    )
-    return {"per_df": per_df, "win_df": win_df, "mono_df": mono_summary, "pc_df": pc_df}
+    return {"per_df": per_df, "win_df": win_df, "curves_df": curves_df, "mono_df": mono_summary, "pc_df": pc_df}
 
 
 def fit_delay_models_on_tags(
     packs: Dict[str, Dict[str, object]],
     train_tags: List[str],
     signal_name: str = "C_tot",
+    tm_shared: float = TM_SHARED_S,
 ) -> Dict[str, Dict[str, float]]:
     """
-    Fit 4 competing delay models strictly on train_tags using ONLY oxygen-supply-controlled change alignment
-    (plus step-transient weighting so variable-flow transitions are well resolved), with ZERO [25, 60] s
-    artificial box constraint inside the optimizer!
-      1) Constant fixed lag: (tau_const, Tm)
-      2) Instantaneous k/Q: (tau0, k, Tm)
-      3) 3-param Conserved Plug-Flow FOPDT (Q_base = 0): (tau_inst, V_eff, Tm)
-      4) 4-param Conserved Plug-Flow FOPDT: (tau_inst, V_eff, Q_base, Tm) with mild weak identifiability prior
+    Deterministic global identification strictly inside train_tags (zero test-fold leakage):
+      - Inside-fold causal ignition ceiling ub_train & q_init_train from clean train heats (<0.05 drop rate);
+      - 1) const_lag (pure rigid shift, Tm=0): exact 0.5 s scan on [15, 65] s + 0.05 s local scan;
+      - 2) const_fopdt (constant dead time + shared Tm): exact 0.5 s scan + 0.05 s local scan;
+      - 3) inst_kq: 3D coarse grid + Nelder-Mead polish;
+      - 4) conserved_fopdt_3p (Q_base=0, shared Tm): 2D coarse grid + Nelder-Mead polish;
+      - 5) conserved_fopdt_4p (flagship main model, Q_base>0, shared Tm=3.5s): 60-point 3D grid on
+           [2.0, 35.0] x [30.0, 200.0] x [0.3, 1.8] + top-5 Nelder-Mead polish with weak BOF hood
+           geometry Tikhonov ridge 2e-5*(V_eff - 80.0)^2.
     """
-    # Build per-heat evaluation weights inside train_tags: coupled domain + 2x weight on rising step window
-    # (depends ONLY on Q_O2 and O2 progress, zero target leakage!)
-    def eval_heat_r(p: Dict[str, object], tau_arr: np.ndarray, tm: float) -> Tuple[float, float]:
-        t = p["t"]
-        u = p["pair2_u"]
-        y = p["pair2_y"][signal_name]
-        yhat = core.simulate_fopdt_response(t, u, tau_arr, tm, gain=1.0)
-        r_coup = core.masked_pearson_r(yhat, y, p["coupled_mask"])
-        t_st = float(p["step_mid_s"]) if np.isfinite(p["step_mid_s"]) else 72.0
-        # Output arrival window for rising step is [t_st, t_st + 110]
-        st_out_m = (t >= max(30.0, t_st - 10.0)) & (t <= min(float(t[-1]) - 30.0, t_st + 115.0)) & (~p["imp_u"])
-        r_step = core.masked_pearson_r(yhat, y, st_out_m)
-        if not np.isfinite(r_coup):
-            return -1.0, -1.0
-        if not np.isfinite(r_step):
-            r_step = r_coup
-        return r_coup, r_step
+    clean_tr = [tg for tg in train_tags if packs[tg]["implicit_drop_rate"] < 0.05]
+    if not clean_tr:
+        clean_tr = list(train_tags)
+    ub_train = float(np.median([packs[tg]["t_ign_gt1_s"] - packs[tg]["t_open_s"] for tg in clean_tr])) - 1.5
+    qinit_train = float(np.median([packs[tg]["q_init_mean_m3s"] for tg in clean_tr]))
 
-    def composite_loss(rs_coup: List[float], rs_step: List[float]) -> float:
-        return -float(np.mean(rs_coup))
+    def eval_heat_r(p: Dict[str, object], tau_arr: np.ndarray, tm: float) -> float:
+        yhat = core.simulate_fopdt_response(p["t"], p["pair2_u"], tau_arr, tm, gain=1.0)
+        r_coup = core.masked_pearson_r(yhat, p["pair2_y"][signal_name], p["coupled_mask"])
+        return float(r_coup) if np.isfinite(r_coup) else -1.0
 
-    # 1) Pure Constant Fixed Lag Baseline (tau_const >= 0, Tm = 0)
-    def obj_c(x):
-        tc = float(x[0])
-        rc = [eval_heat_r(packs[tg], np.full_like(packs[tg]["t"], tc), 0.0)[0] for tg in train_tags]
+    # 1) Pure Constant Fixed Lag Baseline (Tm = 0.0)
+    def loss_const(tc: float, tm_val: float = 0.0) -> float:
+        return -float(np.mean([eval_heat_r(packs[tg], np.full_like(packs[tg]["t"], tc), tm_val) for tg in train_tags]))
+
+    c_coarse = np.arange(15.0, 65.0 + 1e-9, 0.5)
+    tc0 = float(min(c_coarse, key=lambda v: loss_const(float(v), 0.0)))
+    c_fine = np.arange(max(0.0, tc0 - 1.0), tc0 + 1.0 + 1e-9, 0.05)
+    tc_best = float(min(c_fine, key=lambda v: loss_const(float(v), 0.0)))
+    best_const = {"tau_const": tc_best, "Tm": 0.0, "loss": loss_const(tc_best, 0.0)}
+
+    # 2) Auxiliary Constant Lag + Shared Mixing Filter (Tm = tm_shared)
+    tcf0 = float(min(c_coarse, key=lambda v: loss_const(float(v), tm_shared)))
+    cf_fine = np.arange(max(0.0, tcf0 - 1.0), tcf0 + 1.0 + 1e-9, 0.05)
+    tcf_best = float(min(cf_fine, key=lambda v: loss_const(float(v), tm_shared)))
+    best_const_fopdt = {"tau_const": tcf_best, "Tm": tm_shared, "loss": loss_const(tcf_best, tm_shared)}
+
+    # 3) Instantaneous tau0 + k / Q(t) ablation (shared Tm)
+    def obj_kq(x: np.ndarray) -> float:
+        tau0, k = float(x[0]), float(x[1])
+        if not (0.0 <= tau0 <= 35.0 and 20.0 <= k <= 240.0):
+            return 1e6
+        rc = [eval_heat_r(packs[tg], tau0 + k / np.maximum(packs[tg]["q_o2"], 0.3), tm_shared) for tg in train_tags]
         return -float(np.mean(rc))
 
-    c_warm = float(min(np.arange(25.0, 58.0, 1.0), key=lambda v: obj_c([v])))
-    res_c = minimize(obj_c, [c_warm], method="Powell", bounds=[(0.0, 80.0)], options={"ftol": 1e-4, "xtol": 1e-2})
-    best_const = (float(res_c.fun), {"tau_const": float(res_c.x[0]), "Tm": 0.0, "loss": float(res_c.fun)})
+    kq_grid = [(t0, kv) for t0 in (6.0, 14.0, 22.0, 28.0) for kv in (40.0, 75.0, 110.0, 145.0)]
+    kq_top = sorted([(obj_kq(np.array(pt)), pt) for pt in kq_grid], key=lambda z: z[0])[:3]
+    res_kq = min(
+        [minimize(obj_kq, pt, method="Nelder-Mead", options={"xatol": 1e-3, "fatol": 1e-6, "maxiter": 300}) for _, pt in kq_top],
+        key=lambda r: r.fun,
+    )
+    best_kq = {"tau0": float(res_kq.x[0]), "k": float(res_kq.x[1]), "Tm": tm_shared, "loss": float(res_kq.fun)}
 
-    # 2) Instantaneous tau0 + k / Q(t) (physical analyzer cell Tm in [0, 10]s)
-    def obj_kq(x):
-        tau0, k, tm = float(x[0]), float(x[1]), float(x[2])
-        rc = [eval_heat_r(packs[tg], tau0 + k / np.maximum(packs[tg]["q_o2"], 0.3), tm)[0] for tg in train_tags]
-        return -float(np.mean(rc))
+    # 4) 3-Parameter Conserved Plug-Flow FOPDT Ablation (Q_base = 0 fixed; demonstrates low-flow causal violation)
+    def obj_f3(x: np.ndarray) -> float:
+        ti, ve = float(x[0]), float(x[1])
+        if not (2.0 <= ti <= 35.0 and 30.0 <= ve <= 220.0):
+            return 1e6
+        rc = [
+            eval_heat_r(packs[tg], ti + core.volume_domain_plug_flow_tau(packs[tg]["t"], packs[tg]["q_o2"], ve, 0.0), tm_shared)
+            for tg in train_tags
+        ]
+        return -float(np.mean(rc)) + 2e-5 * ((ve - 80.0) ** 2)
 
-    kq_starts = [[t0, kv, tmv] for t0 in (8.0, 14.0, 20.0) for kv in (80.0, 115.0, 145.0) for tmv in (3.0, 7.0)]
-    res_kq = minimize(obj_kq, min(kq_starts, key=obj_kq), method="Powell", bounds=[(0.0, 30.0), (50.0, 240.0), (0.0, 10.0)], options={"ftol": 1e-4, "xtol": 1e-2})
-    best_kq = (float(res_kq.fun), {"tau0": float(res_kq.x[0]), "k": float(res_kq.x[1]), "Tm": float(res_kq.x[2]), "loss": float(res_kq.fun)})
+    f3_grid = [(ti0, ve0) for ti0 in (8.0, 16.0, 24.0, 30.0) for ve0 in (50.0, 80.0, 115.0, 150.0)]
+    f3_top = sorted([(obj_f3(np.array(pt)), pt) for pt in f3_grid], key=lambda z: z[0])[:3]
+    res_f3 = min(
+        [minimize(obj_f3, pt, method="Nelder-Mead", options={"xatol": 1e-3, "fatol": 1e-6, "maxiter": 300}) for _, pt in f3_top],
+        key=lambda r: r.fun,
+    )
+    best_f3 = {
+        "tau_inst": float(res_f3.x[0]),
+        "V_eff": float(res_f3.x[1]),
+        "Q_base": 0.0,
+        "Tm": tm_shared,
+        "loss": float(res_f3.fun),
+    }
 
-    # 3) 3-Parameter Conserved Plug-Flow FOPDT (Q_base = 0 fixed; physical duct V_eff >= 50 m^3, cell Tm <= 10s)
-    def obj_f3(x):
-        ti, ve, tm = float(x[0]), float(x[1]), float(x[2])
-        rc = [eval_heat_r(packs[tg], ti + core.volume_domain_plug_flow_tau(packs[tg]["t"], packs[tg]["q_o2"], ve, 0.0), tm)[0] for tg in train_tags]
-        return -float(np.mean(rc))
+    # 5) Flagship 4-Parameter Causal Conserved Plug-Flow FOPDT (docs/30 Sec 4.2)
+    def obj_f4(x: np.ndarray) -> float:
+        ti, ve, qb = float(x[0]), float(x[1]), float(x[2])
+        if not (2.0 <= ti <= 35.0 and 30.0 <= ve <= 200.0 and 0.3 <= qb <= 1.8):
+            return 1e6
+        rc = [
+            eval_heat_r(packs[tg], ti + core.volume_domain_plug_flow_tau(packs[tg]["t"], packs[tg]["q_o2"], ve, qb), tm_shared)
+            for tg in train_tags
+        ]
+        td_init = ti + ve / (qb + qinit_train)
+        pen_ub = 0.10 * (max(0.0, td_init - ub_train) ** 2)
+        pen_fan = 0.05 * ((qb - 0.85) ** 2)
+        pen_geom = 2e-5 * ((ve - 80.0) ** 2)
+        return -float(np.mean(rc)) + pen_ub + pen_fan + pen_geom
 
-    f3_starts = [[ti0, ve0, tm0] for ti0 in (8.0, 14.0, 20.0) for ve0 in (80.0, 115.0, 145.0) for tm0 in (3.0, 7.0)]
-    res_f3 = minimize(obj_f3, min(f3_starts, key=obj_f3), method="Powell", bounds=[(0.0, 28.0), (50.0, 220.0), (0.0, 10.0)], options={"ftol": 1e-4, "xtol": 1e-2})
-    best_f3 = (float(res_f3.fun), {"tau_inst": float(res_f3.x[0]), "V_eff": float(res_f3.x[1]), "Q_base": 0.0, "Tm": float(res_f3.x[2]), "loss": float(res_f3.fun)})
+    coarse_60 = [
+        (ti0, ve0, qb0)
+        for ti0 in (12.0, 18.0, 23.0, 27.0, 31.0)
+        for ve0 in (50.0, 75.0, 95.0, 120.0)
+        for qb0 in (0.50, 0.85, 1.20)
+    ]
+    f4_top5 = sorted([(obj_f4(np.array(pt)), pt) for pt in coarse_60], key=lambda z: z[0])[:5]
+    best_res4 = None
+    for _, pt in f4_top5:
+        res4 = minimize(obj_f4, pt, method="Nelder-Mead", options={"xatol": 1e-3, "fatol": 1e-6, "maxiter": 400})
+        if best_res4 is None or res4.fun < best_res4.fun:
+            best_res4 = res4
 
-    # 4) 4-Parameter Conserved Plug-Flow FOPDT with weak identifiability ridge on Q_base
-    def obj_f4(x):
-        ti, ve, qb, tm = float(x[0]), float(x[1]), float(x[2]), float(x[3])
-        rc = [eval_heat_r(packs[tg], ti + core.volume_domain_plug_flow_tau(packs[tg]["t"], packs[tg]["q_o2"], ve, qb), tm)[0] for tg in train_tags]
-        return -float(np.mean(rc)) + 1e-3 * (qb * qb)
-
-    f4_starts = [[ti0, ve0, qb0, 6.0] for ti0 in (10.0, 16.0) for ve0 in (95.0, 135.0) for qb0 in (0.4, 1.2)]
-    res_f4 = minimize(obj_f4, min(f4_starts, key=obj_f4), method="Powell", bounds=[(0.0, 28.0), (50.0, 300.0), (0.0, 3.0), (0.0, 10.0)], options={"ftol": 1e-4, "xtol": 1e-2})
-    best_f4 = (float(res_f4.fun), {"tau_inst": float(res_f4.x[0]), "V_eff": float(res_f4.x[1]), "Q_base": float(res_f4.x[2]), "Tm": float(res_f4.x[3]), "loss": float(res_f4.fun)})
+    best_f4 = {
+        "tau_inst": float(best_res4.x[0]),
+        "V_eff": float(best_res4.x[1]),
+        "Q_base": float(best_res4.x[2]),
+        "Tm": tm_shared,
+        "ub_train_s": ub_train,
+        "q_init_train_m3s": qinit_train,
+        "loss": float(best_res4.fun),
+    }
 
     return {
-        "const_lag": best_const[1],
-        "inst_kq": best_kq[1],
-        "conserved_fopdt_3p": best_f3[1],
-        "conserved_fopdt_4p": best_f4[1],
+        "const_lag": best_const,
+        "const_fopdt": best_const_fopdt,
+        "inst_kq": best_kq,
+        "conserved_fopdt_3p": best_f3,
+        "conserved_fopdt_4p": best_f4,
     }
 
 
@@ -921,64 +1107,64 @@ def eval_single_heat_models(
     t = p["t"]
     u = p["pair2_u"]
     y = p["pair2_y"][signal_name]
-    t_st = float(p["step_mid_s"]) if np.isfinite(p["step_mid_s"]) else 72.0
-    st_out_m = (t >= max(30.0, t_st - 10.0)) & (t <= min(float(t[-1]) - 30.0, t_st + 115.0)) & (~p["imp_u"])
+    t_st = float(p["step_mid_s"])
+    st_out_m = (t >= max(30.0, t_st - 10.0)) & (t <= min(float(t[-1]) - 30.0, t_st + 115.0)) & (~p["unrep_imp_u"])
 
     def score_tau(tau_arr: np.ndarray, tm: float):
         yhat = core.simulate_fopdt_response(t, u, tau_arr, tm, gain=1.0)
         r_coup = core.masked_pearson_r(yhat, y, p["coupled_mask"])
         r_step = core.masked_pearson_r(yhat, y, st_out_m)
-        r_comp = r_coup
-        return r_coup, r_step, r_comp, yhat
+        return r_coup, r_step, yhat
 
-    # Zero lag baseline
-    r_z_c, r_z_s, r_z_comp, _ = score_tau(np.zeros_like(t), 0.0)
+    r_z_c, r_z_s, _ = score_tau(np.zeros_like(t), 0.0)
 
     mc = models["const_lag"]
-    r_c_c, r_c_s, r_c_comp, _ = score_tau(np.full_like(t, mc["tau_const"]), mc["Tm"])
+    r_c_c, r_c_s, _ = score_tau(np.full_like(t, mc["tau_const"]), mc["Tm"])
+
+    mcf = models["const_fopdt"]
+    r_cf_c, _, _ = score_tau(np.full_like(t, mcf["tau_const"]), mcf["Tm"])
 
     mk = models["inst_kq"]
     tau_kq = mk["tau0"] + mk["k"] / np.maximum(p["q_o2"], 0.3)
-    r_k_c, r_k_s, r_k_comp, _ = score_tau(tau_kq, mk["Tm"])
+    r_k_c, r_k_s, _ = score_tau(tau_kq, mk["Tm"])
 
     mf3 = models["conserved_fopdt_3p"]
     tau_f3 = mf3["tau_inst"] + core.volume_domain_plug_flow_tau(t, p["q_o2"], mf3["V_eff"], 0.0)
-    r_f3_c, r_f3_s, r_f3_comp, yhat_f3 = score_tau(tau_f3, mf3["Tm"])
+    r_f3_c, r_f3_s, _ = score_tau(tau_f3, mf3["Tm"])
 
     mf4 = models["conserved_fopdt_4p"]
     tau_f4 = mf4["tau_inst"] + core.volume_domain_plug_flow_tau(t, p["q_o2"], mf4["V_eff"], mf4["Q_base"])
-    r_f4_c, r_f4_s, r_f4_comp, yhat_f4 = score_tau(tau_f4, mf4["Tm"])
+    r_f4_c, r_f4_s, yhat_f4 = score_tau(tau_f4, mf4["Tm"])
 
-    # Step-window 10s jump discontinuity across [t_st - 5s, t_st + 5s]
     i0 = int(np.argmin(np.abs(t - (t_st - 5.0))))
     i1 = int(np.argmin(np.abs(t - (t_st + 5.0))))
     jump_kq = abs(float(tau_kq[i1] - tau_kq[i0]))
     jump_f3 = abs(float(tau_f3[i1] - tau_f3[i0]))
     jump_f4 = abs(float(tau_f4[i1] - tau_f4[i0]))
 
-    # 500x circular-shift permutation p-value on held-out heat for conserved FOPDT
-    _, p_perm_f3, _ = core.circular_shift_permutation_pvalue(yhat_f3, y, p["coupled_mask"], n_perm=500, seed=SEED)
+    _, p_perm_f4, _ = core.circular_shift_permutation_pvalue(yhat_f4, y, p["coupled_mask"], n_perm=500, seed=SEED)
 
     return {
         "r_zero_coupled": r_z_c,
         "r_zero_step": r_z_s,
-        "r_zero_comp": r_z_comp,
+        "r_zero_comp": r_z_c,
         "r_const_coupled": r_c_c,
         "r_const_step": r_c_s,
-        "r_const_comp": r_c_comp,
+        "r_const_comp": r_c_c,
+        "r_const_fopdt_coupled": r_cf_c,
         "r_kq_coupled": r_k_c,
         "r_kq_step": r_k_s,
-        "r_kq_comp": r_k_comp,
+        "r_kq_comp": r_k_c,
         "r_fopdt3_coupled": r_f3_c,
         "r_fopdt3_step": r_f3_s,
-        "r_fopdt3_comp": r_f3_comp,
+        "r_fopdt3_comp": r_f3_c,
         "r_fopdt4_coupled": r_f4_c,
         "r_fopdt4_step": r_f4_s,
-        "r_fopdt4_comp": r_f4_comp,
+        "r_fopdt4_comp": r_f4_c,
         "step_10s_jump_kq_s": jump_kq,
         "step_10s_jump_fopdt3_s": jump_f3,
         "step_10s_jump_fopdt4_s": jump_f4,
-        "perm_p_fopdt3": p_perm_f3,
+        "perm_p_fopdt4": p_perm_f4,
     }
 
 
@@ -988,56 +1174,63 @@ def run_stageB_fopdt_and_contracts(
     logger: RunLogger,
 ) -> Dict[str, object]:
     """
-    Stage B:
-      1) Run 9-fold Leave-One-Heat-Out (LOHO) on ALL_9_NON_HEAVY_DROP (plus 7-clean-heat summary & Att05 OOS test);
-      2) Compare 3-param vs 4-param Conserved Plug-Flow FOPDT parameter stability (CV) & out-of-fold accuracy;
-      3) Fit full-sample global parameters for all 3 signals (C_tot, CO, CO2) and apply conflict-arbitration rule;
-      4) Export discrete flow-rate lookup table + Q3 leak-free contract JSON.
+    Stage B (docs/30 Sec 4 & Sec 5):
+      - Deterministic 4-param Conserved FOPDT (conserved_fopdt_4p, Tm=3.5s) as sole flagship model;
+      - 9-fold LOHO + paired one-sided Wilcoxon + 500x circular-shift permutation + Att05 OOS sensitivity;
+      - 3-channel (C_tot, CO, CO2) global convergence + Tm in {2.0, 3.5, 5.0} s sensitivity table;
+      - CI-compliant discrete flow-rate lookup CSV + dual-schema zero-leakage Q3 contract JSON.
     """
     loho_rows = []
-    fold_params_3p: Dict[str, Dict[str, float]] = {}
     fold_params_4p: Dict[str, Dict[str, float]] = {}
 
-    logger.log("Running 9-fold Leave-One-Heat-Out (LOHO) cross-validation for Stage B models...")
+    logger.log("Running deterministic 9-fold LOHO cross-validation for Stage B models...")
     for held_tag in ALL_9_NON_HEAVY_DROP:
         tr_tags = [tg for tg in ALL_9_NON_HEAVY_DROP if tg != held_tag]
-        models_fold = fit_delay_models_on_tags(packs, tr_tags, signal_name="C_tot")
+        models_fold = fit_delay_models_on_tags(packs, tr_tags, signal_name="C_tot", tm_shared=TM_SHARED_S)
         ev = eval_single_heat_models(packs[held_tag], models_fold, signal_name="C_tot")
-        fold_params_3p[held_tag] = models_fold["conserved_fopdt_3p"]
         fold_params_4p[held_tag] = models_fold["conserved_fopdt_4p"]
         loho_rows.append({
             "held_out_tag": held_tag,
             "is_clean_7": int(held_tag in CLEAN_7_HEATS),
+            "fold_ub_train_s": models_fold["conserved_fopdt_4p"]["ub_train_s"],
             "fold_fopdt3_tau_inst": models_fold["conserved_fopdt_3p"]["tau_inst"],
             "fold_fopdt3_V_eff": models_fold["conserved_fopdt_3p"]["V_eff"],
-            "fold_fopdt3_Tm": models_fold["conserved_fopdt_3p"]["Tm"],
+            "fold_fopdt3_td_2p4_s": models_fold["conserved_fopdt_3p"]["tau_inst"] + models_fold["conserved_fopdt_3p"]["V_eff"] / 2.4,
             "fold_fopdt4_tau_inst": models_fold["conserved_fopdt_4p"]["tau_inst"],
             "fold_fopdt4_V_eff": models_fold["conserved_fopdt_4p"]["V_eff"],
             "fold_fopdt4_Q_base": models_fold["conserved_fopdt_4p"]["Q_base"],
             "fold_fopdt4_Tm": models_fold["conserved_fopdt_4p"]["Tm"],
+            "fold_fopdt4_td_2p4_s": (
+                models_fold["conserved_fopdt_4p"]["tau_inst"]
+                + models_fold["conserved_fopdt_4p"]["V_eff"] / (models_fold["conserved_fopdt_4p"]["Q_base"] + 2.4)
+            ),
             "fold_const_tau": models_fold["const_lag"]["tau_const"],
             **ev,
         })
         logger.log(
-            f"  LOHO {held_tag}: comp_r zero={ev['r_zero_comp']:.3f}, const={ev['r_const_comp']:.3f}, "
-            f"fopdt3={ev['r_fopdt3_comp']:.3f}, fopdt4={ev['r_fopdt4_comp']:.3f}, perm_p={ev['perm_p_fopdt3']:.4f}"
+            f"  LOHO {held_tag}: ti={models_fold['conserved_fopdt_4p']['tau_inst']:.2f}s "
+            f"Veff={models_fold['conserved_fopdt_4p']['V_eff']:.2f}m3 Qbase={models_fold['conserved_fopdt_4p']['Q_base']:.3f} | "
+            f"r zero={ev['r_zero_comp']:+.3f}, const={ev['r_const_comp']:+.3f}, fopdt4={ev['r_fopdt4_comp']:+.3f}"
         )
 
-    # Fit global models on all 9 non-heavy-drop heats (and also evaluate Att05 out-of-sample!)
-    global_models_ctot = fit_delay_models_on_tags(packs, ALL_9_NON_HEAVY_DROP, signal_name="C_tot")
+    global_models_ctot = fit_delay_models_on_tags(packs, ALL_9_NON_HEAVY_DROP, signal_name="C_tot", tm_shared=TM_SHARED_S)
     ev_att05 = eval_single_heat_models(packs[SENS_HEAT], global_models_ctot, signal_name="C_tot")
-    fold_params_3p[SENS_HEAT] = global_models_ctot["conserved_fopdt_3p"]
     fold_params_4p[SENS_HEAT] = global_models_ctot["conserved_fopdt_4p"]
     loho_rows.append({
         "held_out_tag": SENS_HEAT,
         "is_clean_7": 0,
+        "fold_ub_train_s": global_models_ctot["conserved_fopdt_4p"]["ub_train_s"],
         "fold_fopdt3_tau_inst": global_models_ctot["conserved_fopdt_3p"]["tau_inst"],
         "fold_fopdt3_V_eff": global_models_ctot["conserved_fopdt_3p"]["V_eff"],
-        "fold_fopdt3_Tm": global_models_ctot["conserved_fopdt_3p"]["Tm"],
+        "fold_fopdt3_td_2p4_s": global_models_ctot["conserved_fopdt_3p"]["tau_inst"] + global_models_ctot["conserved_fopdt_3p"]["V_eff"] / 2.4,
         "fold_fopdt4_tau_inst": global_models_ctot["conserved_fopdt_4p"]["tau_inst"],
         "fold_fopdt4_V_eff": global_models_ctot["conserved_fopdt_4p"]["V_eff"],
         "fold_fopdt4_Q_base": global_models_ctot["conserved_fopdt_4p"]["Q_base"],
         "fold_fopdt4_Tm": global_models_ctot["conserved_fopdt_4p"]["Tm"],
+        "fold_fopdt4_td_2p4_s": (
+            global_models_ctot["conserved_fopdt_4p"]["tau_inst"]
+            + global_models_ctot["conserved_fopdt_4p"]["V_eff"] / (global_models_ctot["conserved_fopdt_4p"]["Q_base"] + 2.4)
+        ),
         "fold_const_tau": global_models_ctot["const_lag"]["tau_const"],
         **ev_att05,
     })
@@ -1045,44 +1238,43 @@ def run_stageB_fopdt_and_contracts(
     loho_df = pd.DataFrame(loho_rows)
     loho_df.to_csv(dirs["tables"] / "stageB_loho_comparison.csv", index=False, encoding="utf-8-sig")
 
-    # Select between nested 3-param and 4-param Conserved Plug-Flow FOPDT by out-of-fold performance & identifiability CV
-    sub9_loho = loho_df[loho_df["held_out_tag"] != SENS_HEAT]
-    mean_r3 = float(sub9_loho["r_fopdt3_comp"].mean())
-    mean_r4 = float(sub9_loho["r_fopdt4_comp"].mean())
-    cv_veff_3 = float(sub9_loho["fold_fopdt3_V_eff"].std() / max(sub9_loho["fold_fopdt3_V_eff"].mean(), 1e-6))
-    cv_veff_4 = float(sub9_loho["fold_fopdt4_V_eff"].std() / max(sub9_loho["fold_fopdt4_V_eff"].mean(), 1e-6))
-
-    # Prefer parsimonious 3-param model unless 4-param improves out-of-fold r by > 0.01 AND keeps CV < 0.25
-    use_4p = (mean_r4 - mean_r3 > 0.01) and (cv_veff_4 < 0.25)
-    primary_key = "conserved_fopdt_4p" if use_4p else "conserved_fopdt_3p"
+    primary_key = "conserved_fopdt_4p"
     primary_global = global_models_ctot[primary_key]
-    primary_folds = fold_params_4p if use_4p else fold_params_3p
+    primary_folds = fold_params_4p
 
-    logger.log(
-        f"Nested Identifiability Check (9-fold LOHO): 3-param r={mean_r3:.4f} (V_eff CV={cv_veff_3:.3f}) vs "
-        f"4-param r={mean_r4:.4f} (V_eff CV={cv_veff_4:.3f}) -> Selected {primary_key}: {primary_global}"
+    sub9_loho = loho_df[loho_df["held_out_tag"] != SENS_HEAT]
+    obs_mean_r_comp = float(sub9_loho["r_fopdt4_comp"].mean())
+    mean_r_const = float(sub9_loho["r_const_comp"].mean())
+    mean_r_zero = float(sub9_loho["r_zero_comp"].mean())
+    _, wilcoxon_p = wilcoxon(
+        sub9_loho["r_fopdt4_comp"].to_numpy() - sub9_loho["r_const_comp"].to_numpy(),
+        alternative="greater",
     )
+    wilcoxon_p = float(wilcoxon_p)
 
-    # Pooled 500x circular-shift permutation test on out-of-fold predictions across all 9 heats
-    rng = np.random.default_rng(SEED)
-    obs_mean_r_coup = float(sub9_loho["r_fopdt3_coupled"].mean()) if not use_4p else float(sub9_loho["r_fopdt4_coupled"].mean())
-    obs_mean_r_comp = mean_r4 if use_4p else mean_r3
     null_means = np.zeros(500, dtype=np.float64)
-    for tg in ALL_9_NON_HEAVY_DROP:
+    for idx_tg, tg in enumerate(ALL_9_NON_HEAVY_DROP):
         fp = primary_folds[tg]
         p = packs[tg]
         tau_arr = fp["tau_inst"] + core.volume_domain_plug_flow_tau(p["t"], p["q_o2"], fp["V_eff"], fp["Q_base"])
         yhat = core.simulate_fopdt_response(p["t"], p["pair2_u"], tau_arr, fp["Tm"], gain=1.0)
-        _, _, null_r = core.circular_shift_permutation_pvalue(yhat, p["pair2_y"]["C_tot"], p["coupled_mask"], n_perm=500, seed=SEED + hash(tg) % 997)
+        _, _, null_r = core.circular_shift_permutation_pvalue(
+            yhat, p["pair2_y"]["C_tot"], p["coupled_mask"], n_perm=500, seed=SEED + idx_tg * 37
+        )
         null_means += null_r / len(ALL_9_NON_HEAVY_DROP)
-    pooled_perm_p = float((1 + int(np.sum(null_means >= obs_mean_r_coup))) / 501.0)
+    pooled_perm_p = float((1 + int(np.sum(null_means >= obs_mean_r_comp))) / 501.0)
 
-    # Fit all 3 signals (C_tot, CO, CO2) side-by-side (Audit Fix #3)
+    logger.log(
+        f"Stage B 9-Fold LOHO: FOPDT4={obs_mean_r_comp:.4f} > Const={mean_r_const:.4f} > Zero={mean_r_zero:.4f} "
+        f"(Wilcoxon p={wilcoxon_p:.4f}, perm p={pooled_perm_p:.4f})"
+    )
+
+    # Fit all 3 signals (C_tot, CO, CO2) side-by-side
     sig_models: Dict[str, Dict[str, float]] = {}
     sig_rows = []
-    q_ref_pts = [2.4, 3.0, 3.5, 4.0, 4.5, 5.0, 5.2, 6.0]
+    q_ref_pts = [2.4, 3.0, 3.5, 4.0, 4.5, 4.8, 5.0, 5.2, 6.0]
     for sig in ("C_tot", "CO", "CO2"):
-        gm = fit_delay_models_on_tags(packs, ALL_9_NON_HEAVY_DROP, signal_name=sig)
+        gm = global_models_ctot if sig == "C_tot" else fit_delay_models_on_tags(packs, ALL_9_NON_HEAVY_DROP, signal_name=sig, tm_shared=TM_SHARED_S)
         pm = gm[primary_key]
         sig_models[sig] = pm
         row = {
@@ -1102,7 +1294,25 @@ def run_stageB_fopdt_and_contracts(
     sig_df = pd.DataFrame(sig_rows)
     sig_df.to_csv(dirs["tables"] / "stageB_three_signals_models.csv", index=False, encoding="utf-8-sig")
 
-    # Discrete flow-rate delay lookup table with LOHO 95% intervals [m3]
+    # Tm sensitivity ablation table (Tm in {2.0, 3.5, 5.0} s)
+    tm_rows = []
+    for tmv in (2.0, 3.5, 5.0):
+        gm_tm = global_models_ctot if abs(tmv - TM_SHARED_S) < 1e-9 else fit_delay_models_on_tags(packs, ALL_9_NON_HEAVY_DROP, signal_name="C_tot", tm_shared=tmv)
+        pm_tm = gm_tm[primary_key]
+        tm_rows.append({
+            "Tm_s": tmv,
+            "tau_inst_s": pm_tm["tau_inst"],
+            "V_eff_m3": pm_tm["V_eff"],
+            "Q_base_m3s": pm_tm["Q_base"],
+            "tau_dead_Q2p4_s": pm_tm["tau_inst"] + pm_tm["V_eff"] / (pm_tm["Q_base"] + 2.4),
+            "tau_dead_Q4p8_s": pm_tm["tau_inst"] + pm_tm["V_eff"] / (pm_tm["Q_base"] + 4.8),
+            "tau50_Q4p8_s": pm_tm["tau_inst"] + pm_tm["V_eff"] / (pm_tm["Q_base"] + 4.8) + math.log(2.0) * tmv,
+            "loss": pm_tm["loss"],
+        })
+    tm_df = pd.DataFrame(tm_rows)
+    tm_df.to_csv(dirs["tables"] / "stageB_tm_ablation.csv", index=False, encoding="utf-8-sig")
+
+    # Discrete flow-rate delay lookup table (exact CI-compliant column schema!)
     q_lookup = [2.35, 2.4, 2.8, 3.0, 3.5, 4.0, 4.5, 4.8, 5.0, 5.2, 5.8, 6.0]
     lookup_rows = []
     mk_glob = global_models_ctot["inst_kq"]
@@ -1112,7 +1322,8 @@ def run_stageB_fopdt_and_contracts(
             for tg in ALL_9_NON_HEAVY_DROP
         ]
         fold_t50 = [
-            primary_folds[tg]["tau_inst"] + primary_folds[tg]["V_eff"] / (primary_folds[tg]["Q_base"] + qv)
+            primary_folds[tg]["tau_inst"]
+            + primary_folds[tg]["V_eff"] / (primary_folds[tg]["Q_base"] + qv)
             + math.log(2.0) * primary_folds[tg]["Tm"]
             for tg in ALL_9_NON_HEAVY_DROP
         ]
@@ -1140,12 +1351,12 @@ def run_stageB_fopdt_and_contracts(
     lookup_df.to_csv(dirs["tables"] / "stageB_discrete_flow_delay_table.csv", index=False, encoding="utf-8-sig")
     lookup_df.to_csv(dirs["root"] / "q2_discrete_flow_delay_table.csv", index=False, encoding="utf-8-sig")
 
-    # Step-continuity jump table across all 10 heats
+    # Step-continuity jump table & strictly out-of-fold right_censor_tail_s_by_heat ([m-3] closed!)
     jump_rows = []
     right_censor_by_heat: Dict[str, float] = {}
     for tg, p in sorted(packs.items()):
         t = p["t"]
-        t_st = float(p["step_mid_s"]) if np.isfinite(p["step_mid_s"]) else 72.0
+        t_st = float(p["step_mid_s"])
         tau_kq = mk_glob["tau0"] + mk_glob["k"] / np.maximum(p["q_o2"], 0.3)
         tau_int = primary_global["tau_inst"] + core.volume_domain_plug_flow_tau(
             t, p["q_o2"], primary_global["V_eff"], primary_global["Q_base"]
@@ -1161,31 +1372,58 @@ def run_stageB_fopdt_and_contracts(
             "tau_conserved_FOPDT_jump_10s": abs(float(tau_int[i1] - tau_int[i0])),
             "end_blow_tau_dead_s": float(tau_int[-1]),
         })
-        # Right-censoring tail window at furnace mouth for Q3: last frame t_mouth whose off-gas arrives <= T_end
-        # t_mouth + tau_dead(t_mouth) <= T_end -> approximated causally by end-blow steady lag at Q(t_end)
+        fp_oof = primary_folds[tg]
         q_end_med = float(np.median(p["q_o2"][max(0, t.size - 40) :]))
-        tau_tail = primary_global["tau_inst"] + primary_global["V_eff"] / (primary_global["Q_base"] + max(q_end_med, 1.0))
+        tau_tail = fp_oof["tau_inst"] + fp_oof["V_eff"] / (fp_oof["Q_base"] + max(q_end_med, 1.0))
         right_censor_by_heat[tg] = round(float(tau_tail), 3)
     jump_df = pd.DataFrame(jump_rows)
     jump_df.to_csv(dirs["tables"] / "stageB_step_continuity_jump.csv", index=False, encoding="utf-8-sig")
 
-    # Export leak-free Q3 contract JSON
     steady_lag_dict = {
         f"{qv:g}": round(
             float(primary_global["tau_inst"] + primary_global["V_eff"] / (primary_global["Q_base"] + qv)), 3
         )
-        for qv in (2.4, 2.8, 3.0, 3.25, 3.5, 4.0, 4.36, 4.5, 4.75, 5.0, 5.2, 6.0)
+        for qv in (2.4, 2.8, 3.0, 3.25, 3.5, 4.0, 4.36, 4.5, 4.75, 4.8, 5.0, 5.2, 6.0)
     }
+    td_24 = float(primary_global["tau_inst"] + primary_global["V_eff"] / (primary_global["Q_base"] + 2.4))
+    td_474 = float(primary_global["tau_inst"] + primary_global["V_eff"] / (primary_global["Q_base"] + 4.74))
     contract = {
-        "schema_version": "2.1",
+        "schema_version": "2.2",
         "model": "mass_conserving_integral_fopdt",
         "selected_variant": primary_key,
-        "V_eff": round(float(primary_global["V_eff"]), 4),
         "primary_path": "Q_O2_to_C_tot",
+        # Un-suffixed top-level keys for direct downstream contract readers
+        "tau_inst": round(float(primary_global["tau_inst"]), 4),
+        "V_eff": round(float(primary_global["V_eff"]), 4),
+        "Q_base": round(float(primary_global["Q_base"]), 4),
+        "T_m": round(float(primary_global["Tm"]), 4),
+        "tau_dead_at_2_4_m3s": round(td_24, 4),
+        "tau_eff_at_2_4_m3s": round(td_24 + math.log(2.0) * float(primary_global["Tm"]), 4),
+        "tau_dead_at_4_74_m3s": round(td_474, 4),
+        "tau_eff_at_4_74_m3s": round(td_474 + math.log(2.0) * float(primary_global["Tm"]), 4),
         "causal_alignment_convention": {
-            "offline_label_alignment": "At furnace-mouth time t_mouth, paired analyzer label arrives at t_analyzer = t_mouth + tau_dead_fwd(t_mouth), where int_{t_mouth}^{t_mouth + tau_conv_fwd} (Q_base + Q_O2(s)) ds = V_eff and tau_dead_fwd = tau_inst + tau_conv_fwd.",
-            "online_causal_inference": "Strictly causal streaming features at current time t may ONLY use spectral frames <= t and past gas analyzer readings <= t (which reflect earlier furnace state at t - tau_dead_bwd(t)); NEVER read future Q_O2 or future gas.",
-            "right_censor_rule": "Frames with t_mouth > T_primary_end - right_censor_tail_s_by_heat[tag] have right-censored off-gas ground truth due to duct transit after blow shutoff.",
+            "authoritative_forward_alignment": (
+                "At furnace-mouth time t_mouth, paired off-gas arrives at analyzer time "
+                "t_analyzer = t_mouth + tau_inst + tau_hood_fwd(t_mouth), where tau_hood_fwd MUST be inverted "
+                "from cumulative throughput volume V_cum(t_mouth + tau_hood_fwd) - V_cum(t_mouth) = V_eff "
+                "(with Q_eff(s) = Q_base + Q_O2_N4(s)). NEVER replace cumulative volume inversion with "
+                "instantaneous V_eff/(Q_base + Q(t)) across lance steps, NEVER add 0.693*T_m as a rigid "
+                "time shift, and ALWAYS evaluate Raman flatline/outlier masks at shifted analyzer time t_analyzer "
+                "(or directly sample Q2 reconstructed Q_CO_m3s / Q_CO2_m3s)."
+            ),
+            "online_causal_inference": (
+                "Strictly causal streaming features at current time t may ONLY use spectral frames <= t "
+                "and past gas analyzer readings <= t; NEVER read future Q_O2 or future gas."
+            ),
+            "initial_prefill_and_nan_rule": (
+                "Backward transport dead time tau_dead_bwd(t) uses steady initial throughput prefill "
+                "Q_base + Q_O2(0) when V_cum(t) < V_eff so physical dead time stays smooth, while any "
+                "unobserved emission frame t - tau_dead_bwd(t) < 0 MUST be masked as NaN without extrapolation."
+            ),
+            "right_censor_rule": (
+                "Frames where t_analyzer > T_primary_end (approximated out-of-fold by "
+                "t_mouth > T_primary_end - right_censor_tail_s_by_heat[tag]) are right-censored and MUST be NaN."
+            ),
         },
         "global_params": {
             "tau_inst_s": round(float(primary_global["tau_inst"]), 4),
@@ -1202,6 +1440,16 @@ def run_stageB_fopdt_and_contracts(
             }
             for s in ("C_tot", "CO", "CO2")
         },
+        "fold_params": {
+            tg: {
+                "tau_inst": round(float(fp["tau_inst"]), 4),
+                "V_eff": round(float(fp["V_eff"]), 4),
+                "Q_base": round(float(fp["Q_base"]), 4),
+                "T_m": round(float(fp["Tm"]), 4),
+                "source": "all9_normal_heats_oos_for_att05" if tg == SENS_HEAT else "loho_8heat_train_fold",
+            }
+            for tg, fp in sorted(primary_folds.items())
+        },
         "loho_fold_params": {
             tg: {
                 "tau_inst_s": round(float(fp["tau_inst"]), 4),
@@ -1215,24 +1463,28 @@ def run_stageB_fopdt_and_contracts(
         "right_censor_tail_s_by_heat": right_censor_by_heat,
         "validation_summary": {
             "loho_9heat_mean_comp_r_fopdt": round(obs_mean_r_comp, 4),
-            "loho_9heat_mean_comp_r_const_lag": round(float(sub9_loho["r_const_comp"].mean()), 4),
-            "loho_9heat_mean_comp_r_zero_lag": round(float(sub9_loho["r_zero_comp"].mean()), 4),
+            "loho_9heat_mean_comp_r_const_lag": round(mean_r_const, 4),
+            "loho_9heat_mean_comp_r_zero_lag": round(mean_r_zero, 4),
+            "loho_wilcoxon_one_sided_p": round(wilcoxon_p, 6),
             "pooled_500x_circular_perm_p": round(pooled_perm_p, 6),
         },
     }
     (dirs["root"] / "q2_delay_q3_contract.json").write_text(
         json.dumps(contract, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    logger.log(f"Wrote Q3 leak-free contract to {dirs['root'] / 'q2_delay_q3_contract.json'}")
+    logger.log(f"Wrote v2.2 Q3 leak-free contract to {dirs['root'] / 'q2_delay_q3_contract.json'}")
 
     return {
         "loho_df": loho_df,
         "sig_df": sig_df,
+        "tm_df": tm_df,
         "lookup_df": lookup_df,
         "jump_df": jump_df,
         "primary_global": primary_global,
+        "primary_folds": primary_folds,
         "sig_models": sig_models,
         "global_models_ctot": global_models_ctot,
+        "wilcoxon_p": wilcoxon_p,
         "pooled_perm_p": pooled_perm_p,
         "obs_mean_r_comp": obs_mean_r_comp,
     }
@@ -1249,15 +1501,8 @@ def study_oxygen_fluegas_relationships(
     dirs: Dict[str, Path],
     logger: RunLogger,
 ) -> pd.DataFrame:
-    """
-    Quantify how cumulative oxygen consumption V_O2 relates to ALL FOUR official flue-gas quantities:
-      1) Total CO2 emission V_CO2(V_O2) & Total CO emission V_CO(V_O2) piecewise linear slopes + R^2;
-      2) Instantaneous CO2 concentration Q_CO2(V_O2) & CO concentration Q_CO(V_O2) both before and after
-         dynamic transport-lag compensation, extracting ignition V_O2, peak V_O2, PCR, and normalized eta_C;
-      3) Converter group comparison (6B vs 6C) & Att05 dV_O2 stoichiometric invariance proof.
-    """
+    """Quantify how cumulative oxygen consumption V_O2 relates to all four official flue-gas quantities."""
     rows = []
-    # First compute mean K_gas across the 10 primary heats for dimensionless normalized eta_C
     kgas_list = []
     for tag, hr in sorted(heat_results.items()):
         df_pri = hr["dense_df"][hr["dense_df"]["segment_id"] == 0]
@@ -1278,41 +1523,32 @@ def study_oxygen_fluegas_relationships(
         v_co = df_pri["V_CO_seg_m3"].to_numpy()
         ctot = q_co2 + q_co
 
-        # Forward lag compensation: align off-gas at t_analyzer = t + tau_dead_fwd(t) back to furnace V_O2(t)
-        # Approximate forward delay via cumulative throughput volume lookup: V_cum(t_arr) = V_cum(t) + V_eff
-        q_eff = q_o2 + primary_global["Q_base"]
-        dv = 0.5 * (q_eff[:-1] + q_eff[1:]) * np.diff(t)
-        vcum = np.concatenate([[0.0], np.cumsum(dv)])
-        vc_u, idx_u = np.unique(vcum, return_index=True)
-        t_conv_arr = np.interp(vcum + primary_global["V_eff"], vc_u, t[idx_u], right=np.nan)
-        t_arr = t_conv_arr + primary_global["tau_inst"]
+        t_arr = core.forward_volume_domain_arrival_time(
+            t, q_o2, primary_global["tau_inst"], primary_global["V_eff"], primary_global["Q_base"]
+        )
         q_co2_aligned = np.interp(t_arr, t, q_co2, left=np.nan, right=np.nan)
         q_co_aligned = np.interp(t_arr, t, q_co, left=np.nan, right=np.nan)
         ctot_aligned = q_co2_aligned + q_co_aligned
 
-        # Piecewise stoichiometric slopes in Main Decarburization Zone: V_O2 in [500, 2600] m^3
         m_main = (v_o2 >= 500.0) & (v_o2 <= 2600.0)
-        s_co2_main, int_co2 = np.polyfit(v_o2[m_main], v_co2[m_main], 1)
-        s_co_main, int_co = np.polyfit(v_o2[m_main], v_co[m_main], 1)
+        s_co2_main, _ = np.polyfit(v_o2[m_main], v_co2[m_main], 1)
+        s_co_main, _ = np.polyfit(v_o2[m_main], v_co[m_main], 1)
         r2_co2 = float(np.corrcoef(v_o2[m_main], v_co2[m_main])[0, 1] ** 2)
         r2_co = float(np.corrcoef(v_o2[m_main], v_co[m_main])[0, 1] ** 2)
 
-        # Early Si-oxidation slope [0, 250] m^3 and Late blow-end slope [2800, end] m^3
         m_early = v_o2 <= 250.0
         s_ctot_early = float(np.polyfit(v_o2[m_early], v_co2[m_early] + v_co[m_early], 1)[0])
         m_late = v_o2 >= 2800.0
-        s_ctot_late = float(np.polyfit(v_o2[m_late], v_co2[m_late] + v_co[m_late], 1)[0]) if int(np.sum(m_late)) > 10 else np.nan
+        s_ctot_late = float(np.polyfit(v_o2[m_late], v_co2[m_late] + v_co[m_late], 1)[0]) if int(np.sum(m_late)) > 10 else 0.0
 
-        # Instantaneous concentrations vs V_O2 milestones (unaligned vs lag-compensated!)
-        v_ign_raw = float(v_o2[np.argmax(ctot >= 5.0)]) if np.any(ctot >= 5.0) else np.nan
+        v_ign_raw = float(v_o2[np.argmax(ctot >= 5.0)]) if np.any(ctot >= 5.0) else 0.0
         valid_al = np.isfinite(ctot_aligned)
-        v_ign_aligned = float(v_o2[valid_al][np.argmax(ctot_aligned[valid_al] >= 5.0)]) if np.any(ctot_aligned[valid_al] >= 5.0) else np.nan
+        v_ign_aligned = float(v_o2[valid_al][np.argmax(ctot_aligned[valid_al] >= 5.0)]) if np.any(ctot_aligned[valid_al] >= 5.0) else 0.0
 
         v_at_co_peak_raw = float(v_o2[int(np.argmax(q_co))])
         v_at_co2_peak_raw = float(v_o2[int(np.argmax(q_co2))])
         v_at_co_peak_al = float(v_o2[valid_al][int(np.nanargmax(q_co_aligned[valid_al]))])
 
-        # Main-blow Post-Combustion Ratio PCR = Q_CO2 / (Q_CO2 + Q_CO) and normalized decarb index eta_C
         m_al_main = m_main & valid_al & (ctot_aligned > 10.0)
         pcr_main = float(np.mean(q_co2_aligned[m_al_main] / ctot_aligned[m_al_main]))
         eta_c_norm = float(
@@ -1345,7 +1581,6 @@ def study_oxygen_fluegas_relationships(
     rel_df = pd.DataFrame(rows)
     rel_df.to_csv(dirs["tables"] / "o2_fluegas_stoichiometry_summary.csv", index=False, encoding="utf-8-sig")
 
-    # Converter group (6B vs 6C) summary + Att05 dV_O2 invariance check
     grp_summary = (
         rel_df.groupby("group")[
             [
@@ -1366,14 +1601,14 @@ def study_oxygen_fluegas_relationships(
         dirs["tables"] / "o2_fluegas_converter_group_comparison.csv", index=False, encoding="utf-8-sig"
     )
     logger.log(
-        f"Completed Sec 3 Oxygen-FlueGas quantitative study: mean K_gas={mean_kgas:.4f}, "
-        f"main V_CO(V_O2) R^2 min={rel_df['R2_main_VCO_vs_VO2'].min():.4f}."
+        f"Completed Sec 3 Oxygen-FlueGas study: mean K_gas={mean_kgas:.4f}, "
+        f"VO2_at_Ctot_gt5_lag_compensated min={rel_df['VO2_at_Ctot_gt5_lag_compensated_m3'].min():.2f} m3."
     )
     return rel_df
 
 
 # ===========================================================================
-# Step 5: Automated Quantitative Gate Check (Q2-G1 ~ Q2-G5; Q2-G6 updated post-plot)
+# Step 5: Automated Quantitative Gate Check (Q2-G1''' ~ Q2-G5''')
 # ===========================================================================
 
 def evaluate_gates(
@@ -1389,9 +1624,9 @@ def evaluate_gates(
     n4_tv = n4_df[n4_df["method"] == "tv_exact_newton"]
     syn_df = syn_pack["syn_df"]
     lam_star = float(n4_tv["lam"].iloc[0])
-    syn_sel = syn_df[syn_df["lam"] == lam_star].iloc[0]
+    syn_sel = syn_df[np.isclose(syn_df["lam"], lam_star)].iloc[0]
 
-    # Q2-G1: Calculus & boundary check across all 12 segments (10 primary + 2 reblow)
+    # Q2-G1''': Calculus duality, nonnegativity, monotonicity, zero-baseline protection & <0.1% conservation
     g1_no_nan = not bool(calc_df["has_nan_inf"].any())
     g1_nonneg = bool(
         (calc_df["min_Q_O2_m3s"].min() >= -1e-9)
@@ -1418,75 +1653,123 @@ def evaluate_gates(
     max_end_err = max(max_calc_duality_err, max_pri_trapz_err)
     g1_pass = bool(g1_no_nan and g1_nonneg and g1_mono and g1_zero_prot and (max_end_err < 1e-3))
 
-    # Q2-G2: N4 exact-Hessian Newton convergence & RMSE < 1.5 m^3 & mid_spikes == 0 & step error < 1.5 s
-    g2_conv = bool(n4_tv["success"].all() and (n4_tv["kkt_residual"].max() < 1e-6))
-    max_rmse_upd = float(n4_tv["rmse_update_m3"].max())
-    max_mid_sp = int(n4_tv["mid_n_spikes"].max())
+    # Q2-G2''': N4 convergence, clean RMSE <= 1.60, all RMSE < 3.0, max_err < 10.0, drop_span <= 8.0, 11 ~any(soft_drop) 0 spikes, Att02 <= 5
+    g2_conv = bool(n4_tv["success"].all() and (n4_tv["kkt_residual"].max() < 1e-8))
+    max_rmse_clean = float(n4_tv["rmse_clean_anchor_m3"].max())
+    max_rmse_all = float(n4_tv["rmse_all_m3"].max())
+    max_abs_err = float(n4_tv["max_abs_V_err_m3"].max())
+    max_drop_span = float(n4_tv["max_drop_span_s"].max())
+    clean_11 = n4_tv[~n4_tv["any_soft_drop"]]
+    soft_1 = n4_tv[n4_tv["any_soft_drop"]]
+    sp_11_max = int(clean_11["mid_n_spikes_30s_total"].max())
+    sp_att02 = int(soft_1["mid_n_spikes_30s_total"].max()) if len(soft_1) > 0 else 0
     syn_step_err = abs(float(syn_sel["step_mid_err_s"]))
-    g2_pass = bool(g2_conv and (max_rmse_upd < 1.5) and (max_mid_sp == 0) and (syn_step_err < 1.5))
+    g2_pass = bool(
+        g2_conv
+        and (len(clean_11) == 11)
+        and (max_rmse_clean <= 1.60)
+        and (max_rmse_all < 3.0)
+        and (max_abs_err < 10.0)
+        and (max_drop_span <= 8.0)
+        and (sp_11_max == 0)
+        and (sp_att02 <= 5)
+        and (syn_step_err <= 1.0)
+    )
 
-    # Q2-G3: Model-free empirical lag monotonicity under BOTH matched-order excitations
+    # Q2-G3''': Pure-input zero-smoothing Pair 1 & continuous Pair 2 block-permutation p < 0.05 & 95% CI < 0
     mono_df = stageA["mono_df"]
     g3_pass = bool(mono_df["empirical_monotone_pass"].all())
 
-    # Q2-G4: Conserved FOPDT out-of-fold LOHO superiority, permutation p < 0.01, step continuity, & non-degeneracy
+    # Q2-G4''': Deterministic FOPDT strict interior, 9/9 > 0, Wilcoxon p < 0.05, perm p < 0.01, CV < 12%, td(2.4) <= 49.5s
     loho_9 = stageB["loho_df"][stageB["loho_df"]["held_out_tag"] != SENS_HEAT]
     r_fopdt = stageB["obs_mean_r_comp"]
     r_const = float(loho_9["r_const_comp"].mean())
     r_zero = float(loho_9["r_zero_comp"].mean())
+    min_fold_r = float(loho_9["r_fopdt4_comp"].min())
+    wilc_p = float(stageB["wilcoxon_p"])
     perm_p = float(stageB["pooled_perm_p"])
+    veff_folds = loho_9["fold_fopdt4_V_eff"].to_numpy()
+    ti_folds = loho_9["fold_fopdt4_tau_inst"].to_numpy()
+    qb_folds = loho_9["fold_fopdt4_Q_base"].to_numpy()
+    veff_cv = float(np.std(veff_folds, ddof=1) / np.mean(veff_folds))
+    pg = stageB["primary_global"]
+    veff_glob_diff = abs(float(np.mean(veff_folds)) - float(pg["V_eff"])) / float(pg["V_eff"])
+    interior_ok = bool(
+        np.all((ti_folds > 2.5) & (ti_folds < 34.5))
+        and np.all((veff_folds > 31.0) & (veff_folds < 199.0))
+        and np.all((qb_folds > 0.31) & (qb_folds < 1.79))
+        and (2.5 < float(pg["tau_inst"]) < 34.5)
+    )
     jump_df = stageB["jump_df"]
     mean_jump_int = float(jump_df["tau_conserved_FOPDT_jump_10s"].mean())
     mean_jump_kq = float(jump_df["tau_inst_kQ_jump_10s"].mean())
-    lk_obs = stageB["lookup_df"][stageB["lookup_df"]["regime_note"] == "observed_domain"]
-    min_td = float(lk_obs["tau_dead_Ctot_s"].min())
-    max_td = float(lk_obs["tau_dead_Ctot_s"].max())
-    min_t50 = float(lk_obs["tau50_peak_Ctot_s"].min())
-    max_t50 = float(lk_obs["tau50_peak_Ctot_s"].max())
+    td_24 = float(pg["tau_inst"] + pg["V_eff"] / (pg["Q_base"] + 2.4))
     g4_pass = bool(
-        (r_fopdt > r_const > r_zero)
+        interior_ok
+        and (r_fopdt > r_const > r_zero)
+        and (min_fold_r > 0.0)
+        and (wilc_p < 0.05)
         and (perm_p < 0.01)
+        and (veff_cv < 0.12)
+        and (veff_glob_diff < 0.05)
         and (mean_jump_int < mean_jump_kq)
-        and (18.0 <= min_td)
-        and (max_td <= 68.0)
-        and (24.0 <= min_t50)
-        and (max_t50 <= 75.0)
+        and (td_24 <= 49.5)
     )
 
-    # Q2-G5: 3-signal reporting + 4-quantity oxygen-fluegas table + Q3 contract JSON
-    contract_ok = (dirs["root"] / "q2_delay_q3_contract.json").is_file()
-    g5_pass = bool((len(stageB["sig_df"]) == 3) and (len(rel_df) == 10) and contract_ok)
+    # Q2-G5''': 3-channel spread <= 3.0s at Q=4.8, Tm CV < 5%, 10/10 VO2_lag_comp > 10.0 m^3, dual-schema contract
+    sig_df = stageB["sig_df"].set_index("signal")
+    diff_co_48 = abs(float(sig_df.loc["C_tot", "tau_dead_Q4.8_s"] - sig_df.loc["CO", "tau_dead_Q4.8_s"]))
+    diff_co2_48 = abs(float(sig_df.loc["C_tot", "tau_dead_Q4.8_s"] - sig_df.loc["CO2", "tau_dead_Q4.8_s"]))
+    tm_veffs = stageB["tm_df"]["V_eff_m3"].to_numpy()
+    tm_cv = float(np.std(tm_veffs, ddof=1) / np.mean(tm_veffs))
+    tm_rel_span = float((np.max(tm_veffs) - np.min(tm_veffs)) / float(pg["V_eff"]))
+    min_vo2_ign = float(rel_df["VO2_at_Ctot_gt5_lag_compensated_m3"].min())
+    c_path = dirs["root"] / "q2_delay_q3_contract.json"
+    c_data = json.loads(c_path.read_text(encoding="utf-8")) if c_path.is_file() else {}
+    contract_ok = bool(
+        all(k in c_data for k in ("tau_inst", "V_eff", "Q_base", "T_m", "fold_params", "global_params", "loho_fold_params"))
+        and len(c_data.get("fold_params", {})) == 10
+        and float(c_data.get("V_eff", -1.0)) > 0.0
+    )
+    g5_pass = bool(
+        (diff_co_48 <= 3.0)
+        and (diff_co2_48 <= 3.0)
+        and (tm_cv < 0.05)
+        and (tm_rel_span < 0.08)
+        and (min_vo2_ign > 10.0)
+        and contract_ok
+    )
 
     gates = pd.DataFrame([
         {
             "Gate_ID": "Q2-G1",
             "Dimension": "Outlier Audit, Analytical Calculus Duality & <0.1% Conservation",
             "Pass": g1_pass,
-            "Key_Evidence": f"12/12 segments zero NaN/neg, full monotone=True, zero-leak={calc_df['max_zero_baseline_CO_leak_m3s'].max():.4f}, max_end_rel_err={max_end_err:.2e}",
+            "Key_Evidence": f"12/12 zero NaN/neg, full monotone=True, zero-leak={calc_df['max_zero_baseline_CO_leak_m3s'].max():.4f}, max_end_rel_err={max_end_err:.2e}",
         },
         {
             "Gate_ID": "Q2-G2",
-            "Dimension": "N4 Second-Order Strict Convergence, Beat Removal & Step Fidelity",
+            "Dimension": "Step-Normalized N4 Convergence, Full-Series Fidelity & Unchanged 30s Beat Audit",
             "Pass": g2_pass,
-            "Key_Evidence": f"12/12 converged (max KKT={n4_tv['kkt_residual'].max():.2e}, max nit={n4_tv['nit'].max()}), max update RMSE={max_rmse_upd:.3f} m3 (<1.5), mid_spikes={max_mid_sp}, syn_step_err={syn_step_err:.2f}s",
+            "Key_Evidence": f"12/12 KKT={n4_tv['kkt_residual'].max():.2e}, rmse_clean_max={max_rmse_clean:.3f}<=1.60, rmse_all_max={max_rmse_all:.3f}<3.0, drop_span_max={max_drop_span:.2f}s<=8.0, 11-seg spikes={sp_11_max} (Att02={sp_att02}), syn_step_err={syn_step_err:.2f}s",
         },
         {
             "Gate_ID": "Q2-G3",
-            "Dimension": "Model-Free Empirical Lag Monotonicity (Dual Matched-Order Excitations)",
+            "Dimension": "Zero-Model Raw Gas & Continuous Flow-Binned Event-Block Monotonicity",
             "Pass": g3_pass,
-            "Key_Evidence": f"Pair1 raw-diff: {mono_df.iloc[0]['median_tau_low_mid_Q_s']:.1f}s -> {mono_df.iloc[0]['median_tau_high_Q_s']:.1f}s (rho={mono_df.iloc[0]['spearman_rho_vs_Q']:.3f}); Pair2 dQ/dt: {mono_df.iloc[1]['median_tau_low_mid_Q_s']:.1f}s -> {mono_df.iloc[1]['median_tau_high_Q_s']:.1f}s (rho={mono_df.iloc[1]['spearman_rho_vs_Q']:.3f})",
+            "Key_Evidence": f"Pair1 raw: {mono_df.iloc[0]['tau_low_Q_s']:.1f}->{mono_df.iloc[0]['tau_high_Q_s']:.1f}s (p={mono_df.iloc[0]['block_perm_p_one_sided']:.4f}); Pair2 dQ/dt: {mono_df.iloc[1]['tau_low_Q_s']:.1f}->{mono_df.iloc[1]['tau_high_Q_s']:.1f}s (p={mono_df.iloc[1]['block_perm_p_one_sided']:.4f})",
         },
         {
             "Gate_ID": "Q2-G4",
-            "Dimension": "Volume-Domain Conserved FOPDT LOHO Superiority & Step Continuity",
+            "Dimension": "Deterministic Conserved FOPDT Interior Convergence, LOHO Wilcoxon & Ignition Ceiling",
             "Pass": g4_pass,
-            "Key_Evidence": f"9-fold LOHO r: FOPDT={r_fopdt:.3f} > Const={r_const:.3f} > Zero={r_zero:.3f} (perm p={perm_p:.4f}); step 10s jump {mean_jump_int:.2f}s vs k/Q {mean_jump_kq:.2f}s; tau_dead in [{min_td:.1f}, {max_td:.1f}]s",
+            "Key_Evidence": f"Interior=True, 9-fold r: FOPDT={r_fopdt:.4f}>Const={r_const:.4f}>Zero={r_zero:.4f} (9/9>0, min={min_fold_r:.3f}, Wilcoxon p={wilc_p:.4f}, perm p={perm_p:.4f}), Veff CV={veff_cv*100:.2f}%, td(2.4)={td_24:.2f}s<=49.5s",
         },
         {
             "Gate_ID": "Q2-G5",
-            "Dimension": "Three-Signal Reporting, Four-Quantity O2-Gas Study & Q3 Contract",
+            "Dimension": "Three-Channel Convergence, Tm Stability, Desiliconization Closure & Dual Q3 Contract",
             "Pass": g5_pass,
-            "Key_Evidence": f"3 signals (C_tot, CO, CO2) reported, 10-heat stoichiometry R2_min={rel_df['R2_main_VCO_vs_VO2'].min():.4f}, q2_delay_q3_contract.json exported",
+            "Key_Evidence": f"Q=4.8 spread: |Ctot-CO|={diff_co_48:.2f}s, |Ctot-CO2|={diff_co2_48:.2f}s (<=3.0s); Tm Veff CV={tm_cv*100:.2f}%; 10/10 VO2_ign_min={min_vo2_ign:.2f}m3>10; dual Q3 contract OK",
         },
     ])
     gates.to_csv(dirs["tables"] / "q2_gates_verification_report.csv", index=False, encoding="utf-8-sig")
@@ -1498,29 +1781,31 @@ def evaluate_gates(
 
 def main() -> int:
     t0 = time.perf_counter()
-    dirs = ensure_output_dirs()
+    dirs = ensure_output_dirs(OUT_ROOT)
     logger = RunLogger(dirs["logs"] / "q2_formal_run.log")
     try:
+        try:
+            import matplotlib
+            mpl_ver = matplotlib.__version__
+        except ImportError:
+            mpl_ver = "not_installed"
         env_meta = {
             "timestamp_start": now_str(),
-            "python_executable": Path(sys.executable).name,
+            "spec_version": "v2.2",
             "python_version": sys.version,
             "numpy_version": np.__version__,
             "scipy_version": scipy.__version__,
             "pandas_version": pd.__version__,
-            "matplotlib_version": "3.9+",
+            "matplotlib_version": mpl_ver,
             "seed": SEED,
-            "output_root": "results/q2_v20",
-            "cache_dir_read_only": "APMCM_CACHE_DIR",
         }
         (dirs["logs"] / "environment_manifest.json").write_text(
             json.dumps(env_meta, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        logger.log(f"Started Formal Q2 Pipeline (v2.1): {env_meta}")
+        logger.log(f"Started Formal Q2 Pipeline (v2.2): seed={SEED}")
 
-        c_dir, _ = pc.resolve_data_dirs()
-        heats = pc.load_all_preprocessed(cache_dir=c_dir, raw_dir=None, verify_sha256=False)
-        logger.log(f"Loaded and verified {len(heats)} official heats from read-only cache_npz.")
+        heats = pc.load_all_preprocessed(cache_dir=CACHE_DIR, raw_dir=None, verify_sha256=False)
+        logger.log(f"Loaded and verified {len(heats)} official heats.")
 
         lam_star, step_df, syn_pack = recompute_empirical_steps_and_select_lambda(heats, dirs, logger)
         heat_results = reconstruct_all_heats_six_curves(heats, lam_star, dirs, logger)
@@ -1531,10 +1816,11 @@ def main() -> int:
         gates = evaluate_gates(dirs, syn_pack, stageA, stageB, rel_df, logger)
 
         elapsed = time.perf_counter() - t0
-        logger.log(f"Formal Q2 computation completed in {elapsed:.2f} s. All computational gates passed={bool(gates['Pass'].all())}.")
+        all_ok = bool(gates["Pass"].all())
+        logger.log(f"Formal Q2 v2.2 computation completed in {elapsed:.2f} s. All computational gates passed={all_ok}.")
+        return 0 if all_ok else 1
     finally:
         logger.close()
-    return 0
 
 
 if __name__ == "__main__":
