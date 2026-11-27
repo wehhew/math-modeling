@@ -1,10 +1,21 @@
-# 2026 APMCM Problem B — 问题一（v2.1 WLR-WE-FBS）独立空分支
+# 2026 APMCM Problem B — 问题一与第 0 层物理底座集成分支（`model/q1-wlr-we-fbs-v21`）
 
-本分支从空提交历史新建（`git checkout --orphan model/q1-wlr-we-fbs-v21`），归档问题一截至 **Phase 2** 的完整建模文档、可移植代码与验收指标表。
+本分支从空提交历史新建（`git checkout --orphan model/q1-wlr-we-fbs-v21`），归档**第 0 层三问共享物理底座（v2.0 A+ 双轨）**与**问题一（v2.1 Phase 1–2 已验收 / v2.2 升级维护中）**的完整建模文档、可移植代码与验收指标表。
 
 ## 目录结构
-- `src/q1/`：问题一 v2.1 核心重构引擎（`q1_core_v21.py`）、Phase 1 端到端盲测与 5 方法消融对比（`q1_benchmark_v21.py`）、Phase 2 全 10 炉批量重构与自动化验收（`q1_reconstruct_all_v21.py`）、光谱解剖与数据画像核验脚本（已按团队规范替换为相对路径与环境变量，无本机绝对路径）。
-- `docs/`：从赛题初步分析、原始数据画像核验、无上下文独立同行评审、开源社区调研到 v2.1 定稿计划与 Phase 1–2 验收总结的完整演进文档（`01_`–`08_`）。
-- `results/`：Phase 1 5 方法盲测表、Phase 2 全 10 炉自动化验收总表（10/10 PASS）、光谱解剖明细表与 4 联诊断图。
+- `src/common/`：**第 0 层统一物理底座**（`preprocess_core.py`）——内置全 10 份官方 `.xlsb`（含修正版附件 1）SHA-256 与 `.npz` 轻指纹防呆校验、主吹/二次补吹断崖切分（`Att05@751`, `Att07@1434`）、A+ 双轨 PAVA 保单调时间重建（严格保证 `dt >= 0.5 s`）、动态双线谷底分割 1 参数 NIST 波长内标校准、零外推跨炉公共网格 `COMMON_WL (343.0–1022.5 nm)` 及拉曼烟气卡死平台掩码。
+- `src/q1/`：问题一核心重构引擎（`q1_core_v21.py`）、Phase 1 端到端盲测与 5 方法消融对比（`q1_benchmark_v21.py`）、Phase 2 全 10 炉批量重构与自动化验收（`q1_reconstruct_all_v21.py`）、物理真实性核验与光谱解剖脚本。
+- `docs/`：从赛题初步分析、画像核验、问题一/问题二/第 0 层三轮无上下文独立同行评审到终稿方案的完整演进文档（`01_`–`19_`）。
+- `results/`：
+  - `results/layer0/`：第 0 层 `L0-C1 ~ L0-C5` 5/5 PASS 门禁报告、10 炉标准化物理总表、`Att05` 10 种子×5 折 LOHO 盲测表；
+  - `results/q1_v21/`、`results/q1_anatomy/`、`results/verification/`：问题一盲测表、10 炉验收表与诊断图。
 
-> 注：原始 `.xlsb`（~120 MB）及重构 `.npz` 缓存（~234 MB）遵循仓库 `<50 MB` 规范未入库，可通过环境变量 `RAW_XLSB_DIR` / `Q1_CACHE_DIR` 指定本地路径一键复现。
+## 快速复现命令
+```bash
+# 指定本地原始 .xlsb 目录或已缓存的 .npz 目录（遵循 <50 MB 规范，大文件不入库）
+export APMCM_RAW_DIR=/path/to/raw_xlsb
+export APMCM_CACHE_DIR=/path/to/cache_npz
+
+# 一键运行第 0 层物理底座 L0-C1 ~ L0-C5 全量自检（< 1.5 s）
+python -m src.common.preprocess_core --verify
+```
