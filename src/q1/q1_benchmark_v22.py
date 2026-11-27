@@ -177,10 +177,12 @@ def run_blind_benchmark_v22(tag: str = "Att02_6B03206", seed: int = SEED_DEFAULT
     return det_report, pd.DataFrame(rows)
 
 
-def build_v21_vs_v22_summary(root_dir: Path) -> pd.DataFrame:
+def build_v21_vs_v22_summary(root_dir: Path, v22_out_dir: Path | None = None) -> pd.DataFrame:
     """Compare v2.1 vs v2.2 acceptance tables across all 10 heats."""
     v21_csv = root_dir / "results" / "q1_v21" / "q1_all10_acceptance_table.csv"
-    v22_csv = root_dir / "results" / "q1_v22" / "q1_v22_all10_acceptance_table.csv"
+    if v22_out_dir is None:
+        v22_out_dir = root_dir / "results" / "q1_v22"
+    v22_csv = v22_out_dir / "q1_v22_all10_acceptance_table.csv"
     if not (v21_csv.is_file() and v22_csv.is_file()):
         return pd.DataFrame()
     d21 = pd.read_csv(v21_csv).set_index("Tag")
@@ -225,11 +227,13 @@ def main() -> int:
     print(df_bench.to_string(index=False))
     df_bench.to_csv(out_dir / "q1_v22_blind_benchmark_comparison.csv", index=False, encoding="utf-8-sig")
 
-    df_comp = build_v21_vs_v22_summary(root_dir)
+    df_comp = build_v21_vs_v22_summary(root_dir, out_dir)
     if not df_comp.empty:
         print("\n=== PART B: v2.1 vs v2.2 REAL 10-HEAT SUMMARY ===")
         print(df_comp.to_string(index=False))
         df_comp.to_csv(out_dir / "q1_v22_vs_v21_summary.csv", index=False, encoding="utf-8-sig")
+    else:
+        print("Version summary skipped: run the ten-heat reconstruction into this output directory first and ensure the v2.1 baseline table is available.")
     return 0
 
 

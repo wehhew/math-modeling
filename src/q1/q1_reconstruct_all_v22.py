@@ -85,6 +85,9 @@ def run_all_heats_v22(out_dir: Path | str | None = None, verify_sha256: bool = T
             spec_recon=res["spec_recon"].astype(np.float32),
             spec_display=res["spec_display"].astype(np.float32),
             mu_vec=res["mu_vec"],
+            # segment_mu_vecs[i] is the mean for rows with segment_id == segment_ids[i].
+            segment_ids=res["segment_ids"],
+            segment_mu_vecs=res["segment_mu_vecs"],
             psi_basis=res["psi_basis"],
             c_full=res["c_full"],
             c_display=res["c_display"],
