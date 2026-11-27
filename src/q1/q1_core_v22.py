@@ -436,52 +436,62 @@ def detect_anomalies_v22(
                 e_surr_s[i] = min(lmax, rmax)
 
         act_s = e_env_s > 800.0
+        vdip_surr_coef = 0.33 if alpha_h > 0.25 else 0.30
+        vdip_env_coef = 0.45 if alpha_h > 0.25 else 0.42
         bo_core = act_s & (
             (em_s < np.maximum(350.0, alpha_h * e_env_s))
-            | ((em_s < 0.30 * e_surr_s) & (em_s < 0.42 * e_env_s))
+            | ((em_s < vdip_surr_coef * e_surr_s) & (em_s < vdip_env_coef * e_env_s))
         )
-        # Recompute E_surr excluding bo_core frames so multi-frame blackout shoulder frames aren't missed
-        e_surr_sh = np.empty(ns, dtype=np.float64)
-        for i in range(ns):
-            l_slice = em_s[max(0, i - 2) : i][~bo_core[max(0, i - 2) : i]]
-            r_slice = em_s[i + 1 : min(ns, i + 3)][~bo_core[i + 1 : min(ns, i + 3)]]
-            has_l = len(l_slice) > 0
-            has_r = len(r_slice) > 0
-            if has_l and has_r:
-                e_surr_sh[i] = min(float(np.max(l_slice)), float(np.max(r_slice)))
-            elif has_r:
-                e_surr_sh[i] = float(np.max(r_slice))
-            elif has_l:
-                e_surr_sh[i] = float(np.max(l_slice))
-            else:
-                e_surr_sh[i] = float(e_env_s[i])
-
-        bo_sh = (
-            binary_dilation(bo_core, structure=np.array([True, True, True]))
-            & act_s
-            & (em_s < np.minimum(0.52 * e_env_s, np.maximum(0.28 * e_env_s, 0.48 * e_surr_sh)))
-        )
-        bo_s = bo_core | bo_sh
+        # Multi-pass exclusive-anchor shoulder propagation: excludes all current blackout frames
+        # and wide-saturation frames from neighbor anchors so multi-frame recovery ramps never deadlock.
+        bo_s = bo_core.copy()
+        non_bloom_ref = nsat_s <= 100
+        for _ in range(4):
+            clean_cand = (~bo_s) & non_bloom_ref
+            clean_idx_s = np.where(clean_cand)[0]
+            if len(clean_idx_s) == 0:
+                break
+            e_surr_sh = np.empty(ns, dtype=np.float64)
+            for i in range(ns):
+                pos = int(np.searchsorted(clean_idx_s, i))
+                l_cands = clean_idx_s[max(0, pos - 2) : pos]
+                r_cands = clean_idx_s[pos : min(len(clean_idx_s), pos + 2)]
+                if len(l_cands) > 0 and len(r_cands) > 0:
+                    e_surr_sh[i] = min(float(np.max(em_s[l_cands])), float(np.max(em_s[r_cands])))
+                elif len(r_cands) > 0:
+                    e_surr_sh[i] = float(np.max(em_s[r_cands]))
+                elif len(l_cands) > 0:
+                    e_surr_sh[i] = float(np.max(em_s[l_cands]))
+                else:
+                    e_surr_sh[i] = float(e_env_s[i])
+            bo_next = bo_s | (
+                binary_dilation(bo_s, structure=np.array([True, True, True]))
+                & act_s
+                & (em_s < np.minimum(0.52 * e_env_s, np.maximum(0.28 * e_env_s, 0.48 * e_surr_sh)))
+            )
+            if np.array_equal(bo_next, bo_s):
+                break
+            bo_s = bo_next
         is_blackout[idx_s] = bo_s
 
-        # Adjacent jump ratios on frames with n_sat > 0 for single-frame spark flash separation
+        # Adjacent jump ratios on frames with n_sat > 0 relative to flanking clean unsaturated anchors
         rc_adj_s = np.ones(ns, dtype=np.float64)
         rb_adj_s = np.ones(ns, dtype=np.float64)
         for i in np.where(nsat_s > 0)[0]:
-            jl = [j for j in (i - 1, i - 2, i - 3) if j >= 0 and (not bo_s[j]) and nsat_s[j] <= 32]
-            jr = [j for j in (i + 1, i + 2, i + 3) if j < ns and (not bo_s[j]) and nsat_s[j] <= 32]
+            jl = [j for j in range(i - 1, max(-1, i - 6), -1) if (not bo_s[j]) and nsat_s[j] <= 32]
+            jr = [j for j in range(i + 1, min(ns, i + 6)) if (not bo_s[j]) and nsat_s[j] <= 32]
             if not jl:
-                jl = [j for j in (i - 1, i - 2, i - 3) if j >= 0 and (not bo_s[j])]
+                jl = [j for j in range(i - 1, max(-1, i - 6), -1) if not bo_s[j]]
             if not jr:
-                jr = [j for j in (i + 1, i + 2, i + 3) if j < ns and (not bo_s[j])]
+                jr = [j for j in range(i + 1, min(ns, i + 6)) if not bo_s[j]]
             c_ref = max(
-                float(ec_s[jl[0]]) if jl else float(ec_s[i]),
-                float(ec_s[jr[0]]) if jr else float(ec_s[i]),
+                float(ec_s[jl[0]]) if jl else float(c_env_s[i]),
+                float(ec_s[jr[0]]) if jr else float(c_env_s[i]),
                 50.0,
             )
             b_ref = max(
-                float(eb_s[jl[0]]) if jl else float(eb_s[i]),
-                float(eb_s[jr[0]]) if jr else float(eb_s[i]),
+                float(eb_s[jl[0]]) if jl else float(b_env_s[i]),
+                float(eb_s[jr[0]]) if jr else float(b_env_s[i]),
                 25.0,
             )
             rc_adj_s[i] = float(ec_s[i]) / c_ref
@@ -490,19 +500,33 @@ def detect_anomalies_v22(
         r_cont_adj[idx_s] = rc_adj_s
         r_blue_adj[idx_s] = rb_adj_s
 
-        # Regime 1: Whole-frame bloom or broadband spark flash (zero-sat frames NEVER flagged)
-        fl_s = (
-            (nsat_s > 32)
-            | (nnak_s > 0)
-            | ((nsat_s > 0) & (rc_adj_s > 1.75) & (rb_adj_s > 2.20))
-            | ((nsat_s > 0) & (rc45_s > 4.5) & (rb45_s > 5.0))
-        )
+        # Detect discontinuous rectangular clipping cliffs (synthetic/corrupted bloom vs continuous Planck climb)
+        sat_cliff_s = np.zeros(ns, dtype=bool)
+        sp_s = sp[idx_s]
+        sat_raw_s = sat_raw[idx_s]
+        for i in np.where(nsat_s > 32)[0]:
+            sr = sat_raw_s[i]
+            padded_sr = np.concatenate([[False], sr, [False]])
+            s_starts = np.where(padded_sr[1:] & (~padded_sr[:-1]))[0]
+            s_ends = np.where((~padded_sr[1:]) & padded_sr[:-1])[0]
+            max_cliff = 0.0
+            for st0, en0 in zip(s_starts, s_ends):
+                if (en0 - st0) < 20:
+                    continue
+                if st0 > 0 and not col_bad_mask[st0 - 1]:
+                    max_cliff = max(max_cliff, float(65535.0 - sp_s[i, st0 - 1]))
+                if en0 < W and not col_bad_mask[en0]:
+                    max_cliff = max(max_cliff, float(65535.0 - sp_s[i, en0]))
+            if max_cliff > 8000.0:
+                sat_cliff_s[i] = True
+
+        # Regime 1: Detector-swamped broadband bloom (>600 saturated columns) or discontinuous clipping cliff.
+        # Continuous thermal-wing exposures (<=600 cols, smooth Planck climb) are retained for right-censored recovery!
+        fl_s = (nsat_s > 600) | sat_cliff_s
         is_flash[idx_s] = fl_s
 
-        # Regime 2: Narrow Na/K peak saturation on non-blackout, non-flash good frames
+        # Regime 2: Right-censored ADC clipping (both narrow Na/K & smooth high-temp thermal crests) on good frames
         good_s = ~(bo_s | fl_s)
-        sat_raw_s = sat_raw[idx_s]
-        sp_s = sp[idx_s]
         sat_nar_s = np.zeros_like(sat_raw_s, dtype=bool)
         for r in np.where(good_s & (nsat_s > 0))[0]:
             sat_nar_s[r] = sat_raw_s[r] | (
@@ -653,6 +677,8 @@ def project_active_set_saturation(
     if len(sat_rows) == 0:
         return c_out
 
+    K_dim = psi_basis.shape[0]
+    eye_k = reg * np.eye(K_dim, dtype=np.float64)
     for r in sat_rows:
         cols_sat = np.where(sat_narrow_seg[r])[0]
         for _ in range(n_steps):
@@ -663,9 +689,12 @@ def project_active_set_saturation(
             v_cols = cols_sat[viol_mask]
             Psi_v = psi_basis[:, v_cols]  # (K, |V|)
             delta_I = target_val - recon_r[viol_mask]
-            # Well-conditioned dual ridge solve on |V| x |V|
-            alpha = np.linalg.solve(Psi_v.T @ Psi_v + reg * np.eye(len(v_cols), dtype=np.float64), delta_I)
-            c_out[r] += Psi_v @ alpha
+            if len(v_cols) <= K_dim:
+                alpha = np.linalg.solve(Psi_v.T @ Psi_v + reg * np.eye(len(v_cols), dtype=np.float64), delta_I)
+                c_out[r] += Psi_v @ alpha
+            else:
+                # Primal K x K Push-Through Woodbury identity: O(K^3) when |V| > K
+                c_out[r] += np.linalg.solve(Psi_v @ Psi_v.T + eye_k, Psi_v @ delta_I)
 
         # Safeguard fallback: boost ONLY along positive mode 0 so dark UV columns are never pulled negative
         recon_chk = mu_seg[cols_sat] + c_out[r] @ psi_basis[:, cols_sat]
@@ -1127,7 +1156,7 @@ def evaluate_acceptance_criteria_v22(
     det = res["anomalies"]
     good = det["good_frames"]
     col_bad = det["col_bad_mask"]
-    clean_px = good[:, None] & (~col_bad[None, :]) & (~det["spike_mask"]) & (~det["sat_raw"])
+    clean_px = good[:, None] & (~col_bad[None, :]) & (~det["spike_mask"]) & (~det["sat_raw"]) & (~det["sat_narrow_mask"])
     main_band = (wl >= 550.0) & (wl <= 950.0) & (~col_bad)
 
     # C1: Physical finiteness and strict positivity

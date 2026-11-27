@@ -51,7 +51,7 @@ def run_all_heats_v22(out_dir: Path | str | None = None, verify_sha256: bool = T
     heats = load_all_preprocessed(verify_sha256=verify_sha256)
     dark_common_mask = (COMMON_WL >= 355.0) & (COMMON_WL <= 415.0)
     m_na = (COMMON_WL >= 584.0) & (COMMON_WL <= 594.0)
-    m_k = (COMMON_WL >= 760.0) & (COMMON_WL <= 771.0)
+    m_k = (COMMON_WL >= 762.0) & (COMMON_WL <= 768.3)
 
     rows = []
     q3_rows = []
@@ -86,7 +86,7 @@ def run_all_heats_v22(out_dir: Path | str | None = None, verify_sha256: bool = T
             spec_recon=res["spec_recon"].astype(np.float32),
             spec_display=res["spec_display"].astype(np.float32),
             mu_vec=res["mu_vec"],
-            # segment_mu_vecs[i] is the mean for rows with segment_id == segment_ids[i].
+            # mu_by_seg: segment_mu_vecs[i] is the mean for rows with segment_id == segment_ids[i].
             segment_ids=res["segment_ids"],
             segment_mu_vecs=res["segment_mu_vecs"],
             psi_basis=res["psi_basis"],
