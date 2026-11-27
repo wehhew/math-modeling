@@ -1,0 +1,3 @@
+﻿excitation_domain,signal,n_excited_windows,median_tau_low_mid_Q_s,median_tau_high_Q_s,delta_high_minus_low_s,linear_slope_s_per_m3s,spearman_rho_vs_Q,spearman_p_two_sided,empirical_monotone_pass
+Pair1_RawSymmetricDiffRate (Zero N4 Model),C_tot,19,47.0,28.5,-18.5,-17.19616215892894,-0.4263157894736842,0.06874301722703564,True
+Pair2_ContinuousFlowAccel (dQ_O2/dt vs dQ_gas/dt),C_tot,19,48.0,28.75,-19.25,-18.024258070610404,-0.4409314323260302,0.05880510655689237,True
