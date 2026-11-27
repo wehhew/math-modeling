@@ -1072,6 +1072,8 @@ def reconstruct_v22(
         "segment_id": seg_arr,
         "wl": wl,
         "mu_vec": mu_pri,
+        "segment_ids": np.array(sorted(segments_data), dtype=seg_arr.dtype),
+        "segment_mu_vecs": np.stack([segments_data[k]["mu_vec"] for k in sorted(segments_data)]),
         "psi_basis": psi_basis,
         "c_full": c_full_all,
         "c_display": c_disp_all,
