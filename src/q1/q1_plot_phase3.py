@@ -40,18 +40,27 @@ def plot_surface(ax, native, display, tag, compact=False):
         x, y = np.meshgrid(tq + broken_axis[rows][0], WL, indexing="ij")
         ax.plot_surface(x, y, z, rcount=len(tq), ccount=len(WL), cmap="inferno",
                         vmin=0, vmax=Z_MAX, linewidth=0, antialiased=False)
+    title = tag.replace("_", " · ")
+    time_label = "Physical time (s)"
     if len(native["segment_ids"]) > 1:
         start = broken_axis[segment == 1][0]
-        boundary = start - 15
+        main_end = broken_axis[segment == 0][-1]
+        gap = start - main_end
+        boundary = (main_end + start) / 2
         y, z = np.meshgrid([WL[0], WL[-1]], [0, Z_MAX])
         ax.plot_surface(np.full_like(y, boundary), y, z, color="gray", alpha=.22, shade=False)
-        if not compact:
-            ax.text(boundary, WL[-1], Z_MAX, "Reblow separator")
-    ax.set(xlim=(0, 860), ylim=(343, 1022.5), zlim=(0, Z_MAX), title=tag.replace("_", " · "))
+        if compact:
+            title += "\nMain blow | Reblow"
+        else:
+            reblow_duration = native["t_phys_seg"][segment == 1][-1]
+            title += f"\nMain blow {main_end:.1f} s | Display gap {gap:g} s | Reblow {reblow_duration:.1f} s"
+            time_label = "Display time (s)"
+    ax.set(xlim=(0, 860), ylim=(343, 1022.5), zlim=(0, Z_MAX))
+    ax.set_title(title, fontsize=9 if compact else 12)
     ax.view_init(elev=28, azim=-128)
     ax.tick_params(labelsize=6 if compact else 9)
     if not compact:
-        ax.set(xlabel="Segment time with display gap (s)", ylabel="Wavelength (nm)",
+        ax.set(xlabel=time_label, ylabel="Wavelength (nm)",
                zlabel="log10(1 + intensity)")
 
 
@@ -65,7 +74,8 @@ def surfaces(run, out, tags):
             save(fig, out, f"{tag}_surface")
             plot_surface(mosaic.add_subplot(2, 5, i + 1, projection="3d"), native, display, tag, compact=True)
     mosaic.suptitle("Reconstructed spectra across all ten heats\n"
-                    "Axes: segment time (s), wavelength (nm), log10(1 + intensity) · 30 s display gap at reblow")
+                    "Axes: time (s), wavelength (nm), log10(1 + intensity)\n"
+                    "Att05 and Att07: gray plane marks the 30 s display gap between main blow and reblow")
     save(mosaic, out, "q1_all10_surfaces")
 
 
