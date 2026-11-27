@@ -1,0 +1,117 @@
+\section{Introduction}
+
+\subsection{Background and Industrial Motivation}
+
+Basic Oxygen Furnace (BOF) steelmaking is a strongly coupled high-temperature batch process in which a supersonic oxygen jet oxidizes dissolved carbon, silicon, manganese, and phosphorus in molten hot metal into slag and off-gas~\cite{ghalati2023}. Throughout the 10--15~min blowing campaign, the instantaneous decarburization trajectory governs bath thermal evolution and slag-foaming stability, determining endpoint carbon, tapping temperature, and energy recovery. Because extreme temperatures ($>1600\,^{\circ}\mathrm{C}$), intense glare, and dense metallic dust preclude continuous immersion sensing, closed-loop control relies on peripheral multi-modal measurements.
+
+In the 2026 APMCM Problem~B dataset, ten converter heats across furnace groups 6B (\texttt{Att01}--\texttt{Att04}) and 6C (\texttt{Att05}--\texttt{Att10}) are sampled synchronously at $0.5\text{ s}$ across two complementary modalities. Following the official committee correction for Attachment~1 (\texttt{6B03205}, confirming valid off-gas readings with $\mathrm{CO}_{\max} = 59.04\,\mathrm{m^3/s}$), all 10 heats contain valid paired measurements:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+    \item \textbf{Furnace-Mouth Optical Flame Emission Spectrum:} A USB4000 spectrometer views the converter mouth directly across 2047 channels ($340.535$--$1027.963\text{ nm}$, 16-bit ADC counts $0$--$65535$). Radiative emission responds instantaneously to bath reactions, continuum glow, and narrow alkali doublets---Na~I ($589.294\text{ nm}$) and K~I ($766.490 / 769.896\text{ nm}$)---but raw spectra suffer from dead/hot pixels, cosmic-ray spikes, optical blackouts from dust or splashes, broadband spark flashes, and 16-bit right-censoring on intense alkali crests.
+    \item \textbf{Elbow-Mounted Raman Off-Gas Analyzer and PLC Oxygen Metering:} Downstream in the exhaust duct, a Raman analyzer records $\mathrm{CO}_2$ and $\mathrm{CO}$ instantaneous volumetric flow rates ($\mathrm{m^3/s}$, as defined by the problem statement despite concentration-styled headers) alongside a PLC cumulative oxygen counter ($\mathrm{m^3}$). Exhaust duct transport introduces a variable-flow dead time ($\tau_{\mathrm{dead}}$) and first-order mixing dispersion, while the PLC counter updates asynchronously ($\approx 1.08\text{ s}$ intervals, leaving $\approx 50\%$ zero-difference plateaus), heats \texttt{Att05} and \texttt{Att07} undergo reblow interruptions and frame drops, and abrasive dust accelerates probe wear.
+\end{enumerate}
+
+Reconstructing continuous 3D flame spectral surfaces, resolving variable-velocity oxygen-gas transport delays, and fusing strictly causal spectral prefixes enable real-time off-gas prediction solely from non-contact furnace-mouth spectra, reducing elbow-probe wear and supporting endpoint control.
+
+\subsection{Literature Review}
+
+BOF soft-sensing research spans kernel regression, randomized shallow networks, spectral feature extraction, and deep temporal fusion, as reviewed by Ghalati et al.~\cite{ghalati2023}, who identify small heat counts, process drift, and sensor asynchrony as key industrial bottlenecks.
+
+\textbf{SVR and Phase-Aware Models.} Shao et al.~\cite{shao2014} paired an SVC phase separator with phase-specific $\varepsilon$-SVR on flame radiation for endpoint prediction. Gao et al.~\cite{gao2019} applied Wavelet Transform Weighted Twin SVR (WTWTSVR) to suppress noise in static endpoint carbon and temperature control, while Liu et al.~\cite{liu2021} combined $K$-nearest-neighbor sample weighting with nonparallel SVR tuned by the Whale Optimization Algorithm (WOA). However, these works predict discrete endpoint targets rather than continuous $0.5\text{ s}$ $\mathrm{CO}/\mathrm{CO}_2$ flow trajectories.
+
+\textbf{ELM and JITL Models.} Han and Liu~\cite{han2014} evolved Extreme Learning Machine (ELM) weights using a membrane algorithm for noise robustness, and Zhang et al.~\cite{zhang2019} introduced IPSO-RELM for endpoint manganese prediction. To handle batch-to-batch distribution shift, Qi et al.~\cite{qi2021} combined von Mises--Fisher (vMF) mixture similarity with weighted ELM in a Just-in-Time Learning (JITL) framework. Yet metaheuristic tuning and local neighbor selection risk overfitting across only $N = 10$ heats unless strictly confined to training folds.
+
+\textbf{Spectral Preprocessing and Flame Features.} Zhao et al.~\cite{zhao2023} applied BEADS baseline denoising and genetic-algorithm rough-set reduction to distill 2048-channel flame spectra into eight wavelengths for a backpropagation network, whereas Liu et al.~\cite{liu2025} extracted dynamic flame-video color-texture descriptors via three-dimensional multi-layer complex networks. Video textures differ from 2047-channel radiometric spectroscopy, and Zhao et al.~\cite{zhao2023} used a row-wise random split ($600 / 378$ shuffled records) that leaks intra-heat temporal correlation.
+
+\textbf{Deep Asynchronous and Multimodal Soft Sensors.} Closest to Problem~B, Wu et al.~\cite{wu2026} coupled an Optuna-tuned autoencoder with a Grey Wolf Optimized BiLSTM (GWO-BiLSTM) across three blowing stages to predict $\mathrm{CO}$ and $\mathrm{CO}_2$ emissions from 2048-channel spectra. Liu et al.~\cite{liu2020} combined a stacked autoencoder (SAE) with sparse Bayesian regression for endpoint estimation. For asynchronous streams, Hu et al.~\cite{hu2025} introduced an explicit time offset $\delta t$ with a Feature Pyramid Network (FPN) and Transformer self-attention for BOF condition classification, while Zhou et al.~\cite{zhou2023} embedded delay alignment and process decoupling into a spatio-temporal deep LSTM. To address multimodal drift, Zeng et al.~\cite{zeng2026} clustered modes via a Wasserstein Dirichlet Process Gaussian Mixture Model and adapted a meta-learned SAE using Jensen--Shannon divergence.
+
+Synthesizing this literature exposes \textbf{three critical research gaps} for APMCM Problem~B:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+    \item \textbf{Continuous 3D Spectral Restoration Above 16-Bit Saturation:} Prior spectral denoisers neither separate broadband spark flashes from valid high-temperature Na/K crest saturation nor recover right-censored alkali peaks above $65535$ counts while guaranteeing non-overshooting $C^{1,2}$ continuity across optical blackouts.
+    \item \textbf{Mass-Conserving Variable-Flow Delay Physics:} Existing asynchronous soft sensors use static offsets or unconstrained windows, neglecting plug-flow mass conservation ($d\tau / dQ_{\mathrm{O}_2} < 0$) and failing to censor post-shutoff duct tails.
+    \item \textbf{Heat-Identity Leakage Under Row-Wise Splits:} Random frame-level splits leak heat-specific baselines and autocorrelation; causal deployment across two furnace groups (6B/6C) requires strict 10-fold Leave-One-Heat-Out (LOHO) evaluation using only causal prefixes ($\le t$).
+\end{enumerate}
+
+\subsection{Overview of Our Modeling Framework}
+
+We close these gaps through a four-stage, gate-verified framework (Fig.~\ref{fig:framework}):
+
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+    \item \textbf{Stage 0 --- Layer-0 Physical Foundation:} Audits all 10 valid heats, segments main/reblow blows with zero false cuts across 44 lance-drop steps, reconstructs an A+ dual-track PAVA physical clock ($\text{LOHO RMSE} = 8.52\text{ s}$ on \texttt{Att05}), calibrates wavelengths via single-parameter NIST Na/K translation (bias $\le 0.0252\text{ nm}$) onto \texttt{COMMON\_WL} $= [343.0, 1022.5]\text{ nm}$ ($1360$ channels), and flags Raman flatlines (\texttt{L0-C1}--\texttt{L0-C5} PASS).
+    \item \textbf{Stage 1 --- Problem 1 (\texttt{WLR-PCHIP-FBS}):} Decouples bad columns, cosmic rays, surge-adaptive blackouts, and two-regime saturation, combining column-whitened Gram SVD with ScreeNOT rank selection ($K = 12$--$20$), active-set right-censored Na/K projection ($\ge 65535$), edge-preserving tail smoothing, and $C^{1,2}$ \texttt{PCHIP} $\times$ \texttt{CubicSpline} surfaces ($\text{Global RMSE} = 1096.5$, $\text{Clean RMSE} = 20.36$, $\text{SNR} = 21.15\text{ dB}$, 10/10 heats \texttt{C1}--\texttt{C7} PASS).
+    \item \textbf{Stage 2 --- Problem 2 (\texttt{N4} + Volume-Domain \texttt{FOPDT}):} Inverts PLC oxygen stairs via pentadiagonal second-order Newton monotone splines (\texttt{N4}, 12/12 segments converged, $\max\|\text{KKT}\| \le 8.02\times 10^{-9}$, $<0.018\%$ conservation error), verifies flow-delay monotonicity model-free ($\rho = -0.441$), and fits an integral volume-domain \texttt{FOPDT} law $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2}) = 14.40 + 126.83 / (0.166 + Q_{\mathrm{O}_2})\text{ s}$ (9-fold LOHO $r = 0.328, p = 0.0020$, \texttt{Q2-G1}--\texttt{Q2-G6} PASS), exporting \texttt{q2\_delay\_q3\_contract.json}.
+    \item \textbf{Stage 3 --- Problem 3 (\texttt{Causal SG-MoE} Interface):} Defines a strictly causal prefix ($\le t$) soft-gated Mixture-of-Experts interface excluding right-censored tails ($35.78$--$42.30\text{ s}$) under strict 10-fold LOHO validation.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.55cm and 2.15cm,
+    box/.style={
+        rectangle, rounded corners=4pt, draw=black!75, line width=0.9pt,
+        fill=#1, text width=3.9cm, minimum height=2.2cm,
+        align=left, font=\footnotesize, inner sep=6pt
+    },
+    gate/.style={
+        rectangle, rounded corners=2pt, draw=black!65, dashed, line width=0.7pt,
+        fill=gray!8, text width=3.9cm, align=center, font=\scriptsize, inner sep=4pt
+    },
+    arrow/.style={-{Stealth[length=2.5mm,width=1.8mm]}, line width=0.95pt, draw=black!80},
+    dasharrow/.style={-{Stealth[length=2.2mm,width=1.6mm]}, dashed, line width=0.8pt, draw=black!65}
+]
+    \node[box=blue!6] (L0) {
+        \textbf{Layer-0: Physical Foundation}\\[3pt]
+        $\bullet$ 10 valid heats (6B / 6C)\\
+        $\bullet$ A+ dual-track PAVA clock\\
+        $\bullet$ 1-param NIST calibration\\
+        $\bullet$ Common grid (1360 ch)\\
+        $\bullet$ Raman flatline mask
+    };
+
+    \node[box=teal!7, right=of L0] (Q1) {
+        \textbf{Problem 1: WLR-PCHIP-FBS}\\[3pt]
+        $\bullet$ 4-class defect decoupling\\
+        $\bullet$ Whitened Gram SVD (ScreeNOT)\\
+        $\bullet$ Active-set Na/K $\ge 65535$\\
+        $\bullet$ Edge-preserving tail smooth\\
+        $\bullet$ Piecewise $C^{1,2}$ 3D surface
+    };
+
+    \node[box=orange!7, right=of Q1] (Q2) {
+        \textbf{Problem 2: N4 + Vol.\ FOPDT}\\[3pt]
+        $\bullet$ N4 Newton monotone $\mathrm{O}_2$\\
+        $\bullet$ Analytical flux-integral duality\\
+        $\bullet$ Model-free dual-excitation lag\\
+        $\bullet$ Integral FOPDT ($V_{\mathrm{eff}}=126.83\,\mathrm{m^3}$)\\
+        $\bullet$ 10-heat $\mathrm{O}_2$--gas stoichiometry
+    };
+
+    \node[box=violet!7, right=of Q2] (Q3) {
+        \textbf{Problem 3: Causal SG-MoE}\\[3pt]
+        $\bullet$ Causal prefix spectra ($\le t$)\\
+        $\bullet$ Exclude censored tails\\
+        $\bullet$ Dual-branch spectral features\\
+        $\bullet$ Group/global soft-gated MoE\\
+        $\bullet$ 10-fold LOHO validation
+    };
+
+    \node[gate, below=0.5cm of L0] (G0) {\textbf{Gates \texttt{L0-C1}--\texttt{L0-C5}: PASS}\\PAVA RMSE $8.52\text{ s}$; bias $\le 0.0252\text{ nm}$};
+    \node[gate, below=0.5cm of Q1] (G1) {\textbf{Gates \texttt{C1}--\texttt{C7}: 10/10 PASS}\\Blind SNR $21.15\text{ dB}$; Clean RMSE $20.36$};
+    \node[gate, below=0.5cm of Q2] (G2) {\textbf{Gates \texttt{Q2-G1}--\texttt{Q2-G6}: 6/6 PASS}\\9-fold LOHO $r=0.328$ ($p=0.0020$)};
+    \node[gate, below=0.5cm of Q3] (G3) {\textbf{Q3 Interface \& Contract}\\Zero-leakage \texttt{q2\_delay\_q3\_contract.json}};
+
+    \draw[arrow] (L0.east) -- node[midway, above, font=\scriptsize] {\texttt{COMMON\_WL}} (Q1.west);
+    \draw[arrow] (L0.north) -- ([yshift=1.15cm]L0.north) -- node[pos=0.22, above, font=\scriptsize] {$t_{\mathrm{phys,seg}}$, Raman mask} ([yshift=1.15cm,xshift=-0.45cm]Q2.north) -- ([xshift=-0.45cm]Q2.north);
+    \draw[arrow] (Q1.north) -- ([yshift=0.58cm]Q1.north) -- node[pos=0.78, above, font=\scriptsize] {Aligned $C^{1,2}$ spectra} ([yshift=0.58cm]Q3.north) -- (Q3.north);
+    \draw[arrow] (Q2.east) -- node[midway, above, font=\scriptsize] {$\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$} (Q3.west);
+
+    \draw[dasharrow] (L0) -- (G0);
+    \draw[dasharrow] (Q1) -- (G1);
+    \draw[dasharrow] (Q2) -- (G2);
+    \draw[dasharrow] (Q3) -- (G3);
+    \draw[dasharrow] (G2.east) -- (G3.west);
+\end{tikzpicture}%
+}
+\caption{Four-stage closed-loop mathematical modeling framework linking Layer-0, Problem~1 (\texttt{WLR-PCHIP-FBS}), Problem~2 (\texttt{N4} + volume-domain \texttt{FOPDT}), and Problem~3 (\texttt{Causal SG-MoE}).}
+\label{fig:framework}
+\end{figure}
