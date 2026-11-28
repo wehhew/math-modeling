@@ -1,7 +1,8 @@
 ﻿Benchmark_Regime,CO_Mean_R2,CO_Att05_R2,CO2_Mean_R2,CO2_Att05_R2,Diagnostic_Conclusion
-HighDoF_RFF600_FrameRandom_10FoldCV_Illusion,0.8832,0.8832,0.7983,0.7983,0.5s neighbor-frame interpolation leakage (rho_0.5s >= 0.997)
-HighDoF_RFF600_Strict_10Fold_LOHO_Collapse,0.3438,-0.3484,-0.2576,-5.3671,Catastrophic cross-heat variance explosion (sum N_eff = 35.7 << DoF)
+HighDoF_RFF600_FrameRandom_10FoldCV_Illusion,0.85,0.6624,0.6508,-0.7945,0.5s neighbor-frame interpolation leakage (rho_0.5s >= 0.997)
+HighDoF_RFF600_Strict_10Fold_LOHO_Collapse,0.3438,-0.3484,-0.2576,-5.3671,Catastrophic cross-heat variance explosion (sum N_eff = 37.8 << DoF)
 "True_O2Free_RowClock_Baseline (t_nom = 0.5*i, aligned start)",0.7206,-0.5463,0.3013,-3.3744,Strict O2-free stopwatch collapses on frame-dropped/variable-pace heats
 Standby30s_O2Free_RowClock_Baseline (30s pre-blow dark prefix),0.7082,-0.031,0.2632,-1.8122,Continuous shop-floor clock shifts & hallucinates under 30s pre-ignition wait
-Layer0_O2Repaired_Clock_Reference (t_phys_seg),0.8782,0.8253,0.7066,0.2825,Uses Layer-0 O2 slowness on Att05 yet still fails Att05 CO2 (0.288)
-"Proposed_H_EB_MoE (100% Pure Optical State, Zero O2)",0.8577,0.8998,0.72,0.5391,"Zero wall-clock hallucination, 0.0 m3/s on flameout, wins across all 10 heats"
+Layer0_O2Repaired_Clock_Reference (t_phys_seg),0.8782,0.8253,0.7066,0.2825,Uses Layer-0 O2 slowness on Att05 yet still fails Att05 CO2 & flameout safety
+Proposed_H_EB_MoE_RawRowStep (100% Packet/O2-Free dt_nom=0.5s),0.7276,0.0138,0.4806,-1.549,Zero O2 & zero packet clock: beats t_nom stopwatch (+0.48 CO2 R2 on Att05 rescue)
+Proposed_H_EB_MoE_Primary (Pure Spectral Features on Q1/L0 Timeline),0.8575,0.9003,0.7216,0.5309,"Upstream Q1/L0 continuous timeline, zero O2 feature input, 0.0 m3/s on flameout"

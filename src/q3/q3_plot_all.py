@@ -171,8 +171,8 @@ def generate_all_q3_figures(out_dir: Path | str | None = None) -> List[Path]:
     ax1.plot(wl_em, opt6["raw_mean_att06"], color="#c0392b", lw=2.0, label="Fouled 6C (Att06: Dust + Mie)")
     ax1.set_yscale("log")
     ax1.set_xlabel("Wavelength (nm)")
-    ax1.set_ylabel("Net Flame Radiance J (Counts, Log)")
-    ax1.set_title("(a) Raw Radiance Collapse & Mie Reddening")
+    ax1.set_ylabel("Net Flame Intensity J (Spectrometer Units, Log)")
+    ax1.set_title("(a) Raw Intensity Collapse & Mie Reddening")
     ax1.legend(loc="lower right", frameon=True, framealpha=0.9)
 
     ax2 = fig.add_subplot(gs[1])
@@ -273,11 +273,12 @@ def generate_all_q3_figures(out_dir: Path | str | None = None) -> List[Path]:
     for k_i in range(len(df_e4)):
         raw_m = float(df_e4["Mean_CO2_R2"].iloc[k_i])
         y_lbl = max(raw_m, 0.0) + 0.025 if raw_m >= 0 else clip_floor - 0.07
-        ax3.text(k_i, y_lbl, f"{raw_m:.3f}", ha="center", fontsize=7.4, fontweight="bold", color="#196f3d")
+        ax3.text(k_i + 0.05, y_lbl, f"{raw_m:.3f}", ha="center", fontsize=6.6, fontweight="bold", color="#196f3d")
         if co2_min_raw[k_i] < clip_floor:
-            ax3.text(k_i + wb, clip_floor - 0.07, f"({co2_min_raw[k_i]:.1f})", ha="center", fontsize=6.9, color="#b9770e", fontweight="bold")
+            ax3.text(k_i + wb, clip_floor - 0.07, f"({co2_min_raw[k_i]:.1f})", ha="center", fontsize=6.6, color="#b9770e", fontweight="bold")
     ax3.set_xticks(xe)
-    ax3.set_xticklabels(["S0: Single\nTransfer", "S1a: SH\nStack", "S1b: As a\nWhole", "S2: Hard\nGroups", "S3: Proposed\nH-EB-MoE"], fontsize=7.7)
+    stage_x_lbls = ["S0: Single\nTransfer", "S1a: {M_h}\nAs Whole", "S2a: {M_h}\nBy Groups", "S1b: Pooled\nWhole", "S2b: Hard\nGroups", "S3: Proposed\nH-EB-MoE"]
+    ax3.set_xticklabels(stage_x_lbls[: len(df_e4)], fontsize=7.1)
     ax3.set_ylim(-0.68, 1.05)
     ax3.axhline(0.0, color="#34495e", lw=0.9)
     ax3.set_ylabel("10-Fold LOHO R2 Score (Clipped at -0.55)")
@@ -305,13 +306,15 @@ def generate_all_q3_figures(out_dir: Path | str | None = None) -> List[Path]:
         p_co = np.array(tr_d["pred_co"])
         p_co2 = np.array(tr_d["pred_co2"])
         s_co = np.array(tr_d["std_co"])
+        s_co2 = np.array(tr_d["std_co2"])
 
         ax.plot(t_p[ev], y_co[ev], color="#1b4f72", lw=1.35, alpha=0.82, label="Aligned True CO" if idx == 0 else None)
         ax.plot(t_p, p_co, color="#e74c3c", lw=1.55, label="Real-Time Pred CO" if idx == 0 else None)
-        ax.fill_between(t_p, np.maximum(p_co - 1.96 * s_co, 0.0), p_co + 1.96 * s_co, color="#e74c3c", alpha=0.14, label="95% Band" if idx == 0 else None)
+        ax.fill_between(t_p, np.maximum(p_co - 1.96 * s_co, 0.0), p_co + 1.96 * s_co, color="#e74c3c", alpha=0.14, label="Calibrated 95% Band" if idx == 0 else None)
 
         ax.plot(t_p[ev], y_co2[ev], color="#145a32", lw=1.25, ls="--", alpha=0.80, label="Aligned True CO2" if idx == 0 else None)
         ax.plot(t_p, p_co2, color="#f39c12", lw=1.45, label="Real-Time Pred CO2" if idx == 0 else None)
+        ax.fill_between(t_p, np.maximum(p_co2 - 1.96 * s_co2, 0.0), p_co2 + 1.96 * s_co2, color="#f39c12", alpha=0.12)
 
         # Highlight right-censored endpoint lead forecasting blind window!
         t_censor = float(t_p[np.where(ev)[0][-1]])
