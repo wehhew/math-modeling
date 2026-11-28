@@ -1,0 +1,6 @@
+﻿Operating_Mode,Probe_Duty_Cycle_Pct,Wear_Reduction_Pct,Life_Multiplier_x,Mean_CO_R2,Mean_CO_RMSE_m3s,Att01_CO_R2,Mean_CO2_R2,Mean_CO2_RMSE_m3s
+Pure_Spectral_Core_ZeroProbe (0.0% Duty),0.0,100.0,999.0,0.8575,6.517,0.6177,0.7216,2.044
+UltraSparse_Probe_240s_Pulse10s,3.8,96.2,26.31,0.8757,5.951,0.6207,0.764,1.909
+Recommended_SweetSpot_150s_Pulse10s,5.51,94.49,18.16,0.9003,5.434,0.7387,0.7961,1.811
+Moderate_Probe_90s_Pulse10s,8.34,91.66,11.99,0.8973,5.452,0.6919,0.7976,1.798
+Frequent_Probe_45s_Pulse10s,16.18,83.82,6.18,0.9068,5.243,0.7636,0.8176,1.722

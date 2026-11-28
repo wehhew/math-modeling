@@ -1,0 +1,6 @@
+﻿Audit_Variant,Mean_CO_R2,Mean_CO2_R2,Att06_CO2_R2,Att05_CO_R2
+"Q1_v22_ContinuousSurface_Primary (H-EB-MoE, Lambda_c=62nm, dt_phys)",0.8575,0.7216,0.8826,0.9003
+"Strictly_Causal_Streaming_Q1_Adapter (H-EB-MoE, <=t_i ZOH + ungrouped wl)",0.8704,0.7073,0.873,0.9026
+"Sobolev_Cutoff_Sensitivity (H-EB-MoE, Lambda_c=45nm, dt_phys)",0.8393,0.7218,0.8374,0.9001
+"Sobolev_Cutoff_Sensitivity (H-EB-MoE, Lambda_c=85nm, dt_phys)",0.8465,0.7252,0.8557,0.9165
+"Raw_RowStep_Sensitivity (H-EB-MoE, Lambda_c=62nm, 100% Packet/O2-Free dt_nom=0.5s)",0.7276,0.4806,0.7528,0.0138
