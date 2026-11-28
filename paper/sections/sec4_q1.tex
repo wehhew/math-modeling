@@ -59,12 +59,12 @@ where $\mathrm{SatCliff}(t_i)$ flags discontinuous $>8000$-count rectangular cli
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.82\textwidth]{q1_four_anomaly_slices.png}
+    \includegraphics[width=0.82\textwidth]{figures/q1_four_anomaly_slices.png}
     \caption{Representative observed versus reconstructed active-blow spectra across all four defect classes: blackout, $383.29\;\mathrm{nm}$ bad column, cosmic-ray spike, and detector-swamped broadband/spark flash. Smooth Na/K crests are retained and restored above $65535$.}
     \label{fig:q1_four_anomalies}
 \end{figure}
 
-\subsection{Whitened Low-Rank Subspace, Active-Set Censored Projection, and Piecewise $C^{1,2}$ Surface}
+\subsection{Whitened Low-Rank Subspace, Active-Set Censored Projection, and Piecewise \texorpdfstring{$C^{1,2}$}{C1,2} Surface}
 \label{subsec:q1_subspace}
 
 \paragraph{Noise Whitening and Fast Gram ScreeNOT.}
@@ -81,7 +81,7 @@ with $s_{\mathrm{bulk}}$ regressed over $[k_{\mathrm{lo}}, k_{\mathrm{hi}}] \sub
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.72\textwidth]{q1_whitening_scree.png}
+    \includegraphics[width=0.72\textwidth]{figures/q1_whitening_scree.png}
     \caption{Normalized singular spectra before and after per-column whitening on \texttt{Att02\_6B03206}, showing bulk collapse from unwhitened Gavish--Donoho ($K = 99$) to whitened upper-bulk ScreeNOT ($K = 15$).}
     \label{fig:q1_whitening_scree}
 \end{figure}
@@ -163,7 +163,7 @@ To eliminate any low-rank model bias, we further synthesize a strictly non-low-r
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.82\textwidth]{q1_blind_benchmark.png}
+    \includegraphics[width=0.82\textwidth]{figures/q1_blind_benchmark.png}
     \caption{Dual-benchmark log-scale blind comparison (\texttt{seed = 2026}): (left) semi-synthetic benchmark with same-mask \texttt{M5b} ablation; (right) rank-65 physical radiative-transfer benchmark showing \texttt{M6}'s $94.9\%$ overshoot suppression.}
     \label{fig:q1_blind_benchmark}
 \end{figure}
@@ -199,14 +199,14 @@ All ten heats pass seven automated hard gates (\texttt{C1}--\texttt{C7}, Table~\
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.85\textwidth]{q1_all10_surfaces.png}
+    \includegraphics[width=0.85\textwidth]{figures/q1_all10_surfaces.png}
     \caption{Continuous 3D emission surfaces ($\log_{10}(1 + I)$) reconstructed by \texttt{WLR-PCHIP-FBS} v2.2 across all ten converter heats (\texttt{Att01}--\texttt{Att10}).}
     \label{fig:q1_all10_surfaces}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.68\textwidth]{Att05_6C02057_surface.png}
+    \includegraphics[width=0.68\textwidth]{figures/Att05_6C02057_surface.png}
     \caption{Piecewise $C^{1,2}$ 3D surface for \texttt{Att05\_6C02057}, separating main blow ($s = 0$) and reblow ($s = 1$) across a $30\;\mathrm{s}$ display gap (translucent plane) on the PAVA physical clock.}
     \label{fig:att05_surface}
 \end{figure}
