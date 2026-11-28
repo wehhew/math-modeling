@@ -1,21 +1,81 @@
-# 2026 APMCM Problem B — 问题一与第 0 层物理底座集成分支（`model/q1-wlr-we-fbs-v21`）
+# math-modeling
 
-本分支从空提交历史新建（`git checkout --orphan model/q1-wlr-we-fbs-v21`），归档**第 0 层三问共享物理底座（v2.0 A+ 双轨）**与**问题一（v2.1 Phase 1–2 已验收 / v2.2 升级维护中）**的完整建模文档、可移植代码与验收指标表。
+**2026 APMCM Problem B（转炉炼钢过程双模态时序信息融合建模）** 团队协作仓库，包含统一物理预处理底座、三道赛题建模与盲测验收代码、标准化指标表、英文论文高清图表与 LaTeX 论文源码。
 
-## 目录结构
-- `src/common/`：**第 0 层统一物理底座**（`preprocess_core.py`）——内置全 10 份官方 `.xlsb`（含修正版附件 1）SHA-256 与 `.npz` 轻指纹防呆校验、主吹/二次补吹断崖切分（`Att05@751`, `Att07@1434`）、A+ 双轨 PAVA 保单调时间重建（严格保证 `dt >= 0.5 s`）、动态双线谷底分割 1 参数 NIST 波长内标校准、零外推跨炉公共网格 `COMMON_WL (343.0–1022.5 nm)` 及拉曼烟气卡死平台掩码。
-- `src/q1/`：问题一核心重构引擎（`q1_core_v21.py`）、Phase 1 端到端盲测与 5 方法消融对比（`q1_benchmark_v21.py`）、Phase 2 全 10 炉批量重构与自动化验收（`q1_reconstruct_all_v21.py`）、物理真实性核验与光谱解剖脚本。
-- `docs/`：从赛题初步分析、画像核验、问题一/问题二/第 0 层三轮无上下文独立同行评审到终稿方案的完整演进文档（`01_`–`19_`）。
-- `results/`：
-  - `results/layer0/`：第 0 层 `L0-C1 ~ L0-C5` 5/5 PASS 门禁报告、10 炉标准化物理总表、`Att05` 10 种子×5 折 LOHO 盲测表；
-  - `results/q1_v21/`、`results/q1_anatomy/`、`results/verification/`：问题一盲测表、10 炉验收表与诊断图。
+## 协作与分支流向
 
-## 快速复现命令
+本项目采用 **`个人子分支 → 题目特性集成分支 → dev → main`** 两阶段 Pull Request 协作模式：
+
+- 日常子任务开发从对应题目集成分支（如 `model/q1-*`、`model/q2-*`、`model/q3-*`）或 `dev` 切出，验收通过后合入 `dev`；阶段联调稳定后再由 `dev` 发起 PR 合入 `main`。
+- 完整协作与评审规范：见 [CONTRIBUTING.md](CONTRIBUTING.md)
+- PR 提交模板：见 [.github/pull_request_template.md](.github/pull_request_template.md)
+- PR 自动化质量门禁：见 [.github/workflows/pr-check.yml](.github/workflows/pr-check.yml)
+
+## 推荐目录结构
+
+```text
+math-modeling/
+├── .github/
+│   ├── pull_request_template.md     # PR 提交模板
+│   ├── scripts/                     # 本地/云端同源 CI 校验、合成物理测试与四层门禁审计脚本
+│   │   ├── ci_guard.py              # 标题/分支流向/禁入库文件/本机路径/语法/论文图表检查
+│   │   ├── smoke_apmcm_b.py         # 无外部数据合成转炉物理与接口契约烟雾测试
+│   │   └── audit_results_gates.py   # 已入库 results/ 四层答案合格门禁审计 (L0/Q1/Q2/Q3)
+│   └── workflows/
+│       └── pr-check.yml             # GitHub Actions 多阶段智能 PR 质量门禁
+├── src/
+│   ├── common/                      # 第 0 层三问共享物理底座 (preprocess_core.py)
+│   ├── q1/                          # 问题一：火焰光谱异常剔除与分段保形连续 3D 重构
+│   ├── q2/                          # 问题二：保单调微积分、氧碳机理与变流率 FOPDT 时滞辨识
+│   └── q3/                          # 问题三：双模态动态对齐与纯光谱跨炉软门控实时预测
+├── results/                         # 各层自动化验收门禁表、消融对比表与交付 CSV/JSON（不含 .npz）
+├── figures/                         # 论文用全英文高清图表（PDF/SVG 矢量图或 >=300 DPI PNG）
+├── docs/                            # 赛题剖析、无上下文独立同行评审与终稿定稿方案
+├── paper/                           # 英文论文 LaTeX 源码与文献知识库
+├── CONTRIBUTING.md                  # 团队 Git、PR 与四层门禁规范
+└── README.md
+```
+
+> **数据存放约定**：官方 10 个炉次原始附件（`.xlsb`，含官方修正版 `Attachment 1`）与本地高速缓存（`.npz`）严禁提交入库，统一通过环境变量 `APMCM_RAW_DIR` / `APMCM_CACHE_DIR` 或仓库同级共享目录读取，由 `src/common/preprocess_core.py` 自动执行 SHA-256 与轻指纹防呆核验。
+
+## 快速开始
+
 ```bash
-# 指定本地原始 .xlsb 目录或已缓存的 .npz 目录（遵循 <50 MB 规范，大文件不入库）
+# 1. 同步目标集成分支（dev 或对应题目特性分支）并切出个人功能分支
+git checkout dev
+git pull origin dev
+git checkout -b model/q2-fopdt-delay
+
+# 2. 本地一键运行 PR CI 全量门禁预检（文件红线 + 零绝对路径 + 合成烟雾测试 + 结果表审计）
+python .github/scripts/ci_guard.py local
+
+# 3. 遵循 Conventional Commits 提交并推送发起 PR
+git add .
+git commit -m "model(q2): 实现积分反演保单调微分与变流率FOPDT时滞辨识"
+git push -u origin model/q2-fopdt-delay
+```
+
+## 已集成模块与复现命令（`seed=2026`）
+
+当前分支已集成并通过全量四层门禁的核心模块：
+
+- **第 0 层统一物理底座（`v2.0` A+ 双轨）**：[`src/common/preprocess_core.py`](src/common/preprocess_core.py) — 官方 10 炉 `.xlsb`/`.npz` SHA-256 校验（含官方修正版 `Att01_6B03205`）、主吹/补吹断崖切分（`Att05@751`、`Att07@1434`）、PAVA 保单调物理时间重建（`min dt >= 0.5 s`）、1 参数 NIST 原子谱线校准与跨炉公共网格 `COMMON_WL (343.0–1022.5 nm)`。
+- **问题一（`v2.2` WLR-PCHIP-FBS）**：[`src/q1/q1_core_v22.py`](src/q1/q1_core_v22.py)、[`src/q1/q1_plot_phase3.py`](src/q1/q1_plot_phase3.py) — 列白化低秩完备、分位数动态黑帧多轮锚点修复、右删失活跃集子空间投影、`C^{1,2}` 分段连续曲面及全 10 炉 300 DPI 英文 3D 连续光谱曲面（`C1–C7` 10/10 PASS）。
+- **问题二（`v2.2` 因果保单调微积分与变流率 FOPDT）**：[`src/q2/q2_core_v20.py`](src/q2/q2_core_v20.py)、[`src/q2/q2_run_all_v20.py`](src/q2/q2_run_all_v20.py) — 步长归一化有界 Newton-KKT 保单调重构（`N4`, `lam*=0.025`）、无模型脉冲分组单调检验（Stage A）、质量守恒积分型变流率 FOPDT 时滞辨识（`dτ/dQ < 0`, `Q2-G1~G6` 6/6 PASS）及下游契约 [`results/q2_v20/q2_delay_q3_contract.json`](results/q2_v20/q2_delay_q3_contract.json)。
+
+```bash
+# 指定本地共享数据集 / 缓存目录（.xlsb 与 .npz 严禁入库）
 export APMCM_RAW_DIR=/path/to/raw_xlsb
 export APMCM_CACHE_DIR=/path/to/cache_npz
 
-# 一键运行第 0 层物理底座 L0-C1 ~ L0-C5 全量自检（< 1.5 s）
+# 1. 第 0 层底座 L0-C1~C5 全量自检
 python -m src.common.preprocess_core --verify
+
+# 2. 问题一 v2.2 全 10 炉重构、6 方法盲测对比与 14 张 300 DPI 论文图生成
+python -m src.q1.q1_reconstruct_all_v22
+python -m src.q1.q1_benchmark_v22
+python -m src.q1.q1_plot_phase3 --out-dir results/q1_v22 --figure-dir results/q1_v22/figures
+
+# 3. 问题二 v2.2 全 10 炉（12 段）微积分重构、FOPDT 时滞辨识、门禁校验与 14 张图输出
+python -m src.q2.q2_run_all_v20
 ```

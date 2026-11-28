@@ -1,6 +1,74 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 2026 APMCM Problem B — Raw Datasets, NPZ Caches & Model Weights (Forbidden in Git)
 *.xlsb
 *.npz
+*.npy
+*.pkl
+*.pickle
+*.joblib
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.ckpt
+*.onnx
+原始数据/
+cache_npz/
+data/raw/
 data/
+data/raw/
+data/cache_npz/
+results/**/recon_*_npz/
+outputs/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# MATLAB
+*.asv
+*.m~
+*.mex*
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+
+# IDE & OS
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Large / temporary data & Office lock files
+*.tmp
+*.bak
+~$*.docx
+~$*.xlsx
+~$*.pptx
