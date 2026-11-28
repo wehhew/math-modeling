@@ -258,8 +258,10 @@ def resolve_data_dirs(
 
 
 def compute_sha256(fpath: Path) -> str:
-    h = hashlib.sha256()
     with fpath.open("rb") as f:
+        if hasattr(hashlib, "file_digest"):
+            return hashlib.file_digest(f, "sha256").hexdigest()
+        h = hashlib.sha256()
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
@@ -316,7 +318,7 @@ def verify_and_load_raw_npz(
     npz_path = cache_dir / f"{tag}.npz"
 
     xlsb_checked = False
-    xlsb_ok = True
+    xlsb_ok: Optional[bool] = None
     if raw_dir is not None:
         xlsb_path = raw_dir / spec_info["xlsb_name"]
         if xlsb_path.is_file():
@@ -335,24 +337,24 @@ def verify_and_load_raw_npz(
                     raise RuntimeError(
                         f"[{tag}] .xlsb SHA-256 mismatch: got {digest[:16]}..., expected {spec_info['sha256'][:16]}..."
                     )
+                xlsb_ok = True
             if not npz_path.is_file():
                 _parse_xlsb_to_npz(xlsb_path, npz_path)
 
     if not npz_path.is_file():
         raise FileNotFoundError(f"Missing cache {npz_path} and raw .xlsb directory not available.")
 
-    d = np.load(npz_path)
-    raw = {k: d[k] for k in d.files}
+    with np.load(npz_path) as d:
+        raw = {k: d[k] for k in d.files}
 
     # Lightweight .npz fingerprint verification (always active, blocks stale zero-gas Att01 cache!)
     seq = raw["seq"]
-    wl = raw["wavelengths"]
     sp = raw["spec"]
     o2 = raw["o2"]
     co2 = raw["co2"]
     co = raw["co"]
 
-    has_nan_inf = any(bool(np.isnan(raw[k]).any() or np.isinf(raw[k]).any()) for k in raw)
+    has_nan_inf = any(not bool(np.isfinite(raw[k]).all()) for k in raw)
     if has_nan_inf:
         raise ValueError(f"[{tag}] NaN or Inf detected in cached arrays.")
     if len(seq) != spec_info["n_rows"] or sp.shape != (spec_info["n_rows"], 2047):
@@ -822,17 +824,30 @@ def load_all_preprocessed(
     raw_dir: Optional[Path | str] = None,
     mode_wl: str = "offline_heat",
     verify_sha256: bool = True,
+    audit_out: Optional[Dict[str, dict]] = None,
 ) -> Dict[str, HeatPreprocessed]:
     """
     Load and preprocess all 10 converter heats into immutable HeatPreprocessed objects.
     """
+    from concurrent.futures import ThreadPoolExecutor
+
     c_dir, r_dir = resolve_data_dirs(cache_dir, raw_dir)
     raw_map: Dict[str, dict] = {}
     seg_map: Dict[str, tuple] = {}
     t_seg_init: Dict[str, np.ndarray] = {}
 
-    for tag in sorted(EXPECTED_HEATS.keys()):
-        raw, _ = verify_and_load_raw_npz(tag, c_dir, r_dir, verify_sha256=verify_sha256)
+    sorted_tags = sorted(EXPECTED_HEATS.keys())
+    with ThreadPoolExecutor(max_workers=min(8, len(sorted_tags))) as pool:
+        loaded = list(
+            pool.map(
+                lambda t: verify_and_load_raw_npz(t, c_dir, r_dir, verify_sha256=verify_sha256),
+                sorted_tags,
+            )
+        )
+
+    for tag, (raw, aud) in zip(sorted_tags, loaded):
+        if audit_out is not None:
+            audit_out[tag] = aud
         raw_map[tag] = raw
         seg_info = detect_process_segments(raw["o2"], raw["co2"], raw["co"])
         seg_map[tag] = seg_info
@@ -1014,7 +1029,8 @@ def run_layer0_verification(out_dir: Optional[Path | str] = None) -> Tuple[bool,
     """Execute all 5 hard Layer-0 acceptance gates (L0-C1 .. L0-C5) and write verification CSV tables."""
     t0 = time.perf_counter()
     c_dir, r_dir = resolve_data_dirs()
-    heats = load_all_preprocessed(c_dir, r_dir, verify_sha256=True)
+    audits: Dict[str, dict] = {}
+    heats = load_all_preprocessed(c_dir, r_dir, verify_sha256=True, audit_out=audits)
     elapsed_load_s = time.perf_counter() - t0
 
     if out_dir is None:
@@ -1028,8 +1044,13 @@ def run_layer0_verification(out_dir: Optional[Path | str] = None) -> Tuple[bool,
 
     # 1. L0-C1: Dual-source integrity & Att01 fixed-gas assertion
     h1 = heats["Att01_6B03205"]
+    n_xlsb_sha = sum(1 for a in audits.values() if a.get("xlsb_checked") and a.get("xlsb_sha256_ok") is True)
+    n_npz_fp = sum(1 for a in audits.values() if a.get("npz_fingerprint_ok") is True)
+    xlsb_any_bad = any(a.get("xlsb_checked") and a.get("xlsb_sha256_ok") is False for a in audits.values())
     c1_pass = (
         len(heats) == 10
+        and n_npz_fp == 10
+        and (not xlsb_any_bad)
         and float(h1.co_raw.max()) > 50.0
         and float(h1.co2_raw.max()) > 20.0
     )
@@ -1122,7 +1143,11 @@ def run_layer0_verification(out_dir: Optional[Path | str] = None) -> Tuple[bool,
     df_sum = pd.DataFrame(summary_rows)
     df_gates = pd.DataFrame(
         [
-            {"Gate": "L0-C1", "Pass": c1_pass, "Detail": f"10 heats verified (.xlsb SHA-256 + .npz fingerprint), Att01 CO_max={h1.co_raw.max():.2f}"},
+            {
+                "Gate": "L0-C1",
+                "Pass": c1_pass,
+                "Detail": f"xlsb_sha256_verified={n_xlsb_sha}/10, npz_fingerprint_verified={n_npz_fp}/10, Att01 CO_max={h1.co_raw.max():.2f}",
+            },
             {"Gate": "L0-C2", "Pass": c2_pass, "Detail": "Exact cliffs: Att05=(751,), Att07=(1434,), 0 false cuts on 44 drop steps"},
             {
                 "Gate": "L0-C3",
