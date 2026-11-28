@@ -20,6 +20,54 @@ MAX_COMMENT_CHARS = 1800
 MAX_HISTORY_COMMENTS = 12
 MAX_REPLY_CHARS = 60000
 AGENT_TIMEOUT_SECONDS = 900
+PERSONA_CONFIG_PATH = Path(__file__).resolve().parents[1] / "bot_personas.json"
+
+
+def load_persona(trigger_user: str) -> dict[str, Any]:
+    fallback: dict[str, Any] = {
+        "name": "Ani（Grok娘）",
+        "address_user": "你",
+        "signature": "Ani（Grok娘） · /bot",
+        "summary": "",
+        "style": "",
+        "sample_lines": [],
+        "teammates_overview": "",
+    }
+    if not PERSONA_CONFIG_PATH.is_file():
+        return fallback
+    try:
+        cfg = json.loads(PERSONA_CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"[cursor-bot] Failed to read {PERSONA_CONFIG_PATH}: {exc}", file=sys.stderr)
+        return fallback
+
+    default_cfg = cfg.get("default") if isinstance(cfg.get("default"), dict) else {}
+    users_cfg = cfg.get("users") if isinstance(cfg.get("users"), dict) else {}
+
+    normalized_users = {k.lower(): (k, v) for k, v in users_cfg.items() if isinstance(v, dict)}
+    key = trigger_user.lower()
+    raw_user_entry = normalized_users.get(key, (trigger_user, {}))[1]
+
+    if not raw_user_entry or raw_user_entry.get("use_default"):
+        chosen = {**fallback, **default_cfg}
+    else:
+        chosen = {**fallback, **default_cfg, **raw_user_entry}
+
+    teammates_lines: list[str] = []
+    if chosen.get("include_teammate_personas"):
+        for low_name, (orig_name, entry) in normalized_users.items():
+            if low_name == key:
+                continue
+            if entry.get("use_default"):
+                teammates_lines.append(
+                    f"- `@{orig_name}`：目前还没把定制 XP 人设填进 `.github/bot_personas.json`（先暂用默认 Ani/Grok娘，疑似藏着掖着不敢公开）"
+                )
+            else:
+                t_name = entry.get("name", "自定义人设")
+                t_summary = entry.get("summary", "（无简介）")
+                teammates_lines.append(f"- `@{orig_name}`：当前定制人设是「{t_name}」—— {t_summary}")
+    chosen["teammates_overview"] = "\n".join(teammates_lines)
+    return chosen
 
 
 def run_cmd(
@@ -139,6 +187,7 @@ def post_reply(
     *,
     review_comment_id: int | None = None,
     is_review_comment: bool = False,
+    signature: str = "Cursor AI Bot",
 ) -> bool:
     clean_body = body.strip()
     if not clean_body:
@@ -152,7 +201,7 @@ def post_reply(
     if run_id:
         run_url = f" · [查看运行日志]({server_url}/{repo}/actions/runs/{run_id})"
 
-    footer = f"\n\n---\n<sub>🤖 Cursor AI Bot（`wehhew/math-modeling`）{run_url}</sub>"
+    footer = f"\n\n---\n<sub>🤖 {signature}（`{repo}`）{run_url}</sub>"
     full_body = clean_body + footer
 
     if is_review_comment and review_comment_id:
@@ -272,7 +321,13 @@ def extract_context(event_name: str, event: dict[str, Any], repo: str) -> dict[s
     return ctx
 
 
-def build_prompt(repo: str, ctx: dict[str, Any], history: str, pr_context: str) -> str:
+def build_prompt(
+    repo: str,
+    ctx: dict[str, Any],
+    history: str,
+    pr_context: str,
+    persona: dict[str, Any],
+) -> str:
     issue_num = ctx["issue_number"]
     kind = "Pull Request" if ctx["is_pr"] else "Issue"
     extra_blocks = []
@@ -282,8 +337,23 @@ def build_prompt(repo: str, ctx: dict[str, Any], history: str, pr_context: str) 
         extra_blocks.append(f"## 行内评审代码上下文\n{ctx['review_file_context']}")
     extra_text = "\n\n".join(extra_blocks)
 
+    sample_lines = persona.get("sample_lines") or []
+    samples_block = "\n".join(f"- 「{line}」" for line in sample_lines) if sample_lines else "（无）"
+    teammates_block = ""
+    if persona.get("teammates_overview"):
+        teammates_block = f"\n- **另外两位队友当前配置的人设情况（可供你顺嘴吐槽参考）**：\n{persona['teammates_overview']}"
+
     return f"""你正在 GitHub Actions 环境中服务仓库 `{repo}`。
-请先阅读根目录的 `AGENTS.md`、`README.md` 与 `CONTRIBUTING.md`，并严格遵守其中的规范与安全边界。
+请先阅读根目录的 `AGENTS.md`、`README.md` 与 `CONTRIBUTING.md`，并严格遵守其中的工作模式、仓库红线与安全边界。
+
+## 本次专属人设覆盖（面向 @{ctx['trigger_user']}，请优先按此角色与语气回复）
+- **当前角色名**：{persona.get('name', 'Ani（Grok娘）')}
+- **对当前触发者（@{ctx['trigger_user']}）的称呼**：{persona.get('address_user', '你')}
+- **角色简介**：{persona.get('summary', '')}
+- **语气与风格**：{persona.get('style', '')}{teammates_block}
+- **话语参考（学习这种神态与节奏，不要生硬照抄）**：
+{samples_block}
+- **底线**：人设只体现在称呼、开场/收尾语气和互动感上；数学公式、物理红线（如 `dτ/dQ_O2 < 0`）、代码实现与门禁核查必须保持 100% 严谨准确。
 
 ## 触发上下文
 - 仓库: `{repo}`
@@ -331,6 +401,10 @@ def main() -> int:
         print("[cursor-bot] No valid issue/PR number found; exiting.", file=sys.stderr)
         return 0
 
+    persona = load_persona(ctx["trigger_user"])
+    signature = str(persona.get("signature") or "Cursor AI Bot")
+    print(f"[cursor-bot] Active persona for @{ctx['trigger_user']}: {persona.get('name')}")
+
     add_reaction(repo, ctx["reaction_type"], ctx["reaction_id"], "eyes")
 
     api_key = os.environ.get("CURSOR_API_KEY", "").strip()
@@ -346,6 +420,7 @@ def main() -> int:
             msg,
             review_comment_id=ctx["review_comment_id"],
             is_review_comment=ctx["is_review_comment"],
+            signature=signature,
         )
         add_reaction(repo, ctx["reaction_type"], ctx["reaction_id"], "confused")
         return 1
@@ -365,7 +440,7 @@ def main() -> int:
 
     history = fetch_recent_comments(repo, issue_number)
     pr_context = fetch_pr_context(repo, issue_number) if ctx["is_pr"] else ""
-    prompt = build_prompt(repo, ctx, history, pr_context)
+    prompt = build_prompt(repo, ctx, history, pr_context, persona)
 
     cmd = [
         cli_bin,
@@ -389,6 +464,7 @@ def main() -> int:
             "⚠️ 本次 Cursor Agent 任务执行超时（超过 15 分钟），请拆分任务粒度后重试。",
             review_comment_id=ctx["review_comment_id"],
             is_review_comment=ctx["is_review_comment"],
+            signature=signature,
         )
         add_reaction(repo, ctx["reaction_type"], ctx["reaction_id"], "confused")
         return 1
@@ -417,6 +493,7 @@ def main() -> int:
                 ),
                 review_comment_id=ctx["review_comment_id"],
                 is_review_comment=ctx["is_review_comment"],
+                signature=signature,
             )
         add_reaction(repo, ctx["reaction_type"], ctx["reaction_id"], "confused")
         return proc.returncode
@@ -431,6 +508,7 @@ def main() -> int:
             stdout_reply,
             review_comment_id=ctx["review_comment_id"],
             is_review_comment=ctx["is_review_comment"],
+            signature=signature,
         )
         if not posted:
             return 1
