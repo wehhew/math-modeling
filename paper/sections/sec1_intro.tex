@@ -97,7 +97,7 @@ We close these gaps through a four-stage, gate-verified framework (Fig.~\ref{fig
 
     \node[gate, below=0.5cm of L0] (G0) {\textbf{Gates \texttt{L0-C1}--\texttt{L0-C5}: PASS}\\PAVA RMSE $8.52\text{ s}$; bias $\le 0.0252\text{ nm}$};
     \node[gate, below=0.5cm of Q1] (G1) {\textbf{Gates \texttt{C1}--\texttt{C7}: 10/10 PASS}\\Blind SNR $21.15\text{ dB}$; Clean RMSE $20.36$};
-    \node[gate, below=0.5cm of Q2] (G2) {\textbf{Gates \texttt{Q2-G1}--\texttt{Q2-G6}: 6/6 PASS}\\9-fold LOHO $r=0.4824$ ($p=0.0020$)};
+    \node[gate, below=0.5cm of Q2] (G2) {\textbf{Gates \texttt{Q2-G1}--\texttt{Q2-G6}: 6/6 PASS}\\9-fold LOHO $r=0.4824$\\One-sided Wilcoxon $p=0.00195$};
     \node[gate, below=0.5cm of Q3] (G3) {\textbf{Q3-G1 to Q3-G7: 7/7 PASS}\\Q2 v2.3 fold-specific alignment};
 
     \draw[arrow] (L0.east) -- node[midway, above, font=\scriptsize] {\texttt{COMMON\_WL}} (Q1.west);
@@ -112,6 +112,6 @@ We close these gaps through a four-stage, gate-verified framework (Fig.~\ref{fig
     \draw[dasharrow] (G2.east) -- (G3.west);
 \end{tikzpicture}%
 }
-\caption{Four-stage closed-loop mathematical modeling framework linking Layer-0, Problem~1 (\texttt{WLR-PCHIP-FBS}), Problem~2 (\texttt{N4} + volume-domain \texttt{FOPDT}), and Problem~3 (\texttt{Causal SG-MoE}).}
+\caption{Four-stage closed-loop mathematical modeling framework linking Layer-0, Problem~1 (\texttt{WLR-PCHIP-FBS}), Problem~2 (\texttt{N4} + volume-domain \texttt{FOPDT}), and Problem~3 (\texttt{H-EB-MoE}).}
 \label{fig:framework}
 \end{figure}

@@ -98,7 +98,7 @@ To avoid the leftmost three dead pixels ($\text{cols }0$--$2$, shifted up to $34
 \texttt{COMMON\_WL} = \operatorname{linspace}(343.0,\, 1022.5,\, 1360), \qquad \Delta\lambda = 0.50\;\text{nm},
 \label{eq:common_wl}
 \end{equation}
-preserving $\ge 0.582\;\text{nm}$ left margin past $\lambda_{\text{cal}}[3]$ and $\ge 0.752\;\text{nm}$ right margin inside $\lambda_{\text{cal}}[-1]$. For active off-gas ($C_{\text{tot}} > 2.0\;\text{m}^3/\text{s}$), \texttt{detect\_gas\_flatlines} masks interior frozen points under either: (i) \emph{joint LSB-jitter freeze} (range $\le 0.021$, $|\Delta|\le 0.015\;\text{m}^3/\text{s}$ on both channels for $\Delta t_{\text{phys}}\ge 3.5\;\text{s}$, $\ge 5$ frames) or (ii) \emph{single-channel exact lock} ($\Delta=0.00$ for $\Delta t_{\text{phys}}\ge 5.0\;\text{s}$, $\ge 6$ frames while the other channel shifts $>0.10\;\text{m}^3/\text{s}$), flagging $0.0\%$--$6.09\%$ of frames. Table~\ref{tab:l0_gates} confirms all five Layer-0 gates pass in $1.475\;\text{s}$ with zero hardcoded paths.
+preserving $\ge 0.582\;\text{nm}$ left margin past $\lambda_{\text{cal}}[3]$ and $\ge 0.752\;\text{nm}$ right margin inside $\lambda_{\text{cal}}[-1]$. For active off-gas ($C_{\text{tot}} > 2.0\;\text{m}^3/\text{s}$), \texttt{detect\_gas\_flatlines} masks interior frozen points under either: (i) \emph{joint LSB-jitter freeze} (range $\le 0.021$, $|\Delta|\le 0.015\;\text{m}^3/\text{s}$ on both channels for $\Delta t_{\text{phys}}\ge 3.5\;\text{s}$, $\ge 5$ frames) or (ii) \emph{single-channel exact lock} ($\Delta=0.00$ for $\Delta t_{\text{phys}}\ge 5.0\;\text{s}$, $\ge 6$ frames while the other channel shifts $>0.10\;\text{m}^3/\text{s}$), flagging $0.0\%$--$6.09\%$ of frames. Table~\ref{tab:l0_gates} records a pass on all five Layer-0 gates and zero hardcoded path hits.
 
 \begin{table}[htbp]
 \centering
@@ -115,7 +115,7 @@ Gate & Status & Quantitative Verification Evidence \\
 \texttt{L0-C2} & PASS & Exact reblow cliffs \texttt{Att05@751} and \texttt{Att07@1434}; 0 false splits across 44 mid-blow jumps \\
 \texttt{L0-C3} & PASS & $\min\Delta t_{\text{phys}}=0.5000\;\text{s}$; \texttt{Att06} burst $Q_{10,\max}=5.35 < 5.5\;\text{m}^3/\text{s}$; LOHO $\text{RMSE}=8.52\;\text{s}$; \texttt{Att05} $K_{\text{gas}}=5.6769$ \\
 \texttt{L0-C4} & PASS & Max 3-line bias $0.0252 < 0.05\;\text{nm}$; max error $0.1805 < 0.20\;\text{nm}$; margins $0.582 / 0.752\;\text{nm} > 0.5\;\text{nm}$ \\
-\texttt{L0-C5} & PASS & Zero hardcoded path hits; fixed seed $2026$; full 10-heat preprocessing runtime $1.475\;\text{s}$ \\
+\texttt{L0-C5} & PASS & Zero hardcoded path hits and fixed seed $2026$ \\
 \bottomrule
 \end{tabular}%
 }

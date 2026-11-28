@@ -7,7 +7,7 @@
 
 All numerical experiments, blind benchmarks, gate checks, and $300\;\mathrm{DPI}$ figures were executed deterministically (\texttt{seed=2026}) on an open-source scientific stack:
 \begin{itemize}
-\item \textbf{Core Numerical Runtime:} \texttt{Python 3.14}, \texttt{NumPy} (array algebra, Gram eigendecomposition, causal operators), and \texttt{SciPy} (\texttt{PchipInterpolator}, \texttt{CubicSpline}, \texttt{spsolve}, \texttt{Nelder-Mead}, Newton line search).
+\item \textbf{Core Numerical Runtime:} \texttt{Python 3}, \texttt{NumPy} (array algebra, Gram eigendecomposition, causal operators), and \texttt{SciPy} (\texttt{PchipInterpolator}, \texttt{CubicSpline}, \texttt{spsolve}, \texttt{Nelder-Mead}, Newton line search).
 \item \textbf{Data, Statistics, and Plotting:} \texttt{Pandas} (workbook loading and CSV/JSON gate reporting), \texttt{scikit-learn} (isotonic PAVA regression), and \texttt{Matplotlib} ($300\;\mathrm{DPI}$ figure rendering).
 \item \textbf{Typesetting and CI Guard:} \texttt{XeLaTeX} (out-of-tree \texttt{apmcmthesis} build) and repository CI guard (\nolinkurl{ci_guard.py}).
 \end{itemize}
