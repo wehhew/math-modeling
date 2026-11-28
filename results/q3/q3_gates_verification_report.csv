@@ -1,0 +1,8 @@
+﻿Gate,Pass,Detail
+Q3-G1,True,"contract_v=2.3, flameout_pred=0.0000m3/s, stream_gap_CO=0.0063, hardcoded_paths=0"
+Q3-G2,True,"10/10 positive R2: Mean_CO=0.8577 (min=0.6181), Mean_CO2=0.7200 (Att06=0.8832), Mean_Ctot=0.8966"
+Q3-G3,True,"3-Row ExtraTrees_CO2=0.7183 > GPR=0.6751 > Ridge=0.6128 (p=0.0186); beats O2-free clock (+0.42 CO2 R2, standby p=0.00293)"
+Q3-G4,True,"Zero-label group routing=10/10, H-EB-MoE CO2=0.7200 (min=0.3556) vs SingleHeat=0.2475"
+Q3-G5,True,"Wilcoxon vs ZeroLag p=0.00195, Early Self-Target vs ConstLag p=0.00195, PSD_HF_ratio=287.7x"
+Q3-G6,True,"10/10 blind-window endpoint drop (mean_lead=36.73s), Ctot_Vol_MAPE=7.31%"
+Q3-G7,True,Delayed-causal ~5.51% probe -> 18.2x life & CO_R2=0.9027; figs=6/6
