@@ -1,0 +1,6 @@
+﻿Gate,Pass,Detail
+L0-C1,True,"10 heats verified (.xlsb SHA-256 + .npz fingerprint), Att01 CO_max=59.04"
+L0-C2,True,"Exact cliffs: Att05=(751,), Att07=(1434,), 0 false cuts on 44 drop steps"
+L0-C3,True,"min_dt=0.5000s, Att06_maxQ10=5.35m3/s, 10-seed_LOHO_RMSE=8.52s, Att05_O2ratio=5.6769"
+L0-C4,True,"max_3line_bias=0.0252nm, max_all3_err=0.1805nm, margin_past_col3=0.582nm, right_margin=0.752nm"
+L0-C5,True,"hardcoded_path_hits=0, runtime=1.475s, seed=2026"

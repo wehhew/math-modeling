@@ -25,6 +25,8 @@ env/
 原始数据/
 cache_npz/
 data/raw/
+data/
+data/raw/
 data/cache_npz/
 results/**/recon_*_npz/
 outputs/

@@ -54,3 +54,28 @@ git add .
 git commit -m "model(q2): 实现积分反演保单调微分与变流率FOPDT时滞辨识"
 git push -u origin model/q2-fopdt-delay
 ```
+
+## 已集成模块与复现命令（`seed=2026`）
+
+当前分支已集成并通过全量四层门禁的核心模块：
+
+- **第 0 层统一物理底座（`v2.0` A+ 双轨）**：[`src/common/preprocess_core.py`](src/common/preprocess_core.py) — 官方 10 炉 `.xlsb`/`.npz` SHA-256 校验（含官方修正版 `Att01_6B03205`）、主吹/补吹断崖切分（`Att05@751`、`Att07@1434`）、PAVA 保单调物理时间重建（`min dt >= 0.5 s`）、1 参数 NIST 原子谱线校准与跨炉公共网格 `COMMON_WL (343.0–1022.5 nm)`。
+- **问题一（`v2.2` WLR-PCHIP-FBS）**：[`src/q1/q1_core_v22.py`](src/q1/q1_core_v22.py)、[`src/q1/q1_plot_phase3.py`](src/q1/q1_plot_phase3.py) — 列白化低秩完备、分位数动态黑帧多轮锚点修复、右删失活跃集子空间投影、`C^{1,2}` 分段连续曲面及全 10 炉 300 DPI 英文 3D 连续光谱曲面（`C1–C7` 10/10 PASS）。
+- **问题二（`v2.2` 因果保单调微积分与变流率 FOPDT）**：[`src/q2/q2_core_v20.py`](src/q2/q2_core_v20.py)、[`src/q2/q2_run_all_v20.py`](src/q2/q2_run_all_v20.py) — 步长归一化有界 Newton-KKT 保单调重构（`N4`, `lam*=0.025`）、无模型脉冲分组单调检验（Stage A）、质量守恒积分型变流率 FOPDT 时滞辨识（`dτ/dQ < 0`, `Q2-G1~G6` 6/6 PASS）及下游契约 [`results/q2_v20/q2_delay_q3_contract.json`](results/q2_v20/q2_delay_q3_contract.json)。
+
+```bash
+# 指定本地共享数据集 / 缓存目录（.xlsb 与 .npz 严禁入库）
+export APMCM_RAW_DIR=/path/to/raw_xlsb
+export APMCM_CACHE_DIR=/path/to/cache_npz
+
+# 1. 第 0 层底座 L0-C1~C5 全量自检
+python -m src.common.preprocess_core --verify
+
+# 2. 问题一 v2.2 全 10 炉重构、6 方法盲测对比与 14 张 300 DPI 论文图生成
+python -m src.q1.q1_reconstruct_all_v22
+python -m src.q1.q1_benchmark_v22
+python -m src.q1.q1_plot_phase3 --out-dir results/q1_v22 --figure-dir results/q1_v22/figures
+
+# 3. 问题二 v2.2 全 10 炉（12 段）微积分重构、FOPDT 时滞辨识、门禁校验与 14 张图输出
+python -m src.q2.q2_run_all_v20
+```
