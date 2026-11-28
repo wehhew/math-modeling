@@ -520,9 +520,14 @@ def detect_anomalies_v22(
             if max_cliff > 8000.0:
                 sat_cliff_s[i] = True
 
-        # Regime 1: Detector-swamped broadband bloom (>600 saturated columns) or discontinuous clipping cliff.
-        # Continuous thermal-wing exposures (<=600 cols, smooth Planck climb) are retained for right-censored recovery!
-        fl_s = (nsat_s > 600) | sat_cliff_s
+        # Regime 1: Detector-swamped broadband bloom (>600 saturated columns), discontinuous clipping cliff,
+        # or transient broadband splash/spark flash (>30 non-Na/K saturated columns + sharp jump above neighbors/envelope).
+        # Continuous thermal-wing exposures (smooth Planck climb without transient jump) are retained for right-censored recovery!
+        fl_s = (
+            (nsat_s > 600)
+            | sat_cliff_s
+            | ((nnak_s > 30) & ((rc_adj_s > 1.75) | (rb_adj_s > 2.00) | (rc45_s > 4.50) | (rb45_s > 6.50)))
+        )
         is_flash[idx_s] = fl_s
 
         # Regime 2: Right-censored ADC clipping (both narrow Na/K & smooth high-temp thermal crests) on good frames

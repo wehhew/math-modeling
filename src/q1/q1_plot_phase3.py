@@ -5,14 +5,26 @@ import argparse
 import math
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.cm import ScalarMappable
-from matplotlib.colors import Normalize
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib import gridspec
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize
+    _HAS_MPL = True
+except ImportError:  # pragma: no cover - headless CI import-smoke compatibility
+    matplotlib = None  # type: ignore[assignment]
+    plt = None  # type: ignore[assignment]
+    gridspec = None  # type: ignore[assignment]
+    ScalarMappable = None  # type: ignore[assignment]
+    Normalize = None  # type: ignore[assignment]
+    _HAS_MPL = False
+
 import numpy as np
 import pandas as pd
 from scipy.interpolate import CubicSpline, PchipInterpolator
+from scipy.ndimage import binary_dilation
 
 from src.common.preprocess_core import load_all_preprocessed
 from src.q1.q1_core_v22 import reconstruct_v22
@@ -20,7 +32,7 @@ from src.q1.q1_reconstruct_all_v22 import resolve_q1_v22_out_dir
 
 
 DPI = 300
-PALETTE = plt.get_cmap("inferno")(np.linspace(0.22, 0.84, 6))
+PALETTE = plt.get_cmap("inferno")(np.linspace(0.20, 0.85, 7)) if _HAS_MPL else None
 WL = np.unique(
     np.r_[
         np.linspace(343.0, 1022.5, 180),
@@ -29,10 +41,10 @@ WL = np.unique(
     ]
 )
 Z_MAX = 5.1
-NORM_3D = Normalize(vmin=0.0, vmax=Z_MAX)
+NORM_3D = Normalize(vmin=0.0, vmax=Z_MAX) if _HAS_MPL else None
 
 
-def save(fig, out: Path, name: str, pad_inches: float = 0.12) -> None:
+def save(fig, out: Path, name: str, pad_inches: float = 0.14) -> None:
     fig.savefig(out / f"{name}.png", dpi=DPI, bbox_inches="tight", pad_inches=pad_inches)
     plt.close(fig)
 
@@ -102,53 +114,57 @@ def plot_surface(ax, native, display, tag: str, compact: bool = False) -> None:
 
     x_hi = 820.0 if (compact or has_reblow) else float(math.ceil(max_plot_t / 20.0) * 20.0)
     ax.set(xlim=(0.0, x_hi), ylim=(343.0, 1022.5), zlim=(0.0, Z_MAX))
-    ax.set_title(title, fontsize=8.5 if compact else 11.5, pad=4 if compact else 8)
+    ax.set_title(title, fontsize=8.5 if compact else 11.5, pad=3 if compact else 8)
     ax.view_init(elev=28, azim=-128)
     ax.tick_params(labelsize=5.5 if compact else 8.5, pad=1 if compact else 2)
 
     if compact:
         ax.set_xlabel("Time (s)", fontsize=6.5, labelpad=-4)
         ax.set_ylabel("WL (nm)", fontsize=6.5, labelpad=-4)
-        ax.set_zlabel("log10(1+I)", fontsize=6.5, labelpad=-3)
+        ax.set_zlabel("log10(1+I)", fontsize=6.2, labelpad=-3)
     else:
         ax.set_xlabel(time_label, fontsize=9.5, labelpad=4)
         ax.set_ylabel("Wavelength (nm)", fontsize=9.5, labelpad=4)
-        ax.set_zlabel("log10(1 + I)", fontsize=9.5, labelpad=2)
+        ax.set_zlabel("log10(1 + I)", fontsize=9.5, labelpad=0)
 
 
 def surfaces(run: Path, out: Path, tags: list[str]) -> None:
     sm = ScalarMappable(norm=NORM_3D, cmap="inferno")
     sm.set_array([])
 
-    mosaic = plt.figure(figsize=(17.5, 8.3), layout="constrained")
-    mosaic_axes = []
+    mosaic = plt.figure(figsize=(18.8, 8.6))
+    gs_m = gridspec.GridSpec(
+        2, 5, figure=mosaic, left=0.04, right=0.915, bottom=0.045, top=0.88, wspace=0.19, hspace=0.16
+    )
     for i, tag in enumerate(tags):
         with (
             np.load(run / "recon_native_npz" / f"{tag}_q1_v22.npz") as native,
             np.load(run / "recon_display_q1_npz" / f"{tag}_display.npz") as display,
         ):
-            fig = plt.figure(figsize=(8.6, 6.2))
-            fig.subplots_adjust(left=0.08, right=0.86, bottom=0.06, top=0.90)
+            fig = plt.figure(figsize=(9.2, 6.3))
+            fig.subplots_adjust(left=0.14, right=0.85, bottom=0.07, top=0.90)
             ax_single = fig.add_subplot(projection="3d")
             plot_surface(ax_single, native, display, tag, compact=False)
             cbar_s = fig.colorbar(sm, ax=ax_single, shrink=0.62, pad=0.07, aspect=22)
             cbar_s.set_label("log10(1 + intensity [counts])", fontsize=9)
             cbar_s.ax.tick_params(labelsize=8)
-            save(fig, out, f"{tag}_surface", pad_inches=0.26)
+            save(fig, out, f"{tag}_surface", pad_inches=0.44)
 
-            ax_m = mosaic.add_subplot(2, 5, i + 1, projection="3d")
+            r_i, c_i = divmod(i, 5)
+            ax_m = mosaic.add_subplot(gs_m[r_i, c_i], projection="3d")
             plot_surface(ax_m, native, display, tag, compact=True)
-            mosaic_axes.append(ax_m)
 
-    cbar_m = mosaic.colorbar(sm, ax=mosaic_axes, shrink=0.72, pad=0.02, aspect=28)
+    cax_m = mosaic.add_axes([0.935, 0.16, 0.013, 0.64])
+    cbar_m = mosaic.colorbar(sm, cax=cax_m)
     cbar_m.set_label("log10(1 + intensity [counts])", fontsize=9.5)
     cbar_m.ax.tick_params(labelsize=8)
     mosaic.suptitle(
         "Reconstructed continuous 3D flame spectra across all ten heats (raw 16-bit ADC counts)\n"
         "Att05 & Att07: translucent gray plane marks the 30 s display gap between main blow and reblow",
         fontsize=11.5,
+        y=0.965,
     )
-    save(mosaic, out, "q1_all10_surfaces", pad_inches=0.25)
+    save(mosaic, out, "q1_all10_surfaces", pad_inches=0.26)
 
 
 def slices(run: Path, out: Path, heats: dict) -> None:
@@ -159,9 +175,11 @@ def slices(run: Path, out: Path, heats: dict) -> None:
             before = heat.spec_raw.astype(np.float64)
             after = d["spec_recon"].astype(np.float64)
             delta = np.abs(after - before)
-            active_flame = (after.max(axis=1) >= 25000.0)[:, None]
+            row_max = after.max(axis=1)
+            active_flame = (row_max >= 25000.0)[:, None]
+            clean_bo_env = ((row_max >= 25000.0) & (row_max <= 50000.0) & (~binary_dilation(d["is_flash"], np.array([True, True, True]))))[:, None]
             masks = {
-                "Blackout": d["is_blackout"][:, None] & active_flame,
+                "Blackout": d["is_blackout"][:, None] & clean_bo_env,
                 "Persistent bad pixel": d["col_bad_mask"][None, :] & d["good_frames"][:, None],
                 "Transient spike": d["spike_mask"],
                 "Broadband flash": d["is_flash"][:, None] & active_flame,
@@ -186,7 +204,7 @@ def slices(run: Path, out: Path, heats: dict) -> None:
                             after[row].copy(),
                         )
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.0, 6.6), layout="constrained")
+    fig, axes = plt.subplots(2, 2, figsize=(11.2, 6.8), layout="constrained")
     panel_order = ["Blackout", "Persistent bad pixel", "Transient spike", "Broadband flash"]
     for ax, label in zip(axes.flat, panel_order, strict=True):
         _, tag, row, col, seq_no, t_val, wl, before, after = examples[label]
@@ -226,7 +244,6 @@ def benchmarks(run: Path, out: Path, heats: dict) -> None:
     k_unw = int(res["K_gd_unwhite"])
     k_sel = int(res["K_selected"])
 
-    # Recompute exact normalized thresholds shown in q1_core_v22
     tg = len(su)
     w_dim = len(heats[tag].wl_cal)
     beta = min(tg, w_dim) / float(max(tg, w_dim))
@@ -259,37 +276,92 @@ def benchmarks(run: Path, out: Path, heats: dict) -> None:
     ax.legend(frameon=False, fontsize=8.2, loc="upper right")
     save(fig, out, "q1_whitening_scree")
 
-    data = pd.read_csv(run / "q1_v22_blind_benchmark_comparison.csv")
-    data.index = data["Method"].str.split("_", n=1).str[0]
-    labels = ["Median + SG", "Hampel + spline", "Unwhitened GD-SVD", "2D B-spline", "v2.2 WLR-PCHIP-FBS"]
-    fig, axes = plt.subplots(1, 3, figsize=(12.8, 4.4), sharey=True, layout="constrained")
-    for ax, metric, title in zip(
-        axes,
-        ["Global_RMSE", "Clean_Denoise_RMSE", "Anomaly_Repair_RMSE"],
-        ["All pixels", "Clean pixels", "Anomalous pixels"],
-        strict=True,
-    ):
-        shown = data.loc[["M1", "M2", "M3", "M4", "M6"], metric]
-        v21_val = float(data.loc["M5", metric])
-        max_v = float(max(shown.max(), v21_val))
-        bars = ax.barh(labels, shown, color=PALETTE[[0, 1, 2, 3, 5]], height=0.62)
-        ax.axvline(v21_val, color="black", linestyle="--", linewidth=1.1, zorder=2)
-        for bar, val in zip(bars, shown):
+    semi_df = pd.read_csv(run / "q1_v22_blind_benchmark_comparison.csv")
+    semi_df.index = semi_df["Method"].str.split("_", n=1).str[0]
+    phys_path = run / "q1_v22_nonlowrank_physical_benchmark.csv"
+    phys_df = pd.read_csv(phys_path) if phys_path.is_file() else None
+    if phys_df is not None:
+        phys_df.index = phys_df["Method"].str.split("_", n=1).str[0]
+
+    nrows = 2 if phys_df is not None else 1
+    fig, axes = plt.subplots(nrows, 3, figsize=(13.6, 7.6 if nrows == 2 else 4.6), sharey="row", layout="constrained")
+    axes_2d = np.atleast_2d(axes)
+
+    semi_keys = ["M1", "M2", "M3", "M4", "M5", "M5b", "M6"]
+    semi_labels = [
+        "M1: Median + SG",
+        "M2: Hampel + spline",
+        "M3: Unwhitened GD-SVD",
+        "M4: 2D B-spline",
+        "M5: v2.1 WLR-WE-FBS",
+        "M5b: v2.1 + v2.2 mask",
+        "M6: v2.2 WLR-PCHIP-FBS",
+    ]
+    for c_i, (metric, col_title) in enumerate([
+        ("Global_RMSE", "(a) Semi-synthetic · All pixels"),
+        ("Clean_Denoise_RMSE", "(b) Semi-synthetic · Clean pixels"),
+        ("Anomaly_Repair_RMSE", "(c) Semi-synthetic · Anomalous pixels"),
+    ]):
+        ax = axes_2d[0, c_i]
+        vals = semi_df.loc[semi_keys, metric].to_numpy(dtype=np.float64)
+        bars = ax.barh(semi_labels, vals, color=PALETTE, height=0.64)
+        ax.set_xscale("log")
+        min_v, max_v = float(vals.min()), float(vals.max())
+        ax.set_xlim(max(8.0, min_v * 0.55), max_v * 3.2)
+        for bar, val in zip(bars, vals):
             ax.text(
-                float(val) + 0.02 * max_v,
+                float(val) * 1.10,
                 bar.get_y() + bar.get_height() / 2.0,
                 f"{float(val):.1f}",
                 va="center",
                 ha="left",
-                fontsize=8.2,
-                bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.82),
+                fontsize=7.8,
+                bbox=dict(boxstyle="round,pad=0.10", facecolor="white", edgecolor="none", alpha=0.85),
                 zorder=4,
             )
-        ax.set(title=title, xlabel="RMSE (ADC counts)", xlim=(0.0, 1.24 * max_v))
-    axes[0].invert_yaxis()
+        ax.set(title=col_title, xlabel="RMSE (ADC counts, log scale)")
+    axes_2d[0, 0].invert_yaxis()
+
+    if phys_df is not None:
+        phys_keys = ["M1", "M2", "M3", "M4", "M5", "M6"]
+        phys_labels = [
+            "M1: Median + SG",
+            "M2: Hampel + spline",
+            "M3: Unwhitened GD-SVD",
+            "M4: 2D B-spline",
+            "M5: v2.1 WLR-WE-FBS",
+            "M6: v2.2 WLR-PCHIP-FBS",
+        ]
+        phys_colors = PALETTE[[0, 1, 2, 3, 4, 6]]
+        rk_true = int(phys_df["True_Matrix_Rank_gt1"].iloc[0])
+        for c_i, (metric, col_title) in enumerate([
+            ("Global_RMSE", f"(d) Full-rank Planck (rank={rk_true}) · All px"),
+            ("Clean_Denoise_RMSE", f"(e) Full-rank Planck · Clean px"),
+            ("Anomaly_Repair_RMSE", f"(f) Full-rank Planck · Anomalous px"),
+        ]):
+            ax = axes_2d[1, c_i]
+            vals = phys_df.loc[phys_keys, metric].to_numpy(dtype=np.float64)
+            bars = ax.barh(phys_labels, vals, color=phys_colors, height=0.62)
+            ax.set_xscale("log")
+            min_v, max_v = float(vals.min()), float(vals.max())
+            ax.set_xlim(max(8.0, min_v * 0.55), max_v * 3.2)
+            for bar, val in zip(bars, vals):
+                ax.text(
+                    float(val) * 1.10,
+                    bar.get_y() + bar.get_height() / 2.0,
+                    f"{float(val):.1f}",
+                    va="center",
+                    ha="left",
+                    fontsize=7.8,
+                    bbox=dict(boxstyle="round,pad=0.10", facecolor="white", edgecolor="none", alpha=0.85),
+                    zorder=4,
+                )
+            ax.set(title=col_title, xlabel="RMSE (ADC counts, log scale)")
+        axes_2d[1, 0].invert_yaxis()
+
     fig.suptitle(
-        "Semi-synthetic blind benchmark (seed = 2026) · black dashed line: v2.1 reference",
-        fontsize=11.5,
+        "Two-tier blind benchmarks (seed = 2026): semi-synthetic ablation (top) & full-rank Planck+Voigt+Eddy radiative truth (bottom)",
+        fontsize=11.2,
     )
     save(fig, out, "q1_blind_benchmark")
 

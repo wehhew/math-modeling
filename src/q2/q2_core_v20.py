@@ -689,7 +689,8 @@ def make_calibrated_synthetic_benchmark(
 ) -> Dict[str, object]:
     """
     SYNTHETIC benchmark calibrated to actual recomputed step midpoint (~72.0 s across 9 normal heats)
-    and asynchronous PLC totalizer latching (T_plc = 13/12 s = 1.0833 s register refresh read at 0.50 s).
+    and asynchronous PLC totalizer latching (T_plc = 11.5/12 s = 0.9583 s register refresh read at 0.50 s,
+    reproducing the empirical ~11.5-12.0 s double-tick beat spikes observed across converter heats).
     Explicitly tagged kind='SYNTHETIC'.
     """
     rng = np.random.default_rng(seed)
@@ -701,7 +702,7 @@ def make_calibrated_synthetic_benchmark(
 
     A = build_trapezoid_operator(t)
     v_true = 2.0 + A @ q_true
-    t_plc_period = 13.0 / 12.0
+    t_plc_period = 11.5 / 12.0
     t_latched = np.floor((t + 0.35) / t_plc_period) * t_plc_period
     t_latched = np.clip(t_latched, 0.0, float(t[-1]))
     v_latched = np.interp(t_latched, t, v_true)
@@ -730,6 +731,9 @@ def make_calibrated_synthetic_benchmark(
 # 4. Signal Filtering, Empirical Lag (Stage A), & Prefilled FOPDT (Stage B)
 # ===========================================================================
 
+_FILTER_CACHE: Dict[Tuple[str, float, float, float, int], Tuple[np.ndarray, np.ndarray]] = {}
+
+
 def zero_phase_bandpass(
     y: np.ndarray,
     fs: float = FS_NOM,
@@ -739,10 +743,13 @@ def zero_phase_bandpass(
 ) -> np.ndarray:
     """Zero-phase Butterworth bandpass filter isolating process changes (20-150 s period band)."""
     y = np.asarray(y, dtype=np.float64)
-    nyq = 0.5 * fs
-    lo = max(f_lo / nyq, 1e-5)
-    hi = min(f_hi / nyq, 0.99)
-    b, a = butter(order, [lo, hi], btype="band")
+    key = ("band", float(fs), float(f_lo), float(f_hi), int(order))
+    if key not in _FILTER_CACHE:
+        nyq = 0.5 * fs
+        lo = max(f_lo / nyq, 1e-5)
+        hi = min(f_hi / nyq, 0.99)
+        _FILTER_CACHE[key] = butter(order, [lo, hi], btype="band")
+    b, a = _FILTER_CACHE[key]
     if y.size <= 3 * max(len(a), len(b)):
         return y - np.mean(y)
     return filtfilt(b, a, y, method="gust")
@@ -756,9 +763,12 @@ def zero_phase_highpass(
 ) -> np.ndarray:
     """High-pass filter (< 30 s period) for post-combustion CO/CO2 anti-phase diagnostics."""
     y = np.asarray(y, dtype=np.float64)
-    nyq = 0.5 * fs
-    wn = min(max(f_cut / nyq, 1e-5), 0.99)
-    b, a = butter(order, wn, btype="high")
+    key = ("high", float(fs), float(f_cut), 0.0, int(order))
+    if key not in _FILTER_CACHE:
+        nyq = 0.5 * fs
+        wn = min(max(f_cut / nyq, 1e-5), 0.99)
+        _FILTER_CACHE[key] = butter(order, wn, btype="high")
+    b, a = _FILTER_CACHE[key]
     if y.size <= 3 * max(len(a), len(b)):
         return y - np.mean(y)
     return filtfilt(b, a, y, method="gust")
@@ -847,6 +857,58 @@ def volume_domain_plug_flow_tau(
     t_emit = np.interp(np.maximum(target_v, 0.0), v_uniq, t[idx_uniq])
     tau = t - t_emit
     tau[target_v < 0.0] = t[target_v < 0.0] - t[0]
+    return np.maximum(tau, 0.0)
+
+
+def backward_volume_domain_dead_time(
+    t: np.ndarray,
+    q_o2: np.ndarray,
+    tau_inst: float,
+    v_eff: float,
+    q_base: float = 0.0,
+    prefilled: bool = True,
+    t_query: Optional[np.ndarray] = None,
+) -> np.ndarray:
+    """
+    Exact inverse transport dead-time operator matching forward_volume_domain_arrival_time:
+      Physical series topology (Problem B Fig. 1):
+        Furnace Mouth (t_mouth) -> Variable-Flow Hood/Duct (V_eff) -> Constant-Pump Probe Line (tau_inst) -> Analyzer (t).
+      A gas packet arriving at analyzer time tq exited the hood at t_hood = tq - tau_inst, having entered the mouth at
+      t_mouth = V_cum^{-1}(V_cum(t_hood) - V_eff). Returns tau_dead_bwd(tq) = tq - t_mouth, satisfying exact round-trip
+      identity t_analyzer(t_mouth) - tau_dead_bwd(t_analyzer(t_mouth)) == t_mouth to machine precision (< 1e-12 s).
+    """
+    t = np.asarray(t, dtype=np.float64)
+    tq = t if t_query is None else np.asarray(t_query, dtype=np.float64)
+    ti = max(float(tau_inst), 0.0)
+    ve = max(float(v_eff), 0.0)
+    if t.size < 2:
+        return np.full_like(tq, ti)
+    if ve <= 0.0:
+        return np.full_like(tq, ti)
+
+    q_eff = np.maximum(np.asarray(q_o2, dtype=np.float64), 0.0) + max(float(q_base), 0.0)
+    dv = 0.5 * (q_eff[:-1] + q_eff[1:]) * np.diff(t)
+    v_cum = np.concatenate([[0.0], np.cumsum(dv)])
+    v_uniq, idx_uniq = np.unique(v_cum, return_index=True)
+    q_init = max(float(q_eff[0]), 1e-6)
+
+    t_hood = tq - ti
+    v_hood = np.empty_like(tq, dtype=np.float64)
+    m_in = t_hood >= float(t[0])
+    v_hood[m_in] = np.interp(t_hood[m_in], t, v_cum)
+    v_hood[~m_in] = (t_hood[~m_in] - float(t[0])) * q_init
+
+    target_v = v_hood - ve
+    if prefilled:
+        t_mouth = np.empty_like(tq, dtype=np.float64)
+        m_pos = target_v >= 0.0
+        t_mouth[m_pos] = np.interp(target_v[m_pos], v_uniq, t[idx_uniq])
+        t_mouth[~m_pos] = float(t[0]) + target_v[~m_pos] / q_init
+        return np.maximum(tq - t_mouth, 0.0)
+
+    t_mouth = np.interp(np.maximum(target_v, 0.0), v_uniq, t[idx_uniq])
+    tau = tq - t_mouth
+    tau[target_v < 0.0] = tq[target_v < 0.0] - float(t[0])
     return np.maximum(tau, 0.0)
 
 

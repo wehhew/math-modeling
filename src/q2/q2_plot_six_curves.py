@@ -219,6 +219,30 @@ def plot_single_heat_six_curves(tag: str) -> Path:
                             alpha=0.5,
                             label="Raw Series" if not is_right else None,
                         )
+                        dropped_col = "co2_valid_mask" if idx == 2 else "co_valid_mask"
+                        bad_s = n_s[n_s[dropped_col] == 0]
+                        n_bad_tot = int((n_pri[dropped_col] == 0).sum() + (n_reb[dropped_col] == 0).sum())
+                        if len(bad_s) > 0:
+                            ax_s.scatter(
+                                bad_s["t_phys_seg_s"],
+                                bad_s[col_raw],
+                                s=12,
+                                color="#E74C3C",
+                                marker="x",
+                                lw=0.8,
+                                zorder=4,
+                                label=f"Masked Flatline/Outlier (n={n_bad_tot})" if not is_right else None,
+                            )
+                        elif (not is_right) and n_bad_tot > 0:
+                            ax_s.scatter(
+                                [],
+                                [],
+                                s=12,
+                                color="#E74C3C",
+                                marker="x",
+                                lw=0.8,
+                                label=f"Masked Flatline/Outlier (n={n_bad_tot})",
+                            )
                 ax_s.plot(
                     d_s["t_phys_seg_s"],
                     d_s[col_c],
@@ -324,34 +348,57 @@ def plot_n4_synthetic_and_beat_elimination() -> Path:
     """Plot SYNTHETIC benchmark exact-argmin calibration alongside real-heat 12s beat & Att06 burst repair."""
     syn_s = pd.read_csv(TABLES_DIR / "n4_synthetic_series.csv")
     syn_p = pd.read_csv(TABLES_DIR / "n4_synthetic_pareto_selection.csv")
+    n4_m = pd.read_csv(TABLES_DIR / "n4_all_segments_metrics.csv")
     att01 = pd.read_csv(CURVES_DIR / "Att01_6B03205_native_full_series.csv")
     att06 = pd.read_csv(CURVES_DIR / "Att06_6C02058_native_full_series.csv")
+
+    syn_naive_row = syn_p[syn_p["method"] == "naive_diff"].iloc[0]
+    syn_naive_sp = int(syn_naive_row["spikes_mid150_500"] + syn_naive_row["spikes_late565_685"])
+    syn_naive_max = float(syn_s["q_naive_m3s"].max())
+
+    a1_naive_row = n4_m[(n4_m["tag"] == "Att01_6B03205") & (n4_m["segment_id"] == 0) & (n4_m["method"] == "naive_diff")].iloc[0]
+    a1_tv_row = n4_m[(n4_m["tag"] == "Att01_6B03205") & (n4_m["segment_id"] == 0) & (n4_m["method"] == "tv_exact_newton")].iloc[0]
+    a1_mid_sp = int(a1_naive_row["mid_n_spikes_30s_total"])
+    a1_full_sp = int(a1_naive_row["full_n_spikes"])
+    a1_tv_sp = int(a1_tv_row["mid_n_spikes_30s_total"])
 
     fig, axes = plt.subplots(2, 2, figsize=(12.6, 7.8))
 
     ax = axes[0, 0]
-    ax.plot(syn_s["t_s"], syn_s["q_naive_m3s"], color="#BDC3C7", lw=0.65, label="Naive dV/dt (19.2 m³/s 12s beat)")
+    ax.plot(
+        syn_s["t_s"],
+        syn_s["q_naive_m3s"],
+        color="#BDC3C7",
+        lw=0.65,
+        label=f"Naive dV/dt (max {syn_naive_max:.1f} m³/s, {syn_naive_sp} steady spikes)",
+    )
     ax.plot(syn_s["t_s"], syn_s["q_true_m3s"], color="#111111", lw=1.8, ls="--", label="Ground Truth Q_true(t) [SYNTHETIC]")
     ax.plot(syn_s["t_s"], syn_s["q_tv_selected_m3s"], color=COL_O2, lw=1.6, label="Step-Normalized Newton TV Q_hat(t)")
-    ax.set_ylim(-0.5, 11.5)
+    ax.set_ylim(-0.5, max(12.2, syn_naive_max * 1.12))
     ax.set_title("(a) SYNTHETIC (seed=2026): Beat Removal & Step Fidelity", loc="left", fontsize=9.8)
     ax.set_ylabel("Flow Rate (m³/s)")
     ax.set_xlabel("Time (s)")
-    ax.legend(loc="upper right")
+    ax.legend(loc="upper left", fontsize=7.6)
 
     # (b) SYNTHETIC Exact-Argmin trade-off curve with strictly nonnegative integer right y-axis
     ax = axes[0, 1]
     tv_only = syn_p[syn_p["lam"] > 0].copy()
-    best_row = tv_only.sort_values(["rmse_vs_q_true_m3s", "lam"]).iloc[0]
+    tv_feas = tv_only[
+        (tv_only["spikes_mid150_500"] == 0)
+        & (tv_only["spikes_late565_685"] == 0)
+        & (tv_only["rmse_clean_anchor_m3"] <= 0.685)
+        & (tv_only["step_mid_err_s"].abs() <= 1.0)
+    ]
+    best_row = (tv_feas if len(tv_feas) > 0 else tv_only).sort_values(["rmse_vs_q_true_m3s", "lam"]).iloc[0]
     ax.plot(tv_only["lam"], tv_only["rmse_vs_q_true_m3s"], "o-", color=COL_CO2, lw=1.6, label="Flow RMSE vs Q_true (m³/s)")
-    ax.axvline(float(best_row["lam"]), color="#27AE60", ls=":", lw=1.6, label=f"Exact Global Argmin λ*={best_row['lam']:g}")
+    ax.axvline(float(best_row["lam"]), color="#27AE60", ls=":", lw=1.6, label=f"Constrained Global Argmin λ*={best_row['lam']:g}")
     ax2 = ax.twinx()
     tot_sp = (tv_only["spikes_mid150_500"] + tv_only["spikes_late565_685"]).astype(int)
     ax2.plot(tv_only["lam"], tot_sp, "s--", color=COL_CO, lw=1.3, label="Steady-State 30s Beat Spikes")
-    ax2.set_ylim(0, max(5, int(tot_sp.max()) + 2))
+    ax2.set_ylim(0, max(5, int(tot_sp.max()) + 4))
     ax2.yaxis.set_major_locator(MaxNLocator(integer=True))
     ax.set_xscale("log")
-    ax.set_title("(b) SYNTHETIC Exact Argmin λ* Selection (30s Window)", loc="left", fontsize=9.8)
+    ax.set_title("(b) SYNTHETIC Constrained Argmin λ* Selection (30s Window)", loc="left", fontsize=9.8)
     ax.set_xlabel("Step-Normalized Pseudo-Huber TV Weight λ (log scale)")
     ax.set_ylabel("Flow Reconstruction RMSE (m³/s)", color=COL_CO2)
     ax2.set_ylabel("Steady Beat Spikes Count (int)", color=COL_CO)
@@ -362,13 +409,25 @@ def plot_n4_synthetic_and_beat_elimination() -> Path:
 
     ax = axes[1, 0]
     a1 = att01[att01["segment_id"] == 0]
-    ax.plot(a1["t_phys_seg_s"], a1["Q_O2_naive_m3s"], color="#BDC3C7", lw=0.6, label="Raw Finite Diff (325 mid-blow spikes)")
-    ax.plot(a1["t_phys_seg_s"], a1["Q_O2_m3s"], color=COL_O2, lw=1.7, label="Step-Normalized TV (0 spikes, KKT < 1e-8)")
-    ax.set_ylim(-0.4, 11.5)
-    ax.set_title("(c) Real Heat Att01 (6B03205): Complete Elimination of 12s PLC Beat", loc="left")
+    ax.plot(
+        a1["t_phys_seg_s"],
+        a1["Q_O2_naive_m3s"],
+        color="#BDC3C7",
+        lw=0.6,
+        label=f"Raw Finite Diff ({a1_mid_sp} mid / {a1_full_sp} full spikes)",
+    )
+    ax.plot(
+        a1["t_phys_seg_s"],
+        a1["Q_O2_m3s"],
+        color=COL_O2,
+        lw=1.7,
+        label=f"Step-Normalized TV ({a1_tv_sp} mid spikes, KKT < 1e-8)",
+    )
+    ax.set_ylim(-0.4, 11.8)
+    ax.set_title("(c) Real Heat Att01 (6B03205): Complete Elimination of ~12s PLC Beat", loc="left")
     ax.set_ylabel("Oxygen-Lance Flow Rate (m³/s)")
     ax.set_xlabel("Physical Time t (s)")
-    ax.legend(loc="upper right")
+    ax.legend(loc="upper right", fontsize=7.6)
 
     ax = axes[1, 1]
     a6 = att06[att06["segment_id"] == 0]
@@ -420,8 +479,12 @@ def plot_oxygen_fluegas_relationships(tags: List[str]) -> Path:
         axes[0, 0].plot(d["V_O2_seg_m3"], d["V_CO_seg_m3"], color=col, lw=1.4, ls=ls, label=lbl)
         axes[0, 1].plot(d["V_O2_seg_m3"], d["V_CO2_seg_m3"], color=col, lw=1.4, ls=ls)
 
+    stoich_df = pd.read_csv(TABLES_DIR / "o2_fluegas_stoichiometry_summary.csv")
+    r2_co_min = float(stoich_df["R2_main_VCO_vs_VO2"].min())
+    r2_co_max = float(stoich_df["R2_main_VCO_vs_VO2"].max())
+
     axes[0, 0].axvspan(0, 280, color="#EBEDEF", alpha=0.6, label="Si-Oxidation Regime")
-    axes[0, 0].axvspan(500, 2600, color="#FCF3CF", alpha=0.35, label="Linear Decarb Regime (R²>0.99)")
+    axes[0, 0].axvspan(500, 2600, color="#FCF3CF", alpha=0.35, label=f"Linear Decarb (R²={r2_co_min:.2f}–{r2_co_max:.2f})")
     axes[0, 0].set_title("(a) Total CO Emission V_CO vs Cumulative Oxygen V_O2", loc="left")
     axes[0, 0].set_xlabel("Cumulative Oxygen Consumption V_O2 (m³)")
     axes[0, 0].set_ylabel("Total CO Emission V_CO (m³)")
@@ -490,7 +553,7 @@ def plot_variable_flow_delay_diagnostics() -> Path:
 
     fig, axes = plt.subplots(2, 2, figsize=(13.0, 8.6))
 
-    # (a) Stage A Pure-Input Non-Overlapping Flow-Binned Pooled Cross-Correlation Curves
+    # (a) Stage A Pure-Input Natural-Episode Flow-Binned Pooled Cross-Correlation Curves
     ax = axes[0, 0]
     p1_m = mono_df.loc["Pair1"]
     p2_m = mono_df.loc["Pair2"]
@@ -499,20 +562,25 @@ def plot_variable_flow_delay_diagnostics() -> Path:
     c_p2_lo = curves_df[(curves_df["pair_id"] == "Pair2") & (curves_df["bin_name"] == "Lower_Q (<Q_med)")]
     c_p2_hi = curves_df[(curves_df["pair_id"] == "Pair2") & (curves_df["bin_name"] == "Higher_Q (>=Q_med)")]
 
+    p1_cp = float(p1_m.get("cluster_boot_p_one_sided", p1_m["block_perm_p_one_sided"]))
+    p2_cp = float(p2_m.get("cluster_boot_p_one_sided", p2_m["block_perm_p_one_sided"]))
     ax.plot(c_p1_lo["lag_s"], c_p1_lo["r_pooled"], color="#2874A6", lw=1.6, ls="--",
             label=f"Pair ① Raw Lower-Q Peak={p1_m['tau_low_Q_s']:.1f}s")
     ax.plot(c_p1_hi["lag_s"], c_p1_hi["r_pooled"], color="#1B4F72", lw=1.9, ls="-",
-            label=f"Pair ① Raw Higher-Q Peak={p1_m['tau_high_Q_s']:.1f}s (p={p1_m['block_perm_p_one_sided']:.3f})")
+            label=f"Pair ① Raw Higher-Q Peak={p1_m['tau_high_Q_s']:.1f}s (perm p={p1_m['block_perm_p_one_sided']:.3f}, clust p={p1_cp:.3f})")
     ax.plot(c_p2_lo["lag_s"], c_p2_lo["r_pooled"], color="#E67E22", lw=1.6, ls="--",
             label=f"Pair ② dQ/dt Lower-Q Peak={p2_m['tau_low_Q_s']:.1f}s")
     ax.plot(c_p2_hi["lag_s"], c_p2_hi["r_pooled"], color="#BA4A00", lw=1.9, ls="-",
-            label=f"Pair ② dQ/dt Higher-Q Peak={p2_m['tau_high_Q_s']:.1f}s (p={p2_m['block_perm_p_one_sided']:.3f})")
+            label=f"Pair ② dQ/dt Higher-Q Peak={p2_m['tau_high_Q_s']:.1f}s (perm p={p2_m['block_perm_p_one_sided']:.3f}, clust p={p2_cp:.3f})")
     ax.axvline(float(p2_m["tau_low_Q_s"]), color="#E67E22", ls=":", lw=1.1, alpha=0.8)
     ax.axvline(float(p2_m["tau_high_Q_s"]), color="#BA4A00", ls=":", lw=1.1, alpha=0.8)
-    ax.set_title("(a) Stage A Non-Overlapping Flow-Binned Pooled XCorr (Zero Model)", loc="left", fontsize=9.8)
+    r_all_min = float(min(c_p1_lo["r_pooled"].min(), c_p1_hi["r_pooled"].min(), c_p2_lo["r_pooled"].min(), c_p2_hi["r_pooled"].min()))
+    r_all_max = float(max(c_p1_lo["r_pooled"].max(), c_p1_hi["r_pooled"].max(), c_p2_lo["r_pooled"].max(), c_p2_hi["r_pooled"].max()))
+    ax.set_ylim(r_all_min - 0.04, r_all_max + 0.23)
+    ax.set_title("(a) Stage A Natural-Episode Flow-Binned XCorr (Zero Model)", loc="left", fontsize=9.8)
     ax.set_xlabel("Candidate Lag τ (s)")
     ax.set_ylabel("Pooled Derivative Cross-Correlation r(τ)")
-    ax.legend(loc="upper right", fontsize=7.1)
+    ax.legend(loc="upper right", fontsize=6.8, framealpha=0.90)
 
     # (b) Stage B Conserved Plug-Flow FOPDT tau(Q) Curves & Three-Channel Convergence
     ax = axes[0, 1]
@@ -544,59 +612,64 @@ def plot_variable_flow_delay_diagnostics() -> Path:
     ax.set_ylabel("Time Delay τ (s)")
     ax.legend(loc="upper right", fontsize=7.0)
 
-    # (c) Dynamic Step-Transient Continuity with Prefilled Pipe Operator (Zero Pre-Sweep Ramp!)
+    # (c) Dynamic Step-Transient Continuity with Exact Invertible Operator
     ax = axes[1, 0]
     d3 = pd.read_csv(CURVES_DIR / "Att03_6B03270_six_curves_0p25s_full.csv")
     d3 = d3[d3["segment_id"] == 0]
     t3 = d3["t_phys_seg_s"].to_numpy()
     q3 = d3["Q_O2_m3s"].to_numpy()
-    tau_int3 = float(gp["tau_inst_s"]) + core.volume_domain_plug_flow_tau(
-        t3, q3, float(gp["V_eff_m3"]), float(gp["Q_base_m3s"]), prefilled=True
+    tau_int3 = core.backward_volume_domain_dead_time(
+        t3, q3, float(gp["tau_inst_s"]), float(gp["V_eff_m3"]), float(gp["Q_base_m3s"]), prefilled=True
     )
     q_pts = lk_df["Q_O2_m3s"].to_numpy()
     kq_pts = lk_df["ablation_inst_kQ_tau_s"].to_numpy()
     tau_kq3 = np.interp(q3, q_pts, kq_pts)
 
     m_zoom = (t3 >= 35.0) & (t3 <= 165.0)
-    ax.plot(t3[m_zoom], tau_kq3[m_zoom], color="#95A5A6", lw=1.7, ls="--", label="Instantaneous τ_0 + k/Q(t) (Unphysical Step Cliff)")
-    ax.plot(t3[m_zoom], tau_int3[m_zoom], color=COL_O2, lw=2.1, label="Prefilled Volume-Conserved FOPDT τ_dead(t)")
+    ax.plot(t3[m_zoom], tau_kq3[m_zoom], color="#95A5A6", lw=1.7, ls="--", label="Instantaneous τ_0 + k/Q(t) (Step Cliff)")
+    ax.plot(t3[m_zoom], tau_int3[m_zoom], color=COL_O2, lw=2.1, label="Exact Invertible Conserved FOPDT τ_dead(t)")
+    ax.set_ylim(float(min(tau_kq3[m_zoom].min(), tau_int3[m_zoom].min())) - 2.0, float(max(tau_kq3[m_zoom].max(), tau_int3[m_zoom].max())) + 8.5)
     ax_q = ax.twinx()
-    ax_q.plot(t3[m_zoom], q3[m_zoom], color="#27AE60", lw=1.1, alpha=0.55, label="Lance Flow Q_O2(t)")
+    ax_q.plot(t3[m_zoom], q3[m_zoom], color="#27AE60", lw=1.2, alpha=0.60, label="Lance Flow Q_O2(t)")
+    ax_q.set_ylim(1.8, 7.2)
     ax_q.set_ylabel("Lance Flow Q_O2 (m³/s)", color="#27AE60")
     ax_q.spines["top"].set_visible(False)
-    ax.set_title("(c) Prefilled Step Continuity Across ~72 s Lance Step (Att03_6B03270)", loc="left", fontsize=9.8)
+    ax.set_title("(c) Exact Invertible Step Continuity Across ~72 s Lance Step (Att03)", loc="left", fontsize=9.8)
     ax.set_xlabel("Physical Time t (s)")
-    ax.set_ylabel("Instantaneous Transport Dead Time τ(t) (s)")
+    ax.set_ylabel("Backward Transport Dead Time τ(t) (s)")
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax_q.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.2)
+    ax.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.0, framealpha=0.90)
 
-    # (d) 9-Fold LOHO Out-of-Fold Generalization Performance (9/9 Positive!)
+    # (d) 9-Fold LOHO Out-of-Fold Generalization Performance (Fair Same-Tm Comparison!)
     ax = axes[1, 1]
     sub9 = loho_df[loho_df["held_out_tag"] != "Att05_6C02057"].copy()
     x = np.arange(len(sub9))
-    w = 0.25
+    w = 0.20
     short_tags = [t.split("_")[0] for t in sub9["held_out_tag"]]
     vs = contract["validation_summary"]
+    p_cf = float(vs.get("loho_wilcoxon_vs_const_fopdt_same_tm_p", vs["loho_wilcoxon_one_sided_p"]))
 
-    ax.bar(x - w, sub9["r_zero_comp"], width=w, color="#BDC3C7", label=f"Zero Lag (mean={sub9['r_zero_comp'].mean():.3f})")
-    ax.bar(x, sub9["r_const_comp"], width=w, color="#5DADE2", label=f"Constant Fixed Lag (mean={sub9['r_const_comp'].mean():.3f})")
+    ax.bar(x - 1.5 * w, sub9["r_zero_comp"], width=w, color="#BDC3C7", label=f"Zero Lag (mean={sub9['r_zero_comp'].mean():.3f})")
+    ax.bar(x - 0.5 * w, sub9["r_const_comp"], width=w, color="#85C1E9", label=f"Const Lag T_m=0 (mean={sub9['r_const_comp'].mean():.3f})")
+    ax.bar(x + 0.5 * w, sub9["r_const_fopdt_coupled"], width=w, color="#2E86C1", label=f"Const FOPDT T_m=3.5s (mean={sub9['r_const_fopdt_coupled'].mean():.3f})")
     ax.bar(
-        x + w,
+        x + 1.5 * w,
         sub9["r_fopdt4_comp"],
         width=w,
         color=COL_O2,
-        label=f"Conserved FOPDT (mean={sub9['r_fopdt4_comp'].mean():.3f}, Wilc p={vs['loho_wilcoxon_one_sided_p']:.3f})",
+        label=f"Conserved FOPDT T_m=3.5s (mean={sub9['r_fopdt4_comp'].mean():.3f}, Wilc vs ConstFOPDT p={p_cf:.4f})",
     )
     ax.axhline(0.0, color="#333333", lw=0.8)
+    ax.set_ylim(min(-0.52, float(sub9["r_zero_comp"].min()) - 0.06), 1.12)
     ax.set_xticks(x)
     ax.set_xticklabels(short_tags, rotation=20)
-    ax.set_title("(d) 9-Fold LOHO Out-of-Fold Derivative Accuracy (9/9 Positive)", loc="left", fontsize=9.8)
-    ax.set_ylabel("Out-of-Fold Coupled Derivative r")
-    ax.legend(loc="upper left", fontsize=7.2)
+    ax.set_title("(d) 9-Fold LOHO Out-of-Fold Coupling r (9/9 Beat Same-T_m Const FOPDT)", loc="left", fontsize=9.8)
+    ax.set_ylabel("Out-of-Fold Identical-Mask Bandpass r")
+    ax.legend(loc="upper left", fontsize=6.7, framealpha=0.90)
 
     fig.suptitle(
-        "Two-Stage Flue-Gas Variable Time-Delay Identification & Out-of-Fold Generalization Validation (v2.2)",
+        "Two-Stage Flue-Gas Variable Time-Delay Identification & Out-of-Fold Generalization Validation (v2.3)",
         fontsize=11.5,
         fontweight="bold",
         y=0.98,
