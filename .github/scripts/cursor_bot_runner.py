@@ -216,7 +216,7 @@ def extract_context(event_name: str, event: dict[str, Any], repo: str) -> dict[s
         ctx["title"] = issue.get("title", "")
         ctx["body"] = truncate(issue.get("body", ""), MAX_BODY_CHARS)
         ctx["user_request"] = truncate(comment.get("body", ""), MAX_BODY_CHARS)
-        ctx["trigger_desc"] = "PR 评论中 @cursor" if ctx["is_pr"] else "Issue 评论中 @cursor"
+        ctx["trigger_desc"] = "PR 评论中 /bot" if ctx["is_pr"] else "Issue 评论中 /bot"
 
     elif event_name == "pull_request_review_comment":
         pr = event.get("pull_request") or {}
@@ -233,7 +233,7 @@ def extract_context(event_name: str, event: dict[str, Any], repo: str) -> dict[s
         path = comment.get("path", "")
         diff_hunk = truncate(comment.get("diff_hunk", ""), 2000)
         ctx["review_file_context"] = f"- 评审文件: `{path}`\n```diff\n{diff_hunk}\n```"
-        ctx["trigger_desc"] = f"PR 行内评审评论 ({path}) 中 @cursor"
+        ctx["trigger_desc"] = f"PR 行内评审评论 ({path}) 中 /bot"
 
     elif event_name == "issues":
         issue = event.get("issue") or {}
@@ -253,7 +253,7 @@ def extract_context(event_name: str, event: dict[str, Any], repo: str) -> dict[s
                 "或在需要时拆分创建子 Issue；若缺少关键信息，请先在评论区向队友确认。"
             )
         else:
-            ctx["trigger_desc"] = "新建 Issue 中 @cursor"
+            ctx["trigger_desc"] = "新建 Issue 中 /bot"
             ctx["user_request"] = ctx["body"] or ctx["title"]
 
     elif event_name == "workflow_dispatch":
