@@ -459,14 +459,13 @@ def transform_segment_features(
     fspace: Dict[str, Any],
     use_nominal_dt: bool = False,
     instantaneous_only: bool = False,
+    clock_free: bool = False,
 ) -> Dict[str, Any]:
     """
-    Transform a single process segment (`primary` or `reblow`) into strictly causal features:
-      - `X_full`: Full causal invariant optical state + active-burn progress (`100% wall-clock-free`
-        when `g_fire == 0`, freezes during flameout!).
-      - `X_sub_kern`: Compact dust-invariant subspace (`R_psi` + progress) for Kernel/GPR learners.
-      - `g_fire`: Multiplicative active-flame safety gate `[0, 1]`.
-      - `pi_6c`: Zero-label causal converter-group routing trajectory `(0, 1)`.
+    Transform a single process segment (`primary` or `reblow`) into strictly causal features.
+    `use_nominal_dt` and `clock_free` are strictly orthogonal switches:
+      - `clock_free=False` (`73D`): 60D multi-scale Sobolev optical state + `tau_burn` + `phi_k` + 10D `u_rbf` + `pi_6c`.
+      - `clock_free=True`  (`61D`): 60D multi-scale Sobolev optical state + `pi_6c` ONLY (zero elapsed-time integrals!).
     """
     cfg: SobolevExtractorConfig = fspace["cfg"]
     ts = prim["t_nom"] if use_nominal_dt else prim["t"]
@@ -497,10 +496,15 @@ def transform_segment_features(
         X_out = z_fast
         X_kern = z_fast[:, :8]
         X_grp = z_fast[:, :6]
+    elif clock_free:
+        # 61D pure multi-scale Sobolev optical state + causal soft gate (zero tau_burn / phi_k / u_rbf!)
+        X_out = np.hstack([z_fast, z_mid, z_slow, dz, pi_6c[:, None]])
+        X_kern = np.hstack([z_fast[:, :5], z_mid[:, :3], z_fast[:, -5:-3], pi_6c[:, None]])
+        X_grp = X_out
     else:
         centers_u = np.linspace(0.0, 1.05, cfg.n_progress_rbf)
         u_rbf = np.column_stack([np.exp(-0.5 * ((tau_burn - c) / 0.13) ** 2) for c in centers_u])
-        # 100% pure Sobolev line-emission R_psi + optical active-burn progress + bounded causal soft gate!
+        # 73D Sobolev line-emission R_psi + optical active-burn progress + bounded causal soft gate
         X_out = np.hstack([z_fast, z_mid, z_slow, dz, tau_burn[:, None], phi_k[:, None], u_rbf, pi_6c[:, None]])
         X_kern = np.hstack([z_fast[:, :5], z_mid[:, :3], z_fast[:, -5:-3], tau_burn[:, None], phi_k[:, None], u_rbf[:, ::3], pi_6c[:, None]])
         X_grp = X_out
@@ -666,11 +670,16 @@ def _fit_extratrees_1d(
     return [_build_vec_extratree(Xs, ys, ws, 0, max_depth, eff_leaf, n_try, rng) for _ in range(n_trees)]
 
 
-def _predict_extratrees_1d(trees: List[Any], Xz_te: np.ndarray) -> np.ndarray:
-    acc = np.zeros(len(Xz_te), dtype=np.float64)
-    for tr in trees:
-        acc += _eval_vec_tree(tr, Xz_te)
-    return acc / max(len(trees), 1)
+def _predict_extratrees_1d(trees: List[Any], Xz_te: np.ndarray, return_std: bool = False):
+    if not trees:
+        z = np.zeros(len(Xz_te), dtype=np.float64)
+        return (z, z.copy()) if return_std else z
+    P = np.column_stack([_eval_vec_tree(tr, Xz_te) for tr in trees])
+    mu_p = np.mean(P, axis=1)
+    if return_std:
+        sd_p = np.std(P, axis=1, ddof=1 if P.shape[1] > 1 else 0)
+        return mu_p, sd_p
+    return mu_p
 
 
 def fit_stoich_base_model(
@@ -679,7 +688,7 @@ def fit_stoich_base_model(
     yco_tr: np.ndarray,
     yco2_tr: np.ndarray,
     w_tr: np.ndarray,
-    family: str = "hybrid_kt",
+    family: str = "extra_trees",
     ridge_alpha: float = 1100.0,
     fast_inner: bool = False,
     seed: int = SEED_DEFAULT,
@@ -701,8 +710,8 @@ def fit_stoich_base_model(
         pack["gpr_co"] = _fit_matern_gpr_1d(Xkz, yco_tr, w_tr, alpha_noise=1.4, length_scale=4.6, stride=stride_k)
         pack["gpr_co2"] = _fit_matern_gpr_1d(Xkz, yco2_tr, w_tr, alpha_noise=1.2, length_scale=4.6, stride=stride_k)
     if family in ("extra_trees", "hybrid_kt"):
-        stride_t = (4 if fast_inner else 2) if len(Xz) > 2000 else 1
-        nt_use = 24 if fast_inner else 60
+        stride_t = 2 if len(Xz) > 2000 else 1
+        nt_use = 55 if fast_inner else 90
         pack["et_co"] = _fit_extratrees_1d(Xz, yco_tr, w_tr, n_trees=nt_use, max_depth=6, min_leaf=35, stride=stride_t, seed=seed)
         pack["et_co2"] = _fit_extratrees_1d(Xz, yco2_tr, w_tr, n_trees=nt_use, max_depth=6, min_leaf=35, stride=stride_t, seed=seed + 101)
     return pack
@@ -735,8 +744,12 @@ def predict_stoich_base_model(
             raw_co = _predict_matern_gpr_1d(model["gpr_co"], Xkz, return_std=False)
             raw_co2 = _predict_matern_gpr_1d(model["gpr_co2"], Xkz, return_std=False)
     elif fam == "extra_trees":
-        raw_co = _predict_extratrees_1d(model["et_co"], Xz)
-        raw_co2 = _predict_extratrees_1d(model["et_co2"], Xz)
+        if return_std:
+            raw_co, std_co = _predict_extratrees_1d(model["et_co"], Xz, return_std=True)
+            raw_co2, std_co2 = _predict_extratrees_1d(model["et_co2"], Xz, return_std=True)
+        else:
+            raw_co = _predict_extratrees_1d(model["et_co"], Xz, return_std=False)
+            raw_co2 = _predict_extratrees_1d(model["et_co2"], Xz, return_std=False)
     elif fam == "hybrid_kt":
         if len(blend_weights) == 6:
             wr1, wk1, wt1, wr2, wk2, wt2 = blend_weights
@@ -817,21 +830,21 @@ def fit_predict_heb_moe_fold(
     Execute ONE complete outer LOHO fold (`holdout_tag` held out 100% blind):
       1) Inner 9x8 LOHO (recomputing FPCA, standardization, soft gate, and learners on each 8-heat
          inner subset!) selects:
-           - Optimal convex base-learner blend `w_blend*` (Ridge + Matern-GPR + ExtraTrees),
-           - Optimal Empirical-Bayes prior variance ratios `(tau0_sq_co*, tau0_sq_co2*)` in `[0.5, 1.5, 3.5, 8.0, 20.0]`,
-           - Out-of-fold conformal/EB predictive interval scale `(cal_q_co, cal_q_co2)`.
+           - Group-DRO Empirical-Bayes prior variance ratios `(tau0_sq_co*, tau0_sq_co2*)` in `[2.5, 5.0, 8.0, 12.0, 20.0]`,
+           - Group-stratified out-of-fold predictive interval scales `(cal_q_6b, cal_q_6c)` using ExtraTrees forest std.
       2) Fits outer-9-heat `S0 (Single-Heat)`, `S1a/S2a (Whole vs Group Ensemble of {M_h})`,
          `S1b (Pooled Whole)`, `S2b (Hard By-Groups)`, and `S3 (Proposed H-EB-MoE)` and predicts `holdout_tag`.
     """
     tr_tags = sorted([t for t in raw_prims_pri.keys() if t != holdout_tag])
 
-    # ---- Step A: Strict 8-Heat Inner-LOHO for Base-Learner Blend, EB Shrinkage & Uncertainty Calibration ----
-    oof_comp_co, oof_comp_co2 = [], []
-    oof_std_gpr_co, oof_std_gpr_co2 = [], []
+    # ---- Step A: Strict 8-Heat Inner-LOHO for Unified ExtraTrees Group-DRO EB Shrinkage & Stratified Band Calibration ----
+    oof_wh_co, oof_wh_co2 = [], []
+    oof_std_tree_co, oof_std_tree_co2 = [], []
     oof_grp0_co, oof_grp1_co = [], []
     oof_grp0_co2, oof_grp1_co2 = [], []
     oof_pi, oof_gf, oof_ng0, oof_ng1 = [], [], [], []
     oof_yco, oof_yco2, oof_w = [], [], []
+    oof_grp_code, oof_heat_id = [], []
 
     for idx_in, val_in in enumerate(tr_tags):
         sub_tags = [t for t in tr_tags if t != val_in]
@@ -861,14 +874,12 @@ def fit_predict_heb_moe_fold(
         yco2s_all = np.concatenate([sub_xy[t]["y_co2"] for t in sub_tags])
         ws_all = np.concatenate([sub_xy[t]["w"] for t in sub_tags])
 
-        mdl_w = fit_stoich_base_model(Xs_all, Xks_all, ycos_all, yco2s_all, ws_all, family="hybrid_kt", fast_inner=True, seed=seed + idx_in)
-        c_r = predict_stoich_base_model(mdl_w, Xv, Xkv, fgv, blend_weights=(1.0, 0.0, 0.0))
-        c_k_co, c_k_co2, sg_co, sg_co2 = predict_stoich_base_model(mdl_w, Xv, Xkv, fgv, blend_weights=(0.0, 1.0, 0.0), return_std=True)
-        c_t = predict_stoich_base_model(mdl_w, Xv, Xkv, fgv, blend_weights=(0.0, 0.0, 1.0))
-        oof_comp_co.append(np.column_stack([c_r[0], c_k_co, c_t[0]]))
-        oof_comp_co2.append(np.column_stack([c_r[1], c_k_co2, c_t[1]]))
-        oof_std_gpr_co.append(sg_co)
-        oof_std_gpr_co2.append(sg_co2)
+        mdl_w = fit_stoich_base_model(Xs_all, Xks_all, ycos_all, yco2s_all, ws_all, family="extra_trees", fast_inner=True, seed=seed + idx_in)
+        wh_c1, wh_c2, sg_co, sg_co2 = predict_stoich_base_model(mdl_w, Xv, Xkv, fgv, return_std=True)
+        oof_wh_co.append(wh_c1)
+        oof_wh_co2.append(wh_c2)
+        oof_std_tree_co.append(sg_co)
+        oof_std_tree_co2.append(sg_co2)
 
         for gv, gname, lc, lc2 in ((0, "6B", oof_grp0_co, oof_grp0_co2), (1, "6C", oof_grp1_co, oof_grp1_co2)):
             g_sub = [t for t in sub_tags if groups[t] == gname]
@@ -882,26 +893,24 @@ def fit_predict_heb_moe_fold(
             lc.append(pg_co)
             lc2.append(pg_co2)
 
+        n_v = len(piv)
         oof_pi.append(piv)
         oof_gf.append(fgv)
-        oof_ng0.append(np.full(len(piv), float(sum(1 for t in sub_tags if groups[t] == "6B"))))
-        oof_ng1.append(np.full(len(piv), float(sum(1 for t in sub_tags if groups[t] == "6C"))))
+        oof_ng0.append(np.full(n_v, float(sum(1 for t in sub_tags if groups[t] == "6B"))))
+        oof_ng1.append(np.full(n_v, float(sum(1 for t in sub_tags if groups[t] == "6C"))))
         oof_yco.append(aligned_targets_pri[val_in]["y_co"][vm_v])
         oof_yco2.append(aligned_targets_pri[val_in]["y_co2"][vm_v])
         oof_w.append(riemann_heat_weights(raw_prims_pri[val_in]["t"], vm_v))
+        oof_grp_code.append(np.full(n_v, 1 if groups[val_in] == "6C" else 0, dtype=np.int32))
+        oof_heat_id.append(np.full(n_v, idx_in, dtype=np.int32))
 
-    M_co = np.vstack(oof_comp_co)
-    M_co2 = np.vstack(oof_comp_co2)
+    whole_oof_co = np.concatenate(oof_wh_co)
+    whole_oof_co2 = np.concatenate(oof_wh_co2)
     y_oof_co = np.concatenate(oof_yco)
     y_oof_co2 = np.concatenate(oof_yco2)
     w_oof = np.concatenate(oof_w)
-
-    w_blend_co = _solve_simplex_weights(M_co, y_oof_co, w_oof, l2_reg=0.01)
-    w_blend_co2 = _solve_simplex_weights(M_co2, y_oof_co2, w_oof, l2_reg=0.01)
-    w_blend = tuple(float(x) for x in w_blend_co) + tuple(float(x) for x in w_blend_co2)
-
-    whole_oof_co = M_co @ w_blend_co
-    whole_oof_co2 = M_co2 @ w_blend_co2
+    grp_oof = np.concatenate(oof_grp_code)
+    hid_oof = np.concatenate(oof_heat_id)
 
     g0_oof_co = np.concatenate(oof_grp0_co)
     g1_oof_co = np.concatenate(oof_grp1_co)
@@ -912,33 +921,58 @@ def fit_predict_heb_moe_fold(
     ng0_oof = np.concatenate(oof_ng0)
     ng1_oof = np.concatenate(oof_ng1)
 
-    cand_tau0_sq = [0.5, 1.5, 3.5, 8.0, 20.0]
+    cand_tau0_sq = [2.5, 5.0, 8.0, 12.0, 20.0]
 
-    def _pick_tau0_sq(wh, g0, g1, yt):
-        best_t, best_l = 3.5, 1e18
+    def _pick_tau0_sq_group_dro(wh, g0, g1, yt):
+        best_t, best_l = 8.0, 1e18
         best_pr = wh
+        m6b = grp_oof == 0
+        m6c = grp_oof == 1
         for tsq in cand_tau0_sq:
             l0 = tsq / (ng0_oof + tsq)
             l1 = tsq / (ng1_oof + tsq)
             f0_shr = (1.0 - l0) * g0 + l0 * wh
             f1_shr = (1.0 - l1) * g1 + l1 * wh
             pr = (1.0 - pi_oof) * f0_shr + pi_oof * f1_shr
-            loss = float(np.average((yt - pr) ** 2, weights=w_oof))
+            sq = (yt - pr) ** 2
+            mse_pool = float(np.average(sq, weights=w_oof))
+            mse_6b = float(np.average(sq[m6b], weights=w_oof[m6b])) if np.any(m6b) else mse_pool
+            mse_6c = float(np.average(sq[m6c], weights=w_oof[m6c])) if np.any(m6c) else mse_pool
+            # Group-DRO Empirical-Bayes objective: balances pooled accuracy & small-n_g (`n_6B=3`) worst-group risk
+            loss = mse_pool + 0.06 * max(mse_6b, mse_6c)
             if loss < best_l:
                 best_l, best_t, best_pr = loss, tsq, pr
         return best_t, best_pr
 
-    tau0_sq_co, s3_oof_co = _pick_tau0_sq(whole_oof_co, g0_oof_co, g1_oof_co, y_oof_co)
-    tau0_sq_co2, s3_oof_co2 = _pick_tau0_sq(whole_oof_co2, g0_oof_co2, g1_oof_co2, y_oof_co2)
+    tau0_sq_co, s3_oof_co = _pick_tau0_sq_group_dro(whole_oof_co, g0_oof_co, g1_oof_co, y_oof_co)
+    tau0_sq_co2, s3_oof_co2 = _pick_tau0_sq_group_dro(whole_oof_co2, g0_oof_co2, g1_oof_co2, y_oof_co2)
 
-    # Calibrate 95% predictive uncertainty bands strictly from 9-heat inner-LOHO OOF residuals!
-    sg_oof_co = np.concatenate(oof_std_gpr_co)
-    sg_oof_co2 = np.concatenate(oof_std_gpr_co2)
+    # Group-stratified OOF 95% predictive band calibration (`6C` shrinks bloated tree spread; `6B` adds small-n protection)
+    sg_oof_co = np.concatenate(oof_std_tree_co)
+    sg_oof_co2 = np.concatenate(oof_std_tree_co2)
     sp_oof_co = np.sqrt(sg_oof_co ** 2 + pi_oof * (1.0 - pi_oof) * (g0_oof_co - g1_oof_co) ** 2 + (1.5 * gf_oof) ** 2)
     sp_oof_co2 = np.sqrt(sg_oof_co2 ** 2 + pi_oof * (1.0 - pi_oof) * (g0_oof_co2 - g1_oof_co2) ** 2 + (0.8 * gf_oof) ** 2)
-    act_oof = gf_oof > 0.25
-    cal_q_co = float(np.quantile(np.abs(y_oof_co[act_oof] - s3_oof_co[act_oof]) / np.maximum(sp_oof_co[act_oof], 0.5), 0.95)) / 1.96
-    cal_q_co2 = float(np.quantile(np.abs(y_oof_co2[act_oof] - s3_oof_co2[act_oof]) / np.maximum(sp_oof_co2[act_oof], 0.3), 0.95)) / 1.96
+    z_oof_co = np.abs(y_oof_co - s3_oof_co) / np.maximum(sp_oof_co, 0.5)
+    z_oof_co2 = np.abs(y_oof_co2 - s3_oof_co2) / np.maximum(sp_oof_co2, 0.3)
+
+    def _stratified_cal_q(z_arr: np.ndarray, gv: int) -> float:
+        act_g = (gf_oof > 0.25) & (grp_oof == gv)
+        if not np.any(act_g):
+            return 1.0
+        q_pool = float(np.quantile(z_arr[act_g], 0.95)) / 1.96
+        h_ids = np.unique(hid_oof[act_g])
+        if len(h_ids) <= 4:
+            q_worst = max(
+                float(np.quantile(z_arr[act_g & (hid_oof == hi)], 0.88)) / 1.96
+                for hi in h_ids
+                if int(np.sum(act_g & (hid_oof == hi))) >= 5
+            )
+            fin_mult = math.sqrt(1.0 + 1.0 / max(len(h_ids), 1))
+            return max(0.85, fin_mult * max(q_pool, q_worst))
+        return max(0.45, q_pool)
+
+    cal_q_6b_co, cal_q_6c_co = _stratified_cal_q(z_oof_co, 0), _stratified_cal_q(z_oof_co, 1)
+    cal_q_6b_co2, cal_q_6c_co2 = _stratified_cal_q(z_oof_co2, 0), _stratified_cal_q(z_oof_co2, 1)
 
     # ---- Step B: Fit Outer-9-Heat Feature Space & Models (`S0`, `S1a/S2a`, `S1b/S2b`, `S3`) ----
     fsp_out = fit_fold_feature_space({t: raw_prims_pri[t] for t in tr_tags}, {t: groups[t] for t in tr_tags}, cfg=cfg)
@@ -998,10 +1032,9 @@ def fit_predict_heb_moe_fold(
     s1_sh_stack_co = sh_te_co_mat @ w_sh_co
     s1_sh_stack_co2 = sh_te_co2_mat @ w_sh_co2
 
-    # S2a: Combine individual attachment models `{M_h}` BY CONVERTER GROUPS (`6B` subset vs `6C` subset)!
+    # S2a: Combine individual attachment models `{M_h}` BY CONVERTER GROUPS (`6B` subset vs `6C` subset)
     idx_6b = [i for i, t in enumerate(tr_tags) if groups[t] == "6B"]
     idx_6c = [i for i, t in enumerate(tr_tags) if groups[t] == "6C"]
-    # Build within-group OOF matrices excluding self-column cleanly
     M_6b_co = np.vstack([
         np.column_stack([
             sh_oof_co_l[ui][:, j] if j != ui else (np.sum(sh_oof_co_l[ui][:, [k for k in idx_6b if k != ui]], axis=1) / max(len(idx_6b) - 1, 1))
@@ -1037,24 +1070,25 @@ def fit_predict_heb_moe_fold(
     s2a_sh_grp_co = (1.0 - pi_te_all) * (sh_te_co_mat[:, idx_6b] @ w_sh6b_co) + pi_te_all * (sh_te_co_mat[:, idx_6c] @ w_sh6c_co)
     s2a_sh_grp_co2 = (1.0 - pi_te_all) * (sh_te_co2_mat[:, idx_6b] @ w_sh6b_co2) + pi_te_all * (sh_te_co2_mat[:, idx_6c] @ w_sh6c_co2)
 
-    # 2) S1b (Combined as a Whole): Pooled 9-heat model (`mdl_whole`)
+    # 2) S1b (Combined as a Whole): Pooled 9-heat ExtraTrees (`mdl_whole`) + 3-Row Base-Learner Benchmarks
     X_pool = np.vstack([tr_xy[t]["X"] for t in tr_tags])
     Xk_pool = np.vstack([tr_xy[t]["X_kern"] for t in tr_tags])
     yco_pool = np.concatenate([tr_xy[t]["y_co"] for t in tr_tags])
     yco2_pool = np.concatenate([tr_xy[t]["y_co2"] for t in tr_tags])
     w_pool = np.concatenate([tr_xy[t]["w"] for t in tr_tags])
 
-    mdl_whole = fit_stoich_base_model(X_pool, Xk_pool, yco_pool, yco2_pool, w_pool, family="hybrid_kt", seed=seed)
-    wh_pool_co, wh_pool_co2, std_gpr_te_co, std_gpr_te_co2 = predict_stoich_base_model(
-        mdl_whole, X_te_all, Xk_te_all, fg_te_all, blend_weights=w_blend, return_std=True
+    mdl_whole = fit_stoich_base_model(X_pool, Xk_pool, yco_pool, yco2_pool, w_pool, family="extra_trees", seed=seed)
+    wh_pool_co, wh_pool_co2, std_tree_te_co, std_tree_te_co2 = predict_stoich_base_model(
+        mdl_whole, X_te_all, Xk_te_all, fg_te_all, return_std=True
     )
     f_whole_co = wh_pool_co
     f_whole_co2 = wh_pool_co2
 
-    # Evaluate the 3-row Base-Learner Selection Table on identical outer pool!
-    row_ridge = predict_stoich_base_model(mdl_whole, X_te_all, Xk_te_all, fg_te_all, blend_weights=(1.0, 0.0, 0.0))
-    row_gpr = predict_stoich_base_model(mdl_whole, X_te_all, Xk_te_all, fg_te_all, blend_weights=(0.0, 1.0, 0.0))
-    row_tree = predict_stoich_base_model(mdl_whole, X_te_all, Xk_te_all, fg_te_all, blend_weights=(0.0, 0.0, 1.0))
+    mdl_ridge_out = fit_stoich_base_model(X_pool, Xk_pool, yco_pool, yco2_pool, w_pool, family="func_ridge", seed=seed)
+    mdl_gpr_out = fit_stoich_base_model(X_pool, Xk_pool, yco_pool, yco2_pool, w_pool, family="matern_gpr", seed=seed)
+    row_ridge = predict_stoich_base_model(mdl_ridge_out, X_te_all, Xk_te_all, fg_te_all)
+    row_gpr = predict_stoich_base_model(mdl_gpr_out, X_te_all, Xk_te_all, fg_te_all)
+    row_tree = (wh_pool_co, wh_pool_co2)
 
     # 3) S2b (Naive Hard By-Groups: unshrunk standalone 6B / 6C ExtraTrees experts)
     grp_models = {}
@@ -1076,7 +1110,7 @@ def fit_predict_heb_moe_fold(
     s2_hard_co = (1.0 - hard_ind) * grp_hard_preds[0][0] + hard_ind * grp_hard_preds[1][0]
     s2_hard_co2 = (1.0 - hard_ind) * grp_hard_preds[0][1] + hard_ind * grp_hard_preds[1][1]
 
-    # 4) S3 (Proposed H-EB-MoE: Textbook Soft-Gated Group Experts Shrunk to Whole via lam_g = tau_0^2 / (n_g + tau_0^2))
+    # 4) S3 (Proposed H-EB-MoE: Soft-Gated Group Experts Shrunk to Whole via lam_g = tau_0^2 / (n_g + tau_0^2))
     lam0_co = tau0_sq_co / (float(ng_out[0]) + tau0_sq_co)
     lam1_co = tau0_sq_co / (float(ng_out[1]) + tau0_sq_co)
     lam0_co2 = tau0_sq_co2 / (float(ng_out[0]) + tau0_sq_co2)
@@ -1090,12 +1124,14 @@ def fit_predict_heb_moe_fold(
     s3_moe_co = ((1.0 - pi_te_all) * f6b_shr_co + pi_te_all * f6c_shr_co) * np.where(fg_te_all > 0.0, 1.0, 0.0)
     s3_moe_co2 = ((1.0 - pi_te_all) * f6b_shr_co2 + pi_te_all * f6c_shr_co2) * np.where(fg_te_all > 0.0, 1.0, 0.0)
 
-    # Out-of-fold calibrated predictive uncertainty std (zero test-heat leakage!)
-    std_co_all = cal_q_co * np.sqrt(
-        std_gpr_te_co ** 2 + pi_te_all * (1.0 - pi_te_all) * (grp_hard_preds[0][0] - grp_hard_preds[1][0]) ** 2 + (1.5 * fg_te_all) ** 2
+    # Group-stratified OOF calibrated predictive uncertainty std (zero test-heat leakage!)
+    cal_q_te_co = (1.0 - pi_te_all) * cal_q_6b_co + pi_te_all * cal_q_6c_co
+    cal_q_te_co2 = (1.0 - pi_te_all) * cal_q_6b_co2 + pi_te_all * cal_q_6c_co2
+    std_co_all = cal_q_te_co * np.sqrt(
+        std_tree_te_co ** 2 + pi_te_all * (1.0 - pi_te_all) * (grp_hard_preds[0][0] - grp_hard_preds[1][0]) ** 2 + (1.5 * fg_te_all) ** 2
     ) * np.where(fg_te_all > 0.0, 1.0, 0.0)
-    std_co2_all = cal_q_co2 * np.sqrt(
-        std_gpr_te_co2 ** 2 + pi_te_all * (1.0 - pi_te_all) * (grp_hard_preds[0][1] - grp_hard_preds[1][1]) ** 2 + (0.8 * fg_te_all) ** 2
+    std_co2_all = cal_q_te_co2 * np.sqrt(
+        std_tree_te_co2 ** 2 + pi_te_all * (1.0 - pi_te_all) * (grp_hard_preds[0][1] - grp_hard_preds[1][1]) ** 2 + (0.8 * fg_te_all) ** 2
     ) * np.where(fg_te_all > 0.0, 1.0, 0.0)
 
     # ---- Step C: Reblow Segment Prediction (PLC blow-restart segment reset + g_fire zero-dark safety) ----
@@ -1118,17 +1154,18 @@ def fit_predict_heb_moe_fold(
     dark_sp = np.full((4, n_tot_w), 550.0, dtype=np.float64)
     dark_dummy_prim = extract_heat_optical_primitives(dark_sp, np.array([0.0, 0.5, 1.0, 1.5]), np.array([0.0, 0.5, 1.0, 1.5]), wl=COMMON_WL, cfg=cfg)
     tf_dark = transform_segment_features(dark_dummy_prim, fsp_out)
-    dark_co, dark_co2 = predict_stoich_base_model(mdl_whole, tf_dark["X"], tf_dark["X_kern"], tf_dark["g_fire"], blend_weights=w_blend)
+    dark_co, dark_co2 = predict_stoich_base_model(mdl_whole, tf_dark["X"], tf_dark["X_kern"], tf_dark["g_fire"])
     flameout_max_pred = float(max(np.max(np.abs(dark_co)), np.max(np.abs(dark_co2))))
 
     return {
         "fspace": fsp_out,
         "mdl_whole": mdl_whole,
         "grp_models": grp_models,
-        "w_blend": w_blend,
         "tau0_sq": (tau0_sq_co, tau0_sq_co2),
         "lam_6b_6c_co": (lam0_co, lam1_co),
         "lam_6b_6c_co2": (lam0_co2, lam1_co2),
+        "cal_q_6b_6c_co": (cal_q_6b_co, cal_q_6c_co),
+        "cal_q_6b_6c_co2": (cal_q_6b_co2, cal_q_6c_co2),
         "pi_6c": pi_te_all,
         "tau_burn": tf_te["tau_burn"],
         "g_fire": fg_te_all,
@@ -1140,7 +1177,6 @@ def fit_predict_heb_moe_fold(
             "BaseRow1_FuncRidge": row_ridge,
             "BaseRow2_MaternGPR": row_gpr,
             "BaseRow3_ExtraTrees": row_tree,
-            "BaseRow4_HybridKT_Whole": (wh_pool_co, wh_pool_co2),
             "S1_SH_Stack": (s1_sh_stack_co, s1_sh_stack_co2),
             "S2a_SH_GroupStack": (s2a_sh_grp_co, s2a_sh_grp_co2),
             "S1_Whole": (f_whole_co, f_whole_co2),

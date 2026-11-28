@@ -1,4 +1,4 @@
 ﻿Alignment_Operator,Full_CO_R2,Full_CO2_R2,Full_CO2_RMSE_m3s,Early_Step_15_150s_CO2_RMSE_m3s,SelfTarget_Inst_15_150s_CO2_RMSE_m3s,Wilcoxon_vs_ZeroLag_p,Wilcoxon_SelfEarly_vs_ConstLag_p
-No_Alignment_ZeroLag,0.8053,0.1723,3.565,6.428,5.922,,
-OutOfFold_Constant_Lag,0.8658,0.713,2.078,1.726,5.029,0.000977,
-Q2_Conserved_VariableFlow_Integral,0.8634,0.72,2.057,1.405,4.64,0.001953,0.001953
+No_Alignment_ZeroLag,0.8054,0.1757,3.559,6.384,5.922,-,-
+OutOfFold_Constant_Lag,0.8671,0.7141,2.076,1.714,5.029,0.001953,-
+Q2_Conserved_VariableFlow_Integral,0.8646,0.7163,2.069,1.411,4.64,0.001953,0.001953
