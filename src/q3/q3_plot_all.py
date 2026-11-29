@@ -147,7 +147,7 @@ def generate_all_q3_figures(out_dir: Path | str | None = None) -> List[Path]:
     ax3.set_xticklabels(short_lbls)
     ax3.set_ylabel("10-Fold LOHO Mean CO2 R2", color="#1e8449")
     ax3_r.set_ylabel("Step-Window Instantaneous CO2 RMSE (m3/s)", color="#a04000")
-    ax3.set_title(f"(c) Alignment Gain (p={p_step:.4f} vs Const)")
+    ax3.set_title(f"(c) Alignment Gain (Step Self-RMSE p={p_step:.4f})")
     hb1, lb1 = ax3.get_legend_handles_labels()
     hb2, lb2 = ax3_r.get_legend_handles_labels()
     ax3.legend(hb1 + hb2, lb1 + lb2, loc="upper left", frameon=True, framealpha=0.9, fontsize=7.4)
@@ -361,21 +361,26 @@ def generate_all_q3_figures(out_dir: Path | str | None = None) -> List[Path]:
     ax1.set_title("(a) Att06: 10x Dust & Mie Reddening Resilience")
     ax1.legend(loc="upper left", frameon=True, framealpha=0.9, fontsize=7.5)
 
-    # (b) Att05 48.7% Frame-Drop Exact dt_phys vs Naive dt_nom=0.5s
+    # (b) Att05 48.7% Frame-Drop: 73D dt_phys vs 61D Clock-Free dt_nom vs O2-Free Row Clock
     ax2 = fig.add_subplot(gs[1])
     tr5 = meta["trajectories"]["Att05_6C02057"]
     r5 = df_all10.loc[df_all10["Tag"] == "Att05_6C02057"].iloc[0]
     t5 = np.array(tr5["t_pri"]); ev5 = np.array(tr5["eval_mask"], dtype=bool)
     yc5 = np.array([np.nan if v is None else float(v) for v in tr5["y_co_aligned"]])
-    p5_nom = np.array(meta["att05_nom_pred"]["pred_co_nom"])
+    nom_meta = meta["att05_nom_pred"]
+    p5_61d_nom = np.array(nom_meta["pred_co_61d_nom"])
+    p5_clk_nom = np.array(nom_meta["pred_co_rowclock_nom"])
+    r2_61d_nom = float(nom_meta["r2_co_61d_nom"])
+    r2_clk_nom = float(nom_meta["r2_co_rowclock_nom"])
     ax2.plot(t5[ev5], yc5[ev5], color="#1b4f72", lw=1.5, label="Aligned True CO")
-    ax2.plot(t5, tr5["pred_co"], color="#27ae60", lw=1.9, label=f"Exact dt_phys Kernel (R2={r5['CO_R2']:.3f})")
-    ax2.plot(t5, p5_nom, color="#8e44ad", lw=1.4, ls="--", alpha=0.85, label="Packet-Free dt_nom=0.5s")
-    ax2.set_ylim(-1.0, max(float(np.nanmax(yc5)), float(np.max(tr5["pred_co"]))) * 1.18)
-    ax2.set_xlabel("Reconstructed Physical Time t (s)")
+    ax2.plot(t5, tr5["pred_co"], color="#27ae60", lw=1.8, label=f"73D Primary dt_phys (R2={r5['CO_R2']:.3f})")
+    ax2.plot(t5, p5_61d_nom, color="#c0392b", lw=1.5, ls="-.", alpha=0.90, label=f"61D Clock-Free dt_nom (R2={r2_61d_nom:.3f})")
+    ax2.plot(t5[ev5], p5_clk_nom, color="#7f8c8d", lw=1.3, ls=":", alpha=0.88, label=f"O2-Free Row Clock 0.5*i (R2={r2_clk_nom:.2f})")
+    ax2.set_ylim(-1.0, max(float(np.nanmax(yc5)), float(np.max(tr5["pred_co"]))) * 1.25)
+    ax2.set_xlabel("Frame-Paired Reconstructed Physical Time t (s)")
     ax2.set_ylabel("CO Volume Flow Rate (m3/s)")
-    ax2.set_title("(b) Att05: 48.7% Frame-Drop Kernel Consistency")
-    ax2.legend(loc="upper left", frameon=True, framealpha=0.9, fontsize=7.6)
+    ax2.set_title("(b) Att05: 48.7% Frame-Drop Optical Rescue")
+    ax2.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=6.8)
 
     # (c) Att07 Dual-Segment (Primary + 60s Reblow) & Cumulative Carbon Closure
     ax3 = fig.add_subplot(gs[2])
