@@ -1,0 +1,139 @@
+\section{Problem 2. Process Reconstruction and Variable-Flow Transport Delay}
+\label{sec:q2_model}
+
+We reconstruct oxygen flow and cumulative oxygen, together with the
+instantaneous and cumulative volumes of CO and CO$_2$. Instantaneous
+flows are in \(\mathrm{m^3/s}\), and cumulative quantities are in
+\(\mathrm{m^3}\). The reconstructions use the segment-level physical
+clock from Section~\ref{sec:foundation}. Primary and reblow segments
+are fit separately.
+
+\subsection{Reconstruction of the six process curves}
+\label{subsec:q2_n4}
+
+The asynchronous oxygen totalizer produces plateaus and spikes under
+direct finite differencing. For cumulative-volume nodes \(v_k\), let
+\(q_i=(v_{i+1}-v_i)/\Delta t_i>0\) and let
+\(\bar d_i=(\Delta t_i+\Delta t_{i+1})/(2\Delta t_{\mathrm{nom}})\).
+The N4 objective combines duration-weighted anchor fidelity,
+step-normalized flow smoothing, endpoint-volume conservation, and a
+positivity barrier:
+\begin{equation}
+\label{eq:q2_n4_obj}
+\begin{aligned}
+ \mathcal L(\mathbf v)={}&
+ \sum_k w_k(v_k-V_{\mathrm{clean},k})^2
+ +\widetilde\lambda\sum_i\bar d_i
+      \phi_\delta\!\left(\frac{q_{i+1}-q_i}{\bar d_i}\right)\\
+ &+\mu_{\mathrm{end}}(v_{n-1}-v_0-\Delta V_{\mathrm{obs}})^2
+   +\epsilon\sum_iq_i^2-\mu_{\mathrm{bar}}\sum_i\log q_i,
+\end{aligned}
+\end{equation}
+where \(\phi_\delta(x)=\sqrt{x^2+\delta^2}-\delta\). The exact
+Hessian is pentadiagonal apart from the rank-one endpoint term.
+Banded Cholesky and a rank-one update give the Newton step, and
+backtracking keeps interval flows positive. Shape-preserving cubic
+interpolation yields a continuous flow, whose antiderivative provides
+the cumulative volume. The gas channels use audited Raman anchors
+followed by nonnegative interpolation and analytical integration.
+
+The calibrated synthetic experiment selects
+\(\widetilde\lambda=0.025\). All twelve measured segments converge
+with a maximum KKT residual of \(2.90\times10^{-9}\); the maximum
+clean-anchor RMSE is \(1.548\,\mathrm{m^3}\), and the maximum relative
+endpoint conservation error is \(1.80\times10^{-4}\).
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.72\textwidth]{figures/q2_n4_synthetic_and_beat_elimination.png}
+ \caption{Oxygen-flow reconstruction and suppression of totalizer beat artifacts
+ in the synthetic benchmark and selected measured heats.}
+ \label{fig:q2_n4_beat}
+\end{figure}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.70\textwidth]{figures/q2_all10_six_curves_overview.png}
+ \caption{Six reconstructed process curves across the ten heats on the
+ primary-blow physical time axis.}
+ \label{fig:q2_all10_six}
+\end{figure}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.70\textwidth]{figures/Att05_6C02057_six_curves_official.png}
+ \caption{Reconstructed curves for \texttt{Att05\_6C02057}. The
+ broken axis separates the primary blow and the reblow.}
+ \label{fig:q2_att05_six}
+\end{figure}
+
+\subsection{Relationships with cumulative oxygen}
+\label{subsec:q2_stoich}
+
+We plot each of the four gas quantities against cumulative oxygen.
+During the main blow, the cumulative volumes are approximately
+linear in cumulative oxygen. The mean slopes
+\(dV_{\mathrm{CO_2}}/dV_{\mathrm{O_2}}\) and
+\(dV_{\mathrm{CO}}/dV_{\mathrm{O_2}}\) are 3.34 and 7.68 for group
+6B, and 3.16 and 6.97 for group 6C. The instantaneous flow curves
+show the early rise and the late-blow decline. After delay alignment,
+the group mean cumulative oxygen at the \(5\,\mathrm{m^3/s}\)
+total-gas threshold is \(31.02\,\mathrm{m^3}\) in group 6B and
+\(26.85\,\mathrm{m^3}\) in group 6C.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.72\textwidth]{figures/q2_oxygen_fluegas_relationships.png}
+ \caption{Instantaneous and cumulative off-gas quantities as functions
+ of cumulative oxygen, with the estimated onset before and after transport alignment.}
+ \label{fig:q2_stoich}
+\end{figure}
+
+\subsection{Volume-domain delay and holdout verification}
+\label{subsec:q2_delay}
+
+Stage A compares delays estimated from lower- and higher-flow
+excitation episodes. Pair~1 shifts from \(48.5\) to \(33.5\,\mathrm{s}\);
+Pair~2 shifts from \(46.5\) to \(32.0\,\mathrm{s}\). The one-sided
+episode-permutation \(p\)-values are \(0.0120\) and \(0.0440\),
+and the one-sided whole-heat bootstrap values are \(0.0215\)
+and \(0.0485\), respectively.
+
+Stage B uses a volume-domain first-order-plus-dead-time (FOPDT)
+model. A parcel leaves the duct once the cumulative effective flow
+since emission reaches \(V_{\mathrm{eff}}\). Equation~\ref{eq:q3_forward_align}
+gives the corresponding arrival time after the instrument lag. The
+steady-flow delay is
+\begin{equation}
+ \tau_{\mathrm{dead}}(Q_{\mathrm{O_2}})
+ = \tau_{\mathrm{inst}}+\frac{V_{\mathrm{eff}}}
+  {Q_{\mathrm{base}}+Q_{\mathrm{O_2}}},
+ \label{eq:q2_steady_law}
+\end{equation}
+with \(\tau_{\mathrm{inst}}=21.4166\,\mathrm{s}\),
+\(V_{\mathrm{eff}}=86.3476\,\mathrm{m^3}\),
+\(Q_{\mathrm{base}}=0.85\,\mathrm{m^3/s}\), and
+\(T_m=3.5\,\mathrm{s}\) for the global total-gas fit. At
+\(Q_{\mathrm{O_2}}=2.4\) and \(4.74\,\mathrm{m^3/s}\),
+the steady delays are \(47.99\) and \(36.86\,\mathrm{s}\),
+respectively. Under variable flow the integral, rather than the
+steady-flow expression, defines the alignment.
+
+Across the nine normal heats the mean held-out correlation is
+\(0.4824\) for the variable-delay model, \(0.3469\) for constant-delay
+FOPDT with the same \(T_m\), \(0.3170\) for constant lag, and
+\(-0.2100\) for zero lag. The variable-delay model wins all nine
+comparisons against constant-delay FOPDT with the same mixing time
+(one-sided paired Wilcoxon \(p=0.00195\)). The forward and inverse
+time maps agree to within \(1.14\times10^{-13}\,\mathrm{s}\) in
+the round-trip check. The Q2 v2.3 contract exports the fold-specific
+parameters used in Problem~3.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.72\textwidth]{figures/q2_variable_flow_delay_diagnostics.png}
+ \caption{Flow-dependent delay, channel fits, and held-out comparisons
+ with constant-delay and zero-lag baselines.}
+ \label{fig:q2_delay}
+\end{figure}
+

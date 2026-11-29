@@ -1,0 +1,144 @@
+\section{Problem 3. Furnace-Mouth Off-Gas Prediction from Flame Spectra}
+\label{sec:q3_protocol}
+
+We estimate the furnace-mouth volumetric flow rates of \(\mathrm{CO}\) and
+\(\mathrm{CO_2}\) from flame spectra. The reconstructed spectra in
+Problem~1 supply the optical inputs. The transport model in Problem~2
+places the delayed analyzer observations on the furnace-mouth time axis
+for training and scoring.
+
+\subsection{Transport alignment and optical prediction}
+
+For a frame observed at furnace-mouth time \(t\), let \(u\) be the time
+at which the corresponding gas parcel exits the variable-flow duct.
+The analyzer arrival time is
+\begin{equation}
+  \int_t^u \bigl[Q_{\mathrm{base}}+Q_{\mathrm{O_2}}(s)\bigr]\,
+    \mathrm{d}s = V_{\mathrm{eff}}, \qquad
+  t_{\mathrm{an}}(t)=u+\tau_{\mathrm{inst}}.
+  \label{eq:q3_forward_align}
+\end{equation}
+We use the fold-specific parameters from the Problem~2 v2.3 delay
+contract. The analyzer flow rates at \(t_{\mathrm{an}}(t)\) define the
+supervised targets. Frames whose aligned observations fall outside the
+available record are excluded from scoring. The resulting right-censored
+window averages \(36.73\,\mathrm{s}\) across the ten heats.
+
+The optical predictor uses a variance-stabilizing transformation and
+Sobolev smoothing to separate the broadband continuum from
+narrowband emission. Line features, the low-dimensional spectral
+residual, and the cumulative active-combustion state describe the
+optical history. For species \(j\in\{\mathrm{CO},\mathrm{CO_2}\}\), the
+hierarchical empirical-Bayes mixture of experts (H-EB-MoE) combines a
+pooled predictor \(f_{\mathrm{pool},j}\) with group-specific predictors
+\(f_{g,j}\):
+\begin{equation}
+  \widehat Q_j(t)
+  = \sum_{g\in\{\mathrm{6B},\mathrm{6C}\}}
+    \pi_g(t)\left[(1-\lambda_{g,j}) f_{g,j}(t)
+                  +\lambda_{g,j} f_{\mathrm{pool},j}(t)\right],
+  \qquad
+  \lambda_{g,j}=
+    \frac{\tau_{0,j}^{2}}{n_g+\tau_{0,j}^{2}}.
+  \label{eq:q3_filtration}
+\end{equation}
+Here \(n_g\) is the number of training heats in group \(g\) and
+\(\pi_g(t)\) is its weight inferred from the optical features. The
+component predictions are constrained to be nonnegative and gated by
+the estimated flame activity. In the main optical predictor, oxygen
+flow is used for label alignment during evaluation and training. It
+is not passed directly as a feature to the regression model.
+
+\subsection{Validation across ten heats}
+
+Each outer fold holds out one complete heat. An inner leave-one-heat-out
+loop on the remaining heats selects the learner blend and shrinkage
+settings. Table~\ref{tab:q3_gates_protocol} reports the arithmetic mean
+of the per-heat \(R^2\) values. The primary evaluation uses batch-reconstructed
+spectra. Figure~\ref{fig:q3_fusion_comparison} shows the single-heat
+transfer results and the fusion comparisons, and
+Figure~\ref{fig:q3_all10_predictions} shows the held-out trajectories.
+
+\begin{table}[htbp]
+\centering
+\caption{Mean held-out \(R^2\) for instantaneous volumetric flow rates
+across ten heats.}
+\label{tab:q3_gates_protocol}
+\begin{tabular}{lccc}
+\hline
+Model or replay & \(\mathrm{CO}\) & \(\mathrm{CO_2}\) & Total gas \\
+\hline
+Pooled model (S1b)          & 0.8566 & 0.7178 & 0.8961 \\
+Hard-group experts (S2b)    & 0.8488 & 0.7010 & 0.8875 \\
+H-EB-MoE (S3), primary      & \textbf{0.8575} & \textbf{0.7216} & \textbf{0.8970} \\
+H-EB-MoE, streaming replay  & 0.8704 & 0.7073 & --- \\
+\hline
+\end{tabular}
+\end{table}
+
+H-EB-MoE slightly outperformed the pooled model in the primary
+evaluation. The gain in mean \(\mathrm{CO_2}\) \(R^2\) was \(0.0038\)
+over the pooled baseline and \(0.0206\) over the hard-group baseline.
+The minimum per-heat \(R^2\) for the main model was \(0.6177\) for
+\(\mathrm{CO}\) and \(0.3561\) for \(\mathrm{CO_2}\). Integrating the
+predicted flows over the evaluable primary-blow window gave mean
+cumulative-volume \(R^2\) values of \(0.9332\) and \(0.9708\),
+respectively. The mean absolute percentage error of the final
+total-gas volume in that window was \(7.31\%\).
+
+The streaming-adapter replay processes the spectrum using the current
+and preceding frames and retains the reconstructed physical time axis.
+The full H-EB-MoE model obtained mean \(R^2\) values of \(0.8704\) for
+\(\mathrm{CO}\) and \(0.7073\) for \(\mathrm{CO_2}\) in this replay.
+These results evaluate the spectral adapter under the replay conditions.
+
+In a separate intermittent-probe simulation, a \(5.51\%\) duty cycle
+gave mean \(R^2\) values of \(0.9003\) for \(\mathrm{CO}\) and \(0.7961\)
+for \(\mathrm{CO_2}\). The corresponding \(18.16\times\) service-life
+factor is an estimate under the assumption that probe wear is
+proportional to active exposure time.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_q3_03_important_note_matrix_and_moe.png}
+  \caption{Single-heat transfer and multi-heat fusion. The transfer
+    matrix shows how performance changes when a model trained on one
+    heat is evaluated on another. The fusion comparison shows the
+    held-out performance of pooled, grouped, and soft-gated models.}
+  \label{fig:q3_fusion_comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_q3_04_all10_realtime_predictions.png}
+  \caption{Held-out furnace-mouth flow trajectories for the ten heats
+    in the primary evaluation with batch-reconstructed optical inputs.
+    The shaded bands show the estimated prediction intervals where
+    plotted.}
+  \label{fig:q3_all10_predictions}
+\end{figure}
+
+\section{Sensitivity, Limitations, and Conclusions}
+\label{sec:conclusions}
+
+The Q2 transport model allows the effective dead time to change with
+flow. The same mixing time is used in the variable-delay and
+constant-delay FOPDT comparison. For Q3, the two spectral input
+protocols show the sensitivity of the scores to preprocessing. The
+shorter \(45\,\mathrm{nm}\) and longer \(85\,\mathrm{nm}\) Sobolev cutoff
+replays gave CO$_2$ \(R^2\) values of 0.7218 and 0.7252,
+respectively, compared with 0.7216 at \(62\,\mathrm{nm}\).
+
+Validation covers ten historical heats from two converter groups.
+The streaming replay retains the reconstructed physical time axis,
+and the analyzer record provides no aligned labels in the final
+right-censored window. Probe life estimates depend on the assumed
+relationship between wear and exposure.
+
+In summary, Q1 restores the spectral signal, Q2 reconstructs the
+process curves and estimates the transport delay, and Q3 uses the
+restored spectra and delay-aligned labels to estimate furnace-mouth
+gas flow. The primary Q3 evaluation achieved mean held-out
+\(R^2=0.8970\) for total gas flow. The separate streaming replay
+quantifies the CO and CO$_2$ performance under the replay protocol.
+
