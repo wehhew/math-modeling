@@ -1,0 +1,69 @@
+% !Mode:: "TeX:UTF-8"
+%% Sections VI and VII: Q3 Causal Interface & Protocol, Sensitivity, Strengths/Weaknesses, Conclusions
+
+\section{Problem 3: Causal Prefix Alignment and Cross-Heat Soft-Gated Fusion (Interface and Protocol)}
+\label{sec:q3_protocol}
+
+Building directly upon the Layer-0 physical clock, the restored 3D spectral surface $I_{\mathrm{clean}}(t,\lambda)$ from Problem~1, and the mass-conserving transport-delay contract from Problem~2, Problem~3 targets online real-time estimation of converter off-gas $\mathrm{CO}(t)$ and $\mathrm{CO}_2(t)$ concentrations solely from causal streaming observations. To prevent any temporal or cross-heat data leakage, we formalize an executable interface and evaluation protocol awaiting the final coupled end-to-end execution.
+
+\subsection{Zero-Leakage Causal Prefix Constraint and Tail Exclusion}
+
+Online furnace-mouth prediction at current physical segment time $t$ must obey the strict prefix filtration $\mathcal{F}_t$:
+\begin{equation}
+\hat{y}_{\mathrm{gas}}(t) = \mathcal{M}_\theta\!\left(\big\{I_{\mathrm{clean}}(s,\lambda)\big\}_{s \le t},\; \{s\}_{s \le t},\; \big\{y_{\mathrm{gas}}(s)\big\}_{s \le t}\right),
+\label{eq:q3_filtration}
+\end{equation}
+where neither future spectral frames ($s>t$), future oxygen lance trajectories $Q_{\mathrm{O}_2}(s>t)$, future off-gas analyzer measurements, nor test-time converter group identifiers (6B vs.\ 6C) may be accessed. Inside \nolinkurl{src/q3/causal_features.py}, every spectral descriptor at step $k$ is computed strictly from rows $0\dots k$: seven scale-invariant continuum bands covering $360\text{--}1010\;\mathrm{nm}$, $\mathrm{Na\ I}$ ($588.0\text{--}590.5\;\mathrm{nm}$) and $\mathrm{K\ I}$ ($765.0\text{--}771.5\;\mathrm{nm}$) line-to-shoulder ratios immune to global optical attenuation $\gamma_h$, reliability-weighted causal exponential moving averages ($\tau_{\mathrm{EMA}}\in\{8,20,50\}\;\mathrm{s}$), and causal residence-time-distribution convolutions ($\tau_{\mathrm{RTD}}\in\{15,35,60\}\;\mathrm{s}$).
+
+For supervised offline training and out-of-sample evaluation, furnace-mouth time $t_{\mathrm{mouth}}$ is paired with the elbow analyzer observation via the exported contract \nolinkurl{q2_delay_q3_contract.json} (\nolinkurl{schema_version} $2.1$, $V_{\mathrm{eff}}=126.8266\;\mathrm{m}^3$, $\tau_{\mathrm{inst}}=14.3999\;\mathrm{s}$, $Q_{\mathrm{base}}=0.1663\;\mathrm{m}^3/\mathrm{s}$, $T_m=9.9975\;\mathrm{s}$). Specifically, the forward analyzer arrival instant satisfies
+\begin{equation}
+t_{\mathrm{analyzer}} = t_{\mathrm{mouth}} + \tau_{\mathrm{dead,fwd}}(t_{\mathrm{mouth}}), \qquad
+\int_{t_{\mathrm{mouth}}}^{t_{\mathrm{mouth}}+\tau_{\mathrm{conv,fwd}}} \bigl(Q_{\mathrm{base}} + Q_{\mathrm{O}_2}(s)\bigr)\,\mathrm{d}s = V_{\mathrm{eff}},
+\label{eq:q3_forward_align}
+\end{equation}
+with $\tau_{\mathrm{dead,fwd}}=\tau_{\mathrm{inst}}+\tau_{\mathrm{conv,fwd}}$. Crucially, frames satisfying $t_{\mathrm{mouth}} > T_{\mathrm{pri,end}} - \Delta t_{\mathrm{rc},h}$ have unobservable post-shutoff off-gas ground truth due to flue-duct transit and are strictly excluded via \texttt{NaN} masking (never boundary-clipped). Across the $10$ heats, the right-censored tail $\Delta t_{\mathrm{rc},h}$ ranges from $35.78\;\mathrm{s}$ (\nolinkurl{Att03_6B03270}, $35.783\;\mathrm{s}$) to $42.30\;\mathrm{s}$ (\nolinkurl{Att10_6C02108}, $42.299\;\mathrm{s}$), alongside Raman flatline exclusion.
+
+\subsection{Cross-Heat Soft-Gated Mixture of Experts and 10-Fold LOHO Protocol}
+
+Because converter groups 6B and 6C exhibit distinct optical attenuation and off-gas scaling while test-time group identity is unavailable, our flagship model \nolinkurl{M4_Causal_SG_MoE} (\nolinkurl{src/q3/models_q3.py}) employs a causal regime gate trained solely on prefix spectral trajectories to softly blend regime-specific ridge and kernel experts without hard group switches. Under \nolinkurl{src/q3/run_q3_loho.py}, the interface enforces strict 10-fold Leave-One-Heat-Out (LOHO) evaluation across four tiers: dummy baselines (\nolinkurl{B0_ConstantMean}, \nolinkurl{B1_ElapsedTime_Dummy}), clock-free spectral learners (\nolinkurl{S1_PureSpec_Ridge}--\nolinkurl{S5_PureSpec_CausalAE_MLP}), multi-heat baselines (\nolinkurl{M1_SingleHeat_Avg}, \nolinkurl{M2a_HardGroup_RawSpec}, \nolinkurl{M2b_HardGroup_ScaleInv}, \nolinkurl{M3_Global_Causal_KRR}, and \nolinkurl{M4_Causal_SG_MoE}), and delay ablations (\nolinkurl{dynamic_fopdt}, \nolinkurl{fixed_lag}, \nolinkurl{no_lag}). All future coupled runs must pass seven deterministic contract gates (\texttt{Q3-C1}--\texttt{Q3-C7}), summarized in Table~\ref{tab:q3_gates_protocol}.
+
+\begin{table}[htbp]
+\centering
+\caption{Problem 3 Causal Interface Verification Gates (\texttt{Q3-C1}--\texttt{Q3-C7})}
+\label{tab:q3_gates_protocol}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Gate ID & Contract Name & Formal Acceptance Criterion (Awaiting Final Coupled Run) \\
+\midrule
+\texttt{Q3-C1} & \nolinkurl{Prefix_Causality_Exact} & Prefix truncation at $16$ random cuts yields zero difference ($\max|\Delta|=0$) for both features and \texttt{M4} predictions. \\
+\texttt{Q3-C2} & \nolinkurl{Zero_Leakage_Deterministic} & Strictly fold-isolated scaling/delay fitting; deterministic replay at \texttt{seed=2026}. \\
+\texttt{Q3-C3} & \nolinkurl{All10_Coverage_PositiveR2} & Zero \texttt{NaN}/\texttt{Inf}, non-negative predictions, and positive LOHO $R^2$ on all $10$ heats for $\mathrm{CO}$ and $\mathrm{CO}_2$. \\
+\texttt{Q3-C4} & \nolinkurl{Beats_ElapsedTime_Dummy} & Outperforms \nolinkurl{B1_ElapsedTime_Dummy} on mean MAE, RMSE, $R^2$, and $\ge 8/10$ mid-blow S2 wins. \\
+\texttt{Q3-C5} & \nolinkurl{Att06_Immunity_and_Fusion_Gain} & Robust against \texttt{Att06} flicker ($\mathrm{CO}\;R^2\ge 0.85$, $\mathrm{CO}_2\;R^2\ge 0.75$) and beats \texttt{M1}, \texttt{M2a}, \texttt{M3}. \\
+\texttt{Q3-C6} & \nolinkurl{RightCensoring_and_Delay_Gain} & Strict \texttt{NaN} tail exclusion ($35.78\text{--}42.30\;\mathrm{s}$) and \nolinkurl{dynamic_fopdt} superiority over \nolinkurl{no_lag}. \\
+\texttt{Q3-C7} & \nolinkurl{Realtime_Latency_and_Hygiene} & Online per-frame inference latency $<2.0\;\mathrm{ms/frame}$ with clean CSV/JSON outputs. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Preliminary Sensitivity, Strengths and Weaknesses, and Conclusions}
+\label{sec:conclusions}
+
+\subsection{Sensitivity Analysis across Layer-0, Problem 1, and Problem 2}
+
+We examine parameter robustness across the three completed stages using perturbation experiments recorded in the verification artifacts:
+
+\begin{itemize}
+\item \textbf{Layer-0 Clock and Calibration Stability:} Across $10$ random seeds ($2026\text{--}2035$) in 5-fold LOHO on group 6C, the PAVA isotonic clock reconstruction remains invariant, yielding a tight per-heat RMSE band ($2.37\text{--}2.49\;\mathrm{s}$ on \nolinkurl{Att07_6C02059}, $6.65\text{--}6.85\;\mathrm{s}$ on \nolinkurl{Att08_6C02060}, $8.85\text{--}9.34\;\mathrm{s}$ on \nolinkurl{Att06_6C02058}, $11.16\text{--}11.51\;\mathrm{s}$ on \nolinkurl{Att10_6C02108}, and $12.75\text{--}13.00\;\mathrm{s}$ on \nolinkurl{Att09_6C02107}; overall $\mathrm{RMSE}=8.52\;\mathrm{s}$) with $\Delta t_{\min}=0.5000\;\mathrm{s}$. The single-parameter NIST translation preserves a $0.582\;\mathrm{nm}$ safety margin past the three leftmost dead pixels and a $0.752\;\mathrm{nm}$ right-edge margin across all $10$ heats.
+\item \textbf{Problem 1 Rank Selection and Spectral Denoising:} Column-wise noise whitening compresses the ScreeNOT-selected low-rank dimension from $K=30\text{--}124$ (unwhitened) down to $K=12\text{--}20$ across all $10$ heats while retaining non-negative, saturation-faithful $\mathrm{Na}/\mathrm{K}$ crests ($\mathrm{Clean\;RMSE}=20.36$, $\mathrm{Na589\;MAE}=0.595\%$, $\mathrm{K766\;MAE}=0.239\%$).
+\item \textbf{Problem 2 Regularization and Delay-Model Perturbation:} Varying the second-order Whittaker penalty multiplier $\lambda\in\{0.016, 0.032, 0.064\}$ in \textbf{N4} achieves $100\%$ Newton convergence across all $10$ primary heats ($\mathrm{KKT}\le 8.02\times 10^{-9}$) with update-node $\mathrm{RMSE}$ spanning $0.39\text{--}1.54\;\mathrm{m}^3$; setting $\lambda=0.032$ eliminates all mid-blow spikes ($0/10$ heats) versus occasional residual spikes at $\lambda=0.016$ (\texttt{Att02}: $13$, \texttt{Att04}: $2$) while avoiding over-smoothing at $\lambda=0.064$. In Stage~B LOHO, adding the base-flow leak term $Q_{\mathrm{base}}$ in the 4-parameter conserved FOPDT (\nolinkurl{conserved_fopdt_4p}) improves \texttt{Att06} composite correlation ($r=0.435$ vs.\ $0.294$ for 3-parameter) and slashes the artificial $10\;\mathrm{s}$ step-continuity jump relative to instantaneous $k/Q$ ($5.06\;\mathrm{s}$ vs.\ $14.41\;\mathrm{s}$).
+\end{itemize}
+
+\subsection{Strengths, Limitations, and Industrial Conclusions}
+
+\textbf{Strengths:} (1) Every stage is grounded in first-principles physics—monotonicity of cumulative oxygen, atomic emission line invariance, piecewise-linear/quadratic integral duality, and mass-conserving plug-flow transport—yielding interpretable parameters such as effective duct volume $V_{\mathrm{eff}}=126.83\;\mathrm{m}^3$. (2) Decoupled anomaly masking and active-set subspace projection solve the competing demands of suppressing $16$-bit flashes while recovering clipped $\mathrm{Na}/\mathrm{K}$ peaks. (3) Strict LOHO validation, 500-fold circular-shift permutation testing ($p=0.0020$), and automated gate checks (\texttt{L0-C1}--\texttt{L0-C5}, \texttt{C1}--\texttt{C7}, \texttt{Q2-G1}--\texttt{Q2-G6}) prevent overfitting and leakage.
+
+\textbf{Weaknesses:} (1) In heats with strong non-uniform clock drift such as \nolinkurl{Att09_6C02107}, PAVA clock reconstruction still incurs $\sim 12.8\;\mathrm{s}$ residual timing uncertainty, which propagates into early-blow phase variance. (2) Plug-flow FOPDT lumps radial gas dispersion and post-combustion mixing into a single $T_m\approx 10.0\;\mathrm{s}$ time constant; additionally, Problem~3 remains at the verified interface and protocol stage pending the final coupled execution.
+
+\textbf{Conclusions:} We have delivered a complete, rigorously verified physical data pipeline from raw asynchronous BOF logs to restored 3D flame spectra (\texttt{WLR-PCHIP-FBS} v2.2), noise-free stoichiometric flow derivatives (\textbf{N4}), and a statistically validated variable-flow flue-gas delay law ($\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})=14.40+126.83/(0.166+Q_{\mathrm{O}_2})\;\mathrm{s}$). This framework provides steelmakers with a practical, physically transparent foundation for low-latency optical off-gas soft sensing that reduces reliance on fragile exhaust probes.

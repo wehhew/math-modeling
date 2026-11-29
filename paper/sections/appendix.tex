@@ -1,0 +1,49 @@
+% !Mode:: "TeX:UTF-8"
+%% Appendix: Reproducible Software Stack and Repository Module Inventory
+
+\section*{Appendix: Reproducible Software Stack and Module Inventory}
+\addcontentsline{toc}{section}{Appendix: Reproducible Software Stack and Module Inventory}
+\label{app:software}
+
+All numerical experiments, blind benchmarks, gate checks, and $300\;\mathrm{DPI}$ figures were executed deterministically (\texttt{seed=2026}) on an open-source scientific stack:
+\begin{itemize}
+\item \textbf{Core Numerical Runtime:} \texttt{Python 3.14}, \texttt{NumPy} (array algebra, Gram eigendecomposition, causal operators), and \texttt{SciPy} (\texttt{PchipInterpolator}, \texttt{CubicSpline}, \texttt{spsolve}, \texttt{Nelder-Mead}, Newton line search).
+\item \textbf{Data, Statistics, and Plotting:} \texttt{Pandas} (workbook loading and CSV/JSON gate reporting), \texttt{scikit-learn} (isotonic PAVA regression), and \texttt{Matplotlib} ($300\;\mathrm{DPI}$ figure rendering).
+\item \textbf{Typesetting and CI Guard:} \texttt{XeLaTeX} (out-of-tree \texttt{apmcmthesis} build) and repository CI guard (\nolinkurl{ci_guard.py}).
+\end{itemize}
+
+To ensure strict modularity and zero hardcoded local paths, the codebase is organized into a shared Layer-0 core and three problem-specific packages summarized in Table~\ref{tab:module_inventory}.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of Repository Modules across Layer-0 and Problems 1--3}
+\label{tab:module_inventory}
+\scriptsize
+\renewcommand{\baselinestretch}{1.08}\selectfont
+\renewcommand{\arraystretch}{1.02}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Stage & Module Path & Primary Responsibility and Key Guarantees \\
+\midrule
+Layer-0 & \nolinkurl{src/common/preprocess_core.py} & Dual-source (\texttt{.xlsb}/\texttt{.npz}) SHA-256 loader; splice split; PAVA clock; NIST shift onto \nolinkurl{COMMON_WL}; Raman flatline mask. \\
+\midrule
+\multirow{5}{*}{Problem 1} & \nolinkurl{src/q1/q1_spectral_anatomy.py} & Empirical outlier taxonomy, dark/bright noise profiling, and SVD rank diagnostics. \\
+ & \nolinkurl{src/q1/q1_core_v22.py} & \texttt{WLR-PCHIP-FBS} v2.2: four-regime detection, ScreeNOT whitening, active-set $\mathrm{Na}/\mathrm{K}$ crest recovery ($\ge 65535$), $C^{1,2}$ surface. \\
+ & \nolinkurl{src/q1/q1_benchmark_v22.py} & Semi-synthetic blind benchmark (\texttt{seed=2026}) comparing \texttt{M1}--\texttt{M6} under blackouts and flashes. \\
+ & \nolinkurl{src/q1/q1_reconstruct_all_v22.py} & Full 10-heat reconstruction, \texttt{C1}--\texttt{C7} gate checks, and downstream feasibility export. \\
+ & \nolinkurl{src/q1/q1_plot_phase3.py} & Renders $300\;\mathrm{DPI}$ English diagnostic and 3D surface figures. \\
+\midrule
+\multirow{3}{*}{Problem 2} & \nolinkurl{src/q2/q2_core_v20.py} & Dual-series audit, exact-Hessian Newton solver (\textbf{N4}), quartic PCHIP integration, Stage~A/B FOPDT identification. \\
+ & \nolinkurl{src/q2/q2_run_all_v20.py} & Runs $12$ segments, 9-fold LOHO, 500x permutation tests, \texttt{Q2-G1}--\texttt{Q2-G6}, and exports \nolinkurl{q2_delay_q3_contract.json}. \\
+ & \nolinkurl{src/q2/q2_plot_six_curves.py} & Generates $300\;\mathrm{DPI}$ six-curve trajectories (with broken-axis reblows) and delay diagnostics. \\
+\midrule
+\multirow{7}{*}{Problem 3} & \nolinkurl{src/q3/data_contract.py} & Immutable \texttt{Q3HeatData} loader and deterministic 10-heat synthetic benchmark suite. \\
+ & \nolinkurl{src/q3/delay_contract.py} & Leak-free fold-level FOPDT alignment and strict \texttt{NaN} right-censored tail masking. \\
+ & \nolinkurl{src/q3/causal_features.py} & Strictly $\mathcal{F}_t$ prefix-causal continuum, $\mathrm{Na}/\mathrm{K}$ ratio, EMA, and RTD feature extractor. \\
+ & \nolinkurl{src/q3/models_q3.py} & Pure NumPy/SciPy hierarchy (\texttt{B0}, \texttt{B1}, \texttt{S1}--\texttt{S5}, \texttt{M1}--\texttt{M3}, \nolinkurl{M4_Causal_SG_MoE}). \\
+ & \nolinkurl{src/q3/run_q3_loho.py} & 10-fold LOHO evaluation, delay ablations, and \texttt{Q3-C1}--\texttt{Q3-C7} gate verification. \\
+ & \nolinkurl{src/q3/plot_q3_figures.py} & $300\;\mathrm{DPI}$ LOHO prediction, fusion ablation, and gate-weight visualization suite. \\
+ & \nolinkurl{src/q3/test_q3_contracts.py} & Offline synthetic physics and causality contract test suite. \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,50 @@
+% !Mode:: "TeX:UTF-8"
+%% Main Entrypoint for 2026 APMCM Problem B Paper (Team Bapmcm26315453)
+
+\documentclass{apmcmthesis}
+
+\usepackage{url,subcaption,tikz,hyperref}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\hypersetup{hidelinks}
+
+\tihao{B}
+\baominghao{apmcm26315453}
+
+\begin{document}
+
+\pagestyle{frontmatterstyle}
+
+\begin{abstract}
+{\centering\large\bfseries Physics-Guided Spectral Restoration, Transport Delay Identification, and Causal Fusion for Converter Steelmaking\par\vspace{0.2em}}
+
+Basic oxygen furnace (BOF) control requires real-time decarburization monitoring, yet elbow Raman analyzers incur variable delays and dust wear. Synchronous $0.5\;\mathrm{s}$ flame spectroscopy ($2047$ channels) offers an instantaneous proxy despite plateaus, drops, spikes, blackouts, flashes, and alkali saturation across all $10$ heats (6B/6C, including corrected \nolinkurl{Att01_6B03205}).
+
+A shared \textbf{Layer-0} foundation (\texttt{L0-C1}--\texttt{L0-C5}) isolates primary/reblow segments (\texttt{Att05@751}, \texttt{Att07@1434}) without false cuts on $44$ lance drops, builds a monotone $\ge 0.5\;\mathrm{s}$ clock via isotonic PAVA projection (10-seed 5-fold LOHO $\mathrm{RMSE}=8.52\;\mathrm{s}$), aligns spectra via 1-parameter NIST $\mathrm{Na}/\mathrm{K}$ translation (bias $\le 0.0252\;\mathrm{nm}$) onto $1360$ channels ($[343.0,1022.5]\;\mathrm{nm}$), and masks Raman flatlines.
+
+For \textbf{Problem 1}, \textbf{WLR-PCHIP-FBS} v2.2 combines four-regime defect detection, noise whitening with ScreeNOT rank selection ($K=12\text{--}20$), active-set restoration of clipped $\mathrm{Na}/\mathrm{K}$ crests above $65535$, non-uniform tail smoothing, and $C^{1,2}$ tensor-product interpolation. On the blind benchmark (\texttt{seed=2026}), it achieves $\mathrm{Global\;RMSE}=1096.5$, $\mathrm{Clean\;RMSE}=20.36$, $\mathrm{SNR}=21.15\;\mathrm{dB}$, and $\mathrm{Na}/\mathrm{K\;MAE}=0.595\%/0.239\%$ in $2.03\;\mathrm{s}$, passing \texttt{C1}--\texttt{C7} on $10/10$ heats.
+
+For \textbf{Problem 2}, an exact-Hessian log-barrier Newton solver (\textbf{N4}) enforces flow--volume duality ($\mathrm{KKT}\le 8.02\times 10^{-9}$, update $\mathrm{RMSE}\le 1.456\;\mathrm{m}^3$), removing beats. Matched-order excitations confirm $\partial\tau/\partial Q_{\mathrm{O}_2}<0$ ($\rho=-0.426,-0.441$). Volume-domain integral FOPDT identification yields $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})=14.40+126.83/(0.166+Q_{\mathrm{O}_2})\;\mathrm{s}$ ($V_{\mathrm{eff}}=126.83\;\mathrm{m}^3$), surpassing constant/zero-lag baselines in 9-fold LOHO ($r=0.328$ vs.\ $0.281/0.053$, $p=0.0020$) and passing \texttt{Q2-G1}--\texttt{Q2-G6}.
+
+For \textbf{Problem 3}, we specify a zero-leakage prefix-causal soft-gated Mixture-of-Experts interface (\nolinkurl{M4_Causal_SG_MoE}) with right-censored tail exclusion ($35.78\text{--}42.30\;\mathrm{s}$) via \nolinkurl{q2_delay_q3_contract.json} under a strict 10-fold LOHO protocol.
+
+\keywords{Basic Oxygen Furnace\quad Spectral Restoration\quad Transport Delay\quad Integral FOPDT\quad Causal Fusion}
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+\newpage
+\pagestyle{mainmatterstyle}
+\setcounter{page}{1}
+
+\input{sections/sec1_intro}
+\input{sections/sec2_3_foundation}
+\input{sections/sec4_q1}
+\input{sections/sec5_q2}
+\input{sections/sec6_7_roadmap}
+\input{sections/references}
+
+\newpage
+\input{sections/appendix}
+
+\end{document}

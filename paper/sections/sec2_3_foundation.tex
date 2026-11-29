@@ -1,0 +1,180 @@
+\section{Data Anatomy and Layer-0 Unified Physical Foundation}
+\label{sec:foundation}
+
+Before solving Problems~1--3 independently, all ten heats are mapped onto a shared, leak-free physical coordinate system via a unified \emph{Layer-0 Physical Foundation} (\texttt{preprocess\_core.py}). Layer-0 establishes audited coordinates $(t_{\text{phys,seg}}, \lambda_{\text{cal}}, \text{segment\_id})$ and diagnostic masks without altering raw spectral intensities or flue-gas readings, ensuring upstream consistency while leaving signal inversion to downstream models.
+
+\subsection{Dataset Profile, Physical Unit Audit, and Industrial Data Traps}
+\label{subsec:data_anatomy}
+
+\paragraph{Dataset Profile and Integrity Verification.}
+The dataset covers $10$ BOF heats across two converter vessels: group \textbf{6B} (\texttt{Att01}--\texttt{Att04}) and group \textbf{6C} (\texttt{Att05}--\texttt{Att10}). Synchronous nominal $0.5\;\text{s}$ logging records: (i) $2047$-channel USB4000 flame emission spectra ($340.535$--$1027.963\;\text{nm}$ raw header, 16-bit ADC counts $0$--$65535$), and (ii) cumulative lance oxygen $V_{\text{O}_2}$ ($\text{m}^3$) paired with elbow Raman analyzer volumetric flow rates $Q_{\text{CO}_2}$ and $Q_{\text{CO}}$ ($\text{m}^3/\text{s}$). Automated dual-source verification (Gate~\texttt{L0-C1}) checks exact byte sizes and SHA-256 digests against the official \texttt{.xlsb} manifest alongside \texttt{.npz} fingerprints (row count $T$, endpoint $V_{\text{O}_2}$, peak gas flows, and zero \texttt{NaN}/\texttt{Inf}), confirming the officially corrected \texttt{Att01\_6B03205} ($Q_{\text{CO},\max}=59.04\;\text{m}^3/\text{s}$, $Q_{\text{CO}_2,\max}=21.74\;\text{m}^3/\text{s}$) and blocking stale all-zero caches.
+
+\paragraph{Physical Unit Audit and Stoichiometric Scale.}
+Per the problem contract, off-gas columns represent instantaneous volumetric flow rates ($\text{m}^3/\text{s}$). Integrating the carbon-bound oxygen rate $Q_{\text{O}_2,\text{gas}} = Q_{\text{CO}_2} + 0.5\,Q_{\text{CO}}$ over the primary blow defines the empirical oxygen-balance ratio:
+\begin{equation}
+K_{\text{gas}} = \frac{\int_{0}^{T_{\text{pri}}} \big(Q_{\text{CO}_2}(t) + 0.5\,Q_{\text{CO}}(t)\big)\,dt_{\text{phys}}}{V_{\text{O}_2}(T_{\text{pri}}-1) - V_{\text{O}_2}(0)},
+\label{eq:kgas}
+\end{equation}
+which averages $\bar{K}_{\text{gas}} = 5.944$ across all $10$ heats ($5.4606$--$6.5263$), capturing the carrier-gas dilution factor encoded in the official $\text{m}^3/\text{s}$ units. We preserve official $\text{m}^3/\text{s}$ and $\text{m}^3$ units throughout while tracking $K_{\text{gas}}$ for stoichiometric normalization.
+
+\paragraph{Five Industrial Data Traps.}
+Physical auditing exposes five structural traps in the raw logs:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Asynchronous PLC Oxygen Latching ($\sim 1.08\;\text{s}$ Cycle):} The oxygen totalizer refreshes every $\sim 1.08\;\text{s}$ on a $0.50\;\text{s}$ grid, creating $\approx 50\%$ zero-diff plateaus ($\Delta V_{\text{O}_2}=0$) whose naive finite differences trigger $12\;\text{s}$ beat spikes up to $14.5\;\text{m}^3/\text{s}$.
+    \item \textbf{Implicit Frame Drops and Bursts:} Due to a $48.73\%$ implicit frame-drop rate over a true $\sim 716.2\;\text{s}$ primary blow, \texttt{Att05\_6C02057} ($T=775$, $375.5\;\text{s}$ nominal) reaches $3539.63\;\text{m}^3$ ($9.14\;\text{m}^3/\text{s}$ nominal mean). Heat \texttt{Att06\_6C02058} suffers a burst in $[160..195]$ ($10$ consecutive $1\;\text{Hz}$ drops plus multi-frame freezes, $7.15\%$ total drop rate), and \texttt{Att02\_6B03206} exhibits an $8.67\%$ drop rate.
+    \item \textbf{Post-Turndown Reblow Concatenation:} In \texttt{Att05} and \texttt{Att07}, a $\sim 1\;\text{min}$ reblow after turndown is appended directly to the primary blow. Detecting joint oxygen jumps and gas evacuation collapses,
+    \begin{equation}
+    \mathcal{C} = \Big\{ i \in \{0,\dots,T-2\} \;\Big|\; \Delta V_{\text{O}_2}(i) > 15.0\;\text{m}^3 \;\land\; \Delta C_{\text{tot}}(i) < -15.0\;\text{m}^3/\text{s} \Big\},
+    \label{eq:reblow_cliff}
+    \end{equation}
+    with $C_{\text{tot}} = Q_{\text{CO}_2} + Q_{\text{CO}}$, uniquely isolates \texttt{Att05@751} ($[0{:}752]\mid[752{:}775]$) and \texttt{Att07@1434} ($[0{:}1435]\mid[1435{:}1555]$), with \textbf{zero false splits} across $44$ mid-blow lance-drop jumps ($\Delta V_{\text{O}_2} > 10.5\;\text{m}^3$). Each segment $s\in\{0,1\}$ defines net oxygen $V_{\text{O}_2,\text{seg}}$ starting at $0.0\;\text{m}^3$; broken-axis shifts ($\Delta_{\text{gap}}=30.0\;\text{s}$) are restricted strictly to plotting.
+    \item \textbf{Optical Defects and 6B/6C Shift:} Every heat has three identical dead leftmost columns ($0$--$2$), $20$--$26$ dark hot pixels (including a $383.29\;\text{nm}$ UV cluster), dust blackouts ($67$--$268$ frames $<50\%$ envelope), cosmic spikes ($0.0285\%$--$0.1386\%$), and 16-bit saturation ($65535$, up to $5805$ pixels in \texttt{Att06}), plus a $\sim +0.7\;\text{nm}$ shift in 6B relative to 6C.
+    \item \textbf{Raman Flatlines:} Dust-induced analyzer register freezes affect $0.0\%$--$6.09\%$ of frames (Table~\ref{tab:l0_all10}).
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Layer-0 Audited Physical Profile Across All Ten Converter Heats (\texttt{l0\_all10\_summary.csv}).}
+\label{tab:l0_all10}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Heat Tag & Grp & $T$ (Pri/Reb) & $T_{\text{nom}}$ (s) & $T_{\text{phys}}$ (s) & $T_{\text{plc}}$ (s) & Drop\% & $K_{\text{gas}}$ & $b_h$ (nm) & Gas Freeze (\%) \\
+\midrule
+\texttt{Att01\_6B03205} & 6B & 1479 (1479/0)   & 739.0 & 739.00 & 739.00 & 0.00  & 6.4237 & $+0.6062$ & 8 (0.54\%) \\
+\texttt{Att02\_6B03206} & 6B & 1311 (1311/0)   & 655.0 & 655.00 & 717.18 & 8.67  & 5.4606 & $+0.6634$ & 40 (3.05\%) \\
+\texttt{Att03\_6B03270} & 6B & 1413 (1413/0)   & 706.0 & 706.00 & 719.11 & 1.82  & 6.5263 & $+0.7475$ & 0 (0.00\%) \\
+\texttt{Att04\_6B03271} & 6B & 1420 (1420/0)   & 709.5 & 709.50 & 740.34 & 4.17  & 5.7935 & $+0.7518$ & 30 (2.11\%) \\
+\texttt{Att05\_6C02057} & 6C & 775 (752/23)    & 375.5 & 716.20 & 732.41 & 48.73 & 5.6769 & $+0.0145$ & 5 (0.65\%) \\
+\texttt{Att06\_6C02058} & 6C & 1343 (1343/0)   & 671.0 & 687.76 & 722.67 & 7.15  & 5.6339 & $-0.0507$ & 10 (0.74\%) \\
+\texttt{Att07\_6C02059} & 6C & 1555 (1435/120) & 717.0 & 717.00 & 740.37 & 3.16  & 5.8551 & $+0.0002$ & 61 (3.92\%) \\
+\texttt{Att08\_6C02060} & 6C & 1373 (1373/0)   & 686.0 & 686.00 & 714.57 & 4.00  & 5.9642 & $+0.0320$ & 0 (0.00\%) \\
+\texttt{Att09\_6C02107} & 6C & 1459 (1459/0)   & 729.0 & 729.00 & 740.23 & 1.52  & 6.3715 & $-0.0287$ & 45 (3.08\%) \\
+\texttt{Att10\_6C02108} & 6C & 1461 (1461/0)   & 730.0 & 730.00 & 760.39 & 4.00  & 5.7356 & $-0.0104$ & 89 (6.09\%) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{A+ Dual-Track Time Axis and Isotonic PAVA Clock Reconstruction}
+\label{subsec:pava_clock}
+
+To support causal forecasting (Problem~3) alongside transport diagnostics (Problem~2), we build an \textbf{A+ Dual-Track} time architecture enforcing $\Delta t_i \ge 0.5\;\text{s}$ inside each segment.
+
+\paragraph{Track 1: Primary Causal Segment Clock ($t_{\text{phys,seg}}$).}
+The $8$ regular heats retain $t_{\text{phys,seg}}[k] = 0.5\,k\;\text{s}$ inside each segment, preventing oxygen-clock leakage in Problem~3. For \texttt{Att06}, targeted repair across $[155..198]$ (covering burst $[160..195]$) uses local clean slowness from $[210..330]$ to restore missed ticks ($T_{\text{phys}}=687.76\;\text{s}$), capping $10$-frame apparent flow at $\le 5.35\;\text{m}^3/\text{s}$.
+
+For decimated \texttt{Att05}, direct linear interpolation in $V_{\text{O}_2}$ violates $\Delta t_i \ge 0.5\;\text{s}$ on $40.9\%$ of steps. Instead, we compute a pure same-group \textbf{6C median slowness prior} over $50\;\text{m}^3$ oxygen bins (constant-clamped at sparse tails) and project cumulative excess time onto the non-decreasing non-negative cone via the Pool-Adjacent-Violators Algorithm (\textbf{PAVA}):
+\begin{equation}
+s_{\text{6C}}(V) = \operatorname{median}_{h\in \text{6C}\setminus\{\text{Att05}\}}\!\left(\frac{dt^{(h)}}{dV^{(h)}}\right), \qquad
+E_{\text{raw},i} = \sum_{j=0}^{i-1} \Delta V_j \, s_{\text{6C}}(\bar{V}_j) - 0.5\,i,
+\label{eq:excess_raw}
+\end{equation}
+\begin{equation}
+\min_{0 = e_0 \le e_1 \le \dots \le e_{n-1}} \sum_{i=0}^{n-1} \big(e_i - E_{\text{raw},i}\big)^2 \quad\Longrightarrow\quad t_{\text{phys,seg}}[i] = 0.5\,i + e_i.
+\label{eq:pava_proj}
+\end{equation}
+This strictly guarantees $\Delta t_i = 0.5 + (e_i - e_{i-1}) \ge 0.5\;\text{s}$; \texttt{Att05}'s $23$-frame reblow uses \texttt{Att07}'s reblow slowness ($1/2.776\;\text{s}/\text{m}^3$). On a $10$-seed (\texttt{2026}--\texttt{2035}) $5$-fold LOHO $47\%$-drop benchmark across the $5$ intact/repaired 6C heats (\texttt{l0\_att05\_10seed\_loho.csv}), PAVA achieves mean $\text{RMSE} = 8.52\;\text{s}$ ($\text{SD}=3.71\;\text{s}$), $\min\Delta t = 0.5000\;\text{s}$, and \texttt{Att05} $K_{\text{gas}} = 5.6769 \in [5.45, 6.55]$.
+
+\paragraph{Track 2: Diagnostic PLC Pulse-Conserving Clock ($t_{\text{plc,diag}}$).}
+Calibrated on zero-drop reference heats (\texttt{Att01}, \texttt{Att09}) via \eqref{eq:pava_proj}, $t_{\text{plc,diag}}$ flags $>15\%$ compressed $20$-frame windows (\nolinkurl{implicit_drop_mask}), isolating drop bursts in \texttt{Att02} ($8.67\%$) and \texttt{Att06} ($7.15\%$) for Problem~2 diagnostics.
+
+\subsection{Single-Parameter NIST Atomic Calibration, Common Grid, and Raman Flatline Mask}
+\label{subsec:nist_calib}
+
+\paragraph{1-Parameter Pure-Translation NIST Calibration.}
+Because the K\,I doublet ($766.490 / 769.896\;\text{nm}$) spans only $3.406\;\text{nm}$ versus $178\;\text{nm}$ from Na\,I ($589.294\;\text{nm}$), two-parameter affine fitting exhibits two-cluster leverage that warps $341.5\;\text{nm}$ by up to $-0.551\;\text{nm}$. We therefore apply rigid one-parameter translation:
+\begin{equation}
+\lambda_{\text{cal}} = \lambda_{\text{raw}} + b_h, \qquad b_h = -\frac{1}{4}\!\left(\min_{\ell\in\mathcal{L}} \varepsilon_\ell + \max_{\ell\in\mathcal{L}} \varepsilon_\ell\right) - \frac{1}{2|\mathcal{L}|}\sum_{\ell\in\mathcal{L}}\varepsilon_\ell,
+\label{eq:nist_shift}
+\end{equation}
+anchored on $\mathcal{L}=\{\text{Na}_{589}, \text{K1}_{766}, \text{K2}_{770}\}$ via linear-continuum subtraction and 3-point parabolic sub-pixel peak localization on the $85$th-percentile unsaturated active-blow envelope ($[0.45\,T_{\text{pri}}, T_{\text{pri}}]$), splitting K1/K2 at the inter-doublet valley ($767.0$--$768.8\;\text{nm}$). Across all $10$ heats, 6B shifts by $+0.6062$ to $+0.7518\;\text{nm}$ and 6C by $-0.0507$ to $+0.0320\;\text{nm}$, achieving three-line bias $\le 0.0252\;\text{nm}$ and max error $\le 0.1805\;\text{nm}$. For Problem~3 causal streaming, valid past frames (Na/K1 prominence $>600$, $\text{SNR}>12$, $\ge 10$ frames) shrink via empirical Bayes toward the training-fold group shift $\hat{b}_{\text{group}}$.
+
+\paragraph{Strictly Interior Common Grid and Raman Flatline Mask.}
+To avoid the leftmost three dead pixels ($\text{cols }0$--$2$, shifted up to $342.04\;\text{nm}$) with zero boundary extrapolation, we define:
+\begin{equation}
+\texttt{COMMON\_WL} = \operatorname{linspace}(343.0,\, 1022.5,\, 1360), \qquad \Delta\lambda = 0.50\;\text{nm},
+\label{eq:common_wl}
+\end{equation}
+preserving $\ge 0.582\;\text{nm}$ left margin past $\lambda_{\text{cal}}[3]$ and $\ge 0.752\;\text{nm}$ right margin inside $\lambda_{\text{cal}}[-1]$. For active off-gas ($C_{\text{tot}} > 2.0\;\text{m}^3/\text{s}$), \texttt{detect\_gas\_flatlines} masks interior frozen points under either: (i) \emph{joint LSB-jitter freeze} (range $\le 0.021$, $|\Delta|\le 0.015\;\text{m}^3/\text{s}$ on both channels for $\Delta t_{\text{phys}}\ge 3.5\;\text{s}$, $\ge 5$ frames) or (ii) \emph{single-channel exact lock} ($\Delta=0.00$ for $\Delta t_{\text{phys}}\ge 5.0\;\text{s}$, $\ge 6$ frames while the other channel shifts $>0.10\;\text{m}^3/\text{s}$), flagging $0.0\%$--$6.09\%$ of frames. Table~\ref{tab:l0_gates} confirms all five Layer-0 gates pass in $1.475\;\text{s}$ with zero hardcoded paths.
+
+\begin{table}[htbp]
+\centering
+\caption{Automated Verification Summary of Layer-0 Hard Gates (\texttt{l0\_gates\_report.csv}).}
+\label{tab:l0_gates}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcl@{}}
+\toprule
+Gate & Status & Quantitative Verification Evidence \\
+\midrule
+\texttt{L0-C1} & PASS & 10/10 heats verified (\texttt{.xlsb} SHA-256 + \texttt{.npz} fingerprint), \texttt{Att01} $Q_{\text{CO},\max}=59.04\;\text{m}^3/\text{s}$, 0 \texttt{NaN}/\texttt{Inf} \\
+\texttt{L0-C2} & PASS & Exact reblow cliffs \texttt{Att05@751} and \texttt{Att07@1434}; 0 false splits across 44 mid-blow jumps \\
+\texttt{L0-C3} & PASS & $\min\Delta t_{\text{phys}}=0.5000\;\text{s}$; \texttt{Att06} burst $Q_{10,\max}=5.35 < 5.5\;\text{m}^3/\text{s}$; LOHO $\text{RMSE}=8.52\;\text{s}$; \texttt{Att05} $K_{\text{gas}}=5.6769$ \\
+\texttt{L0-C4} & PASS & Max 3-line bias $0.0252 < 0.05\;\text{nm}$; max error $0.1805 < 0.20\;\text{nm}$; margins $0.582 / 0.752\;\text{nm} > 0.5\;\text{nm}$ \\
+\texttt{L0-C5} & PASS & Zero hardcoded path hits; fixed seed $2026$; full 10-heat preprocessing runtime $1.475\;\text{s}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Model Assumptions and Nomenclature}
+\label{sec:assumptions_nomenclature}
+
+\subsection{Fundamental Assumptions}
+\label{subsec:assumptions}
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Low-Rank Continuum-Line Decomposition:} Flame emission $I(t,\lambda)$ lies on a low-rank thermal continuum and atomic-line manifold corrupted by heteroscedastic noise and sparse optical/ADC anomalies.
+    \item \textbf{Group-Invariant Slowness and Sampling Floor:} Group-6C primary blows share a consistent oxygen slowness curve $s_{\text{6C}}(V)$, and all recorded steps obey the hardware period floor $\Delta t_{\text{phys}} \ge 0.5\;\text{s}$.
+    \item \textbf{Macroscopic Carbon--Oxygen Conservation:} Blown $\text{O}_2$ is conserved across slagging and decarburization, with cumulative gas volumes equal to exact integrals of non-negative flow rates and $Q_{\text{O}_2}(t) = d\tilde{V}_{\text{O}_2,\text{seg}}/dt_{\text{phys}} \ge 0$.
+    \item \textbf{Plug-Flow Duct Transport with First-Order Mixing:} Off-gas traverses an effective volume $V_{\text{eff}}$ at flow $Q_{\text{base}}+Q_{\text{O}_2}(t)$ plus instrument lag $\tau_{\text{inst}}$ and mixing constant $T_m$, ensuring $d\tau_{\text{dead}}/dQ_{\text{O}_2} < 0$.
+    \item \textbf{Strict Temporal Causality and LOHO Generalization:} Real-time predictions at mouth time $t$ use only causal prefixes $\mathbf{x}_{\le t}$ and past gas readings $\le t$, with all parameters learned strictly inside LOHO training folds.
+\end{enumerate}
+
+\subsection{Nomenclature}
+\label{subsec:nomenclature}
+
+Table~\ref{tab:nomenclature} summarizes the unified notation across Layer-0 and Problems~1--3.
+
+\begin{table}[htbp]
+\centering
+\caption{Unified Nomenclature Across Layer-0 and Problems 1--3.}
+\label{tab:nomenclature}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Symbol & Unit & Physical Meaning \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Layer-0 Unified Physical Coordinates}} \\
+$T,\, T_{\text{pri}}$ & frames & Total row count and primary-blow row count of a heat \\
+$t_{\text{nom}},\, t_{\text{phys,seg}},\, t_{\text{plc,diag}}$ & s & Nominal $0.5\;\text{s}$ clock, causal segment clock ($\Delta t \ge 0.5\;\text{s}$), and PLC diagnostic clock \\
+$s_{\text{6C}}(V),\, E_i$ & $\text{s}/\text{m}^3$, s & Group-6C median oxygen slowness prior and PAVA-projected excess time \\
+$\lambda_{\text{raw}},\, \lambda_{\text{cal}},\, b_h$ & nm & Raw grating wavelength, NIST-calibrated wavelength, and 1-parameter heat shift \\
+$V_{\text{O}_2,\text{seg}},\, K_{\text{gas}}$ & $\text{m}^3$, -- & Segment-relative net blown oxygen and empirical off-gas oxygen-balance ratio \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Problem 1: Spectral Cleaning and Continuous 3D Reconstruction}} \\
+$I(t,\lambda),\, \mu(\lambda)$ & counts & Reconstructed $C^{1,2}$ flame spectral surface and segment mean spectrum \\
+$c_k(t),\, \phi_k(\lambda),\, K$ & counts, -- & $k$-th temporal loading, whitened spectral basis mode, and ScreeNOT rank \\
+$\hat{\sigma}_{\text{col}},\, D_{2,\text{nu}}$ & counts, $\text{s}^{-2}$ & Column noise scale and non-uniform second-order divided-difference operator \\
+$\alpha_h,\, \Lambda_{\text{NaK}}$ & --, nm & Surge-adaptive blackout coefficient and valid alkali saturation bands ($589/766.5,769.9\;\text{nm}$) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Problem 2: Conserved Calculus, Stoichiometry, and Transport Delay}} \\
+$\tilde{V}_{\text{O}_2,\text{seg}}(t),\, Q_{\text{O}_2}(t)$ & $\text{m}^3$, $\text{m}^3/\text{s}$ & N4-inverted cumulative oxygen and analytical lance flow ($d\tilde{V}_{\text{O}_2,\text{seg}}/dt_{\text{phys}}$) \\
+$\tilde{\lambda}^*,\, \delta$ & --, $\text{m}^3/\text{s}$ & Pareto Tikhonov smoothing weight ($0.032$) and positivity log-barrier floor ($0.05$) \\
+$\tilde{Q}_{\text{CO}_2},\, \tilde{Q}_{\text{CO}},\, C_{\text{tot}}$ & $\text{m}^3/\text{s}$ & Continuous $\text{CO}_2$, $\text{CO}$, and total carbon-gas flow rates ($Q_{\text{CO}_2}+Q_{\text{CO}}$) \\
+$\tilde{V}_{\text{CO}_2},\, \tilde{V}_{\text{CO}},\, \text{PCR}$ & $\text{m}^3$, -- & Antiderivative cumulative off-gas volumes and post-combustion ratio $Q_{\text{CO}_2}/C_{\text{tot}}$ \\
+$V_{\text{eff}},\, Q_{\text{base}}$ & $\text{m}^3$, $\text{m}^3/\text{s}$ & Effective duct plug-flow volume ($126.83\;\text{m}^3$) and baseline carrier flow ($0.166\;\text{m}^3/\text{s}$) \\
+$\tau_{\text{inst}},\, \tau_{\text{conv}},\, \tau_{\text{dead}},\, T_m$ & s & Instrument lag ($14.40\;\text{s}$), convective lag, dead time ($\tau_{\text{inst}}+\tau_{\text{conv}}$), and mixing time ($10.00\;\text{s}$) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Problem 3: Causal Prefix Alignment and Cross-Heat Soft-Gated Fusion}} \\
+$\mathbf{x}_{\le t},\, \hat{\mathbf{y}}(t)$ & counts, $\text{m}^3/\text{s}$ & Causal flame-spectrum prefix up to $t$ and predicted $[\hat{Q}_{\text{CO}_2}(t), \hat{Q}_{\text{CO}}(t)]^\top$ \\
+$\tau_{\text{dead,fwd}},\, t_{\text{censor}}$ & s & Forward mouth-to-analyzer alignment lag and end-of-blow right-censored tail \\
+\bottomrule
+\end{tabularx}
+\end{table}
