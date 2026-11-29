@@ -235,7 +235,7 @@ def build_q2_fig2_six_curves_pair() -> None:
         dfs_pri[tag] = (grp, short, d[d["segment_id"] == 0])
 
     spec_6 = [
-        ("a", "Q_O2_m3s", "Lance O₂ flow, <i class='m'>Q̃</i><sub>O₂</sub>", "m³/s", (0, 6.8), [0, 3.4, 6.8]),
+        ("a", "Q_O2_m3s", "Lance O₂ flow, <i class='m'>Q̃</i><sub>O₂</sub>", "m³/s", (0, 8.2), [0, 4, 8]),
         ("b", "V_O2_seg_m3", "Cumulative O₂, <i class='m'>Ṽ</i><sub>O₂</sub>", "×10³ m³", (0, 3.7), [0, 1.8, 3.6]),
         ("c", "Q_CO2_m3s", "Off-gas CO₂ flow, <i class='m'>Q̃</i><sub>CO₂</sub>", "m³/s", (0, 29), [0, 14, 28]),
         ("d", "Q_CO_m3s", "Off-gas CO flow, <i class='m'>Q̃</i><sub>CO</sub>", "m³/s", (0, 68), [0, 34, 68]),
@@ -311,7 +311,7 @@ def build_q2_fig2_six_curves_pair() -> None:
     # Map primary [0..716.2] to x_plot [0..716.2], gap [716.2..765], reblow [0..32.8] magnified x2.5 to [765..847] for crisp visibility!
     panels_a5 = []
     a5_limits = [
-        ("g", "Q_O2_m3s", "Lance O₂ flow, <i class='m'>Q̃</i><sub>O₂</sub>", "m³/s", (0, 6.2), [0, 3, 6], PAL["vermilion"]),
+        ("g", "Q_O2_m3s", "Lance O₂ flow, <i class='m'>Q̃</i><sub>O₂</sub>", "m³/s", (0, 6.6), [0, 3, 6], PAL["vermilion"]),
         ("h", "V_O2_cum_m3", "Cumulative O₂, <i class='m'>Ṽ</i><sub>O₂</sub>", "×10³ m³", (0, 3.75), [0, 1.8, 3.6], PAL["vermilion"]),
         ("i", "Q_CO2_m3s", "Off-gas CO₂ flow, <i class='m'>Q̃</i><sub>CO₂</sub>", "m³/s", (0, 28), [0, 14, 28], PAL["teal"]),
         ("j", "Q_CO_m3s", "Off-gas CO flow, <i class='m'>Q̃</i><sub>CO</sub>", "m³/s", (0, 68), [0, 34, 68], PAL["sapphire"]),
