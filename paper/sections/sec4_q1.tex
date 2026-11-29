@@ -90,7 +90,7 @@ Why does plain SVD keep $99$ modes on \texttt{Att02} and $124$ on \texttt{Att06}
 \begin{equation}
     \hat{\sigma}_j = \max\!\left(\operatorname{med}_{15}\!\left(\frac{1.4826\,\operatorname{median}_i |\Delta_t \Delta_\lambda^2 X_{i,j}^{(0)}|}{\sqrt{12}}\right),\; 20.0\right).
 \end{equation}
-Dividing centered columns by $\hat{\sigma}_j$, $X_w = (X_g^{(0)} - \mathbf{1}\boldsymbol{\mu}_0^\top)\operatorname{diag}(\hat{\boldsymbol{\sigma}})^{-1}$, flattens the singular-value noise tail (Figure~\ref{fig:q1_whitening_scree}, $6\times\text{--}60\times$ faster via Gram $G_w = X_w X_w^\top = \mathbf{U}\boldsymbol{\Sigma}^2\mathbf{U}^\top$). At aspect ratio $\beta = \min(T_g, W)/\max(T_g, W)$, Gavish--Donoho~\cite{gavish2014} sets:
+Dividing centered columns by $\hat{\sigma}_j$, $X_w = (X_g^{(0)} - \mathbf{1}\boldsymbol{\mu}_0^\top)\operatorname{diag}(\hat{\boldsymbol{\sigma}})^{-1}$, flattens the singular-value noise tail (Figure~\ref{fig:q1_four_anomalies}e, $6\times\text{--}60\times$ faster via Gram $G_w = X_w X_w^\top = \mathbf{U}\boldsymbol{\Sigma}^2\mathbf{U}^\top$). At aspect ratio $\beta = \min(T_g, W)/\max(T_g, W)$, Gavish--Donoho~\cite{gavish2014} sets:
 \begin{equation}
     \tau_{\mathrm{GD}} = \frac{\lambda_*(\beta)}{1 + \sqrt{\beta}}\, s_{\mathrm{bulk}}, \qquad
     \lambda_*(\beta) = \sqrt{2(\beta + 1) + \frac{8\beta}{(\beta + 1) + \sqrt{\beta^2 + 14\beta + 1}}},
@@ -99,19 +99,16 @@ with $s_{\mathrm{bulk}}$ on $k \in [30, 90]$ and $K = \operatorname{clip}(\#\{s_
 
 \begin{figure}[htbp]
     \centering
-    \begin{subfigure}[t]{0.532\textwidth}
+    \begin{minipage}[t]{0.532\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/q1_four_anomaly_slices.pdf}
-        \caption{Decoupled fault slices (\textbf{a}--\textbf{d}).}
-        \label{fig:q1_four_anomalies}
-    \end{subfigure}\hfill
-    \begin{subfigure}[t]{0.452\textwidth}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.452\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/q1_whitening_scree.pdf}
-        \caption{Whitened scree collapse (\textbf{e}).}
-        \label{fig:q1_whitening_scree}
-    \end{subfigure}
+    \end{minipage}
     \caption{\textbf{Fault slices and scree collapse.} \textbf{a}, $11$-fr blackout \texttt{PCHIP}; \textbf{b}, $383.29\;\mathrm{nm}$ hot cluster \& dead edge clamp; \textbf{c}, Cosmic spike vs.\ $\mathrm{Na}/\mathrm{K}$; \textbf{d}, $>600$-ch spark rejection; \textbf{e}, \texttt{Att02} scree ($K_{\mathrm{unw}}=99 \to K=15$).}
+    \label{fig:q1_four_anomalies}
 \end{figure}
 
 \paragraph{Tail Filtering, $>65535$ Push-Up, and $C^{1,2}$ Evaluation.}
@@ -214,8 +211,8 @@ To avoid relying on any synthetic model at all, Tier~3 tests directly on the ten
     }
 \end{table}
 
-\paragraph{What the Ten Reconstructed 3D Surfaces Show (Figs.~\ref{fig:q1_all10_surfaces}--\ref{fig:att05_surface}).}
-Every heat passes all physical checks in Table~\ref{tab:q1_all10_acceptance} in $3.00\text{--}8.19\;\mathrm{s}$. Reconstructed intensity never dips near zero ($\min \hat{I} \in [161.07, 334.74]$ counts), the $383.29\;\mathrm{nm}$ hot-pixel artifact shrinks to $0.017\text{--}0.482\,\sigma_{\mathrm{dark}}$, unsaturated $\mathrm{Na}/\mathrm{K}$ peaks match raw counts within $\le 0.570\%$, clean residual-to-$\hat{\sigma}_j$ ratios stay between $1.004$ and $1.162$ across both dark UV ($358\text{--}415\;\mathrm{nm}$) and bright red ($650\text{--}850\;\mathrm{nm}$) bands, all narrow clipped crests rise cleanly above $65535.0$, and midpoint overshoot stays $\le 43.96$ counts. Looking across the ten 3D meshes in Fig.~\ref{fig:q1_all10_surfaces}a--j and the zoomed dual-blow view of \texttt{Att05} in Fig.~\ref{fig:att05_surface}k, a consistent furnace story stands out: after a dim silicon-blow opening, $550\text{--}950\;\mathrm{nm}$ thermal glow swells into a broad mid-blow arch topped by razor-sharp Na~I ($589.3\;\mathrm{nm}$) and K~I ($766.5/769.9\;\mathrm{nm}$) ridges piercing past the $65535$ ceiling ($\log_{10}(1+65535)=4.82$), before collapsing sharply at endpoint carbon depletion—followed in \texttt{Att05} and \texttt{Att07} by a clean turndown break and short reblow crest. On surging \texttt{Att06}, adaptive $\alpha_h = 0.1800$ preserves $79.60\%$ of frames while restoring $971$ clipped crest points and rejecting $11$ slag-spark flashes.
+\paragraph{What the Ten Reconstructed 3D Surfaces Show (Fig.~\ref{fig:q1_all10_surfaces}a--k).}
+Every heat passes all physical checks in Table~\ref{tab:q1_all10_acceptance} in $3.00\text{--}8.19\;\mathrm{s}$. Reconstructed intensity never dips near zero ($\min \hat{I} \in [161.07, 334.74]$ counts), the $383.29\;\mathrm{nm}$ hot-pixel artifact shrinks to $0.017\text{--}0.482\,\sigma_{\mathrm{dark}}$, unsaturated $\mathrm{Na}/\mathrm{K}$ peaks match raw counts within $\le 0.570\%$, clean residual-to-$\hat{\sigma}_j$ ratios stay between $1.004$ and $1.162$ across both dark UV ($358\text{--}415\;\mathrm{nm}$) and bright red ($650\text{--}850\;\mathrm{nm}$) bands, all narrow clipped crests rise cleanly above $65535.0$, and midpoint overshoot stays $\le 43.96$ counts. Looking across the ten 3D meshes in Fig.~\ref{fig:q1_all10_surfaces}a--j and the zoomed dual-blow view of \texttt{Att05} in Fig.~\ref{fig:q1_all10_surfaces}k, a consistent furnace story stands out: after a dim silicon-blow opening, $550\text{--}950\;\mathrm{nm}$ thermal glow swells into a broad mid-blow arch topped by razor-sharp Na~I ($589.3\;\mathrm{nm}$) and K~I ($766.5/769.9\;\mathrm{nm}$) ridges piercing past the $65535$ ceiling ($\log_{10}(1+65535)=4.82$), before collapsing sharply at endpoint carbon depletion—followed in \texttt{Att05} and \texttt{Att07} by a clean turndown break and short reblow crest. On surging \texttt{Att06}, adaptive $\alpha_h = 0.1800$ preserves $79.60\%$ of frames while restoring $971$ clipped crest points and rejecting $11$ slag-spark flashes.
 
 \begin{table}[htbp]
     \centering
@@ -244,17 +241,14 @@ Every heat passes all physical checks in Table~\ref{tab:q1_all10_acceptance} in 
 
 \begin{figure}[htbp]
     \centering
-    \begin{subfigure}[t]{0.655\textwidth}
+    \begin{minipage}[t]{0.655\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/q1_all10_surfaces.pdf}
-        \caption{Ten-heat 3D gallery (\texttt{Att01}--\texttt{Att10}, \textbf{a}--\textbf{j}).}
-        \label{fig:q1_all10_surfaces}
-    \end{subfigure}\hfill
-    \begin{subfigure}[t]{0.325\textwidth}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.325\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/Att05_6C02057_surface.pdf}
-        \caption{Dual-segment \texttt{Att05} (\textbf{k}).}
-        \label{fig:att05_surface}
-    \end{subfigure}
+    \end{minipage}
     \caption{\textbf{Reconstructed piecewise $C^{1,2}$ 3D flame surfaces across all ten production heats.} \textbf{a}--\textbf{j}, Log-intensity surfaces $\log_{10}(1 + \hat{I}(t,\lambda))$ plotted on a uniform $0\text{--}820\;\mathrm{s}$ physical clock across Converter~6B (\texttt{Att01}--\texttt{Att04}) and Converter~6C (\texttt{Att05}--\texttt{Att10}), showing clean UV dark floors, smooth mid-blow blackbody domes, and narrow $\mathrm{Na}/\mathrm{K}$ ridges rising above the $16$-bit saturation line ($4.82$). \textbf{k}, Enlarged view of packet-dropped Heat~\texttt{6C02057} (\texttt{Att05}) on its PAVA-recovered clock, highlighting the K~I doublet crest pushed above $65535$ and the clean $30\;\mathrm{s}$ visual break separating the main blow from the post-turndown reblow.}
+    \label{fig:q1_all10_surfaces}
 \end{figure}

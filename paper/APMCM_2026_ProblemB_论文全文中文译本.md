@@ -448,7 +448,7 @@ $$
 
 > **图 7**：两阶段传输时滞辨识与验证：(a) 证明 $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2} < 0$ 的阶段 A 自然激励事件检验；(b) $C_{\mathrm{tot}}$、$\mathrm{CO}$ 与 $\mathrm{CO}_2$ 稳态时滞曲线、9 折 LOHO 置信带、$49.5\;\mathrm{s}$ 起吹因果上限及 $>5.85\;\mathrm{m^3/s}$ 外推区；(c) `Att03` 上连续阶跃响应对比代数 $k/Q$ 瞬时断崖；(d) 四类模型 9 折 LOHO 带通相关系数对比。
 
-**表 7：阶段 B 质量守恒积分 `FOPDT` 氧枪流率-烟气传输时滞离散查表（$Q_{\mathrm{O}_2} \in [2.35, 5.80]\;\mathrm{m^3/s}$ 为实测范围，$6.00\;\mathrm{m^3/s}$ 为外推参考；代数对照列 $\text{Inst. }k/Q = 19.75 + 78.54/Q_{\mathrm{O}_2}$；低流区 $\tau_{\mathrm{dead,CO}_2} > \tau_{\mathrm{dead,CO}}$ 源于上部烟罩二次燃烧混合）**
+**表 7：阶段 B 质量守恒积分 `FOPDT` 氧枪流率-烟气传输时滞离散查表（$Q_{\mathrm{O}_2} \in [2.35, 5.80]\;\mathrm{m^3/s}$ 为实测范围，$6.00\;\mathrm{m^3/s}$ 为外推参考；代数对照列 $\text{Inst. }k/Q = 21.21 + 75.09/Q_{\mathrm{O}_2}$；低流区 $\tau_{\mathrm{dead,CO}_2} > \tau_{\mathrm{dead,CO}}$ 源于上部烟罩二次燃烧混合）**
 
 | $Q_{\mathrm{O}_2}$ ($\mathrm{m^3/s}$) | 吹炼工况区间 | $\tau_{\mathrm{dead},C_{\mathrm{tot}}}$ (s) | 9 折 LOHO 范围 (s) | $\tau_{50,C_{\mathrm{tot}}}$ (s) | $\mathrm{d}\tau_{\mathrm{dead}}/\mathrm{d}Q$ | $\tau_{\mathrm{dead,CO}}$ (s) | $\tau_{\mathrm{dead,CO}_2}$ (s) | 代数 $\text{Inst. }k/Q$ (s) |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

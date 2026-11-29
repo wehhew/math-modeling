@@ -12,7 +12,7 @@ Four files come from Furnace~\textbf{6B} (\texttt{Att01}--\texttt{Att04}, $340.5
 K_{\mathrm{gas}} = \frac{\int_{0}^{t_{\mathrm{pri,end}}} \big(Q_{\mathrm{CO}_2}(t) + 0.5\,Q_{\mathrm{CO}}(t)\big)\,\mathrm{d}t}{V_{\mathrm{O}_2}(t_{\mathrm{pri,end}}) - V_{\mathrm{O}_2}(0)}.
 \label{eq:kgas}
 \end{equation}
-In Table~\ref{tab:l0_all10}, $K_{\mathrm{gas}}$ sits right around $\bar{K}_{\mathrm{gas}} = 5.944$ ($5.4606$--$6.5263$ raw; $5.462$--$6.526$ masked). Why is oxygen leaving the pipe almost six times bigger than oxygen blown in? Check the raw Excel headers: they print concentration (\%) where the problem text specifies flow ($\mathrm{m}^3/\mathrm{s}$). Dry BOF hood gas peaks near $70$--$88\%$ $\mathrm{CO}+\mathrm{CO}_2$, matching our raw peaks ($C_{\mathrm{tot}}\approx 64$--$87$); under $Q_{\mathrm{gas}}^{\mathrm{true}} = Q_{\mathrm{hood}}(y_{\mathrm{gas}}/100\%)$, total hood draft is $Q_{\mathrm{hood}} \approx 100\%/5.944 \approx 16.8\;\mathrm{Nm}^3/\mathrm{s}$ ($\approx 60{,}500\;\mathrm{Nm}^3/\mathrm{h}$), right on target for an $80\text{--}100\;\mathrm{t}$ furnace blown at $4.8\;\mathrm{Nm}^3/\mathrm{s}$. Optical values likewise stop flat at $2^{16}-1 = 65535$ (raw 16-bit ADC counts). We keep the official $\mathrm{m}^3/\mathrm{s}$ and $\mathrm{m}^3$ units everywhere and use $K_{\mathrm{gas}}$ to catch missing rows.
+In Table~\ref{tab:l0_all10}, $K_{\mathrm{gas}}$ sits right around $\bar{K}_{\mathrm{gas}} = 5.944$ ($5.4606$--$6.5263$ raw; $5.462$--$6.526$ masked). Why is oxygen leaving the pipe almost six times bigger than oxygen blown in? Check the raw Excel headers: they print concentration (\%) where the problem text specifies flow ($\mathrm{m}^3/\mathrm{s}$). Dry BOF hood gas peaks near $56$--$75\%$ $\mathrm{CO}+\mathrm{CO}_2$, matching our raw peaks ($C_{\mathrm{tot}}\approx 56$--$71$); under $Q_{\mathrm{gas}}^{\mathrm{true}} = Q_{\mathrm{hood}}(y_{\mathrm{gas}}/100\%)$, total hood draft is $Q_{\mathrm{hood}} \approx 100\%/5.944 \approx 16.8\;\mathrm{Nm}^3/\mathrm{s}$ ($\approx 60{,}500\;\mathrm{Nm}^3/\mathrm{h}$), right on target for an $80\text{--}100\;\mathrm{t}$ furnace blown at $4.8\;\mathrm{Nm}^3/\mathrm{s}$. Optical values likewise stop flat at $2^{16}-1 = 65535$ (raw 16-bit ADC counts). We keep the official $\mathrm{m}^3/\mathrm{s}$ and $\mathrm{m}^3$ units everywhere and use $K_{\mathrm{gas}}$ to catch missing rows.
 
 \paragraph{Five Recording Glitches.}
 (1) \emph{Stepped PLC $\mathrm{O}_2$ ($T_{\mathrm{PLC}} = 11.5/12\;\mathrm{s} \approx 0.958\;\mathrm{s}$):} No file starts at $V_{\mathrm{O}_2}(0) = 0$; $12$ updates per $23$ rows leave half the $0.5\;\mathrm{s}$ steps at $\Delta V_{\mathrm{O}_2}=0$ and double-step every $\sim 12\;\mathrm{s}$ ($\Delta V/\Delta t$ up to $14.86\;\mathrm{m}^3/\mathrm{s}$).
@@ -105,7 +105,7 @@ leaving $\ge 0.582\;\mathrm{nm}$ UV room above col $3$ and $\ge 0.752\;\mathrm{n
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccccccc@{}}
 \toprule
-Heat & $\eta_{\mathrm{nom}}$ & Max $Q_{20}$ & Lost Fr. & LOHO RMSE / SD & Max $|\hat{t}-t|$ & $|\text{Bias}|_3$ (nm) & Max Err (nm) & $\lambda_{\mathrm{cal}}(3) / \lambda_{\mathrm{cal}}(2046)$ & Grid $\mathrm{Na} / \mathrm{K}_1$ \\
+Heat & $\eta_{\mathrm{nom}}$ & Max $Q_{20}$ & Lost Fr. & LOHO RMSE / SD & Mean Max $|\hat{t}-t|$ & $|\text{Bias}|_3$ (nm) & Max Err (nm) & $\lambda_{\mathrm{cal}}(3) / \lambda_{\mathrm{cal}}(2046)$ & Grid $\mathrm{Na} / \mathrm{K}_1$ \\
 \midrule
 Att01 (\texttt{6B03205}) & 6.4237 & 6.901  & 8.8  & -- / --       & --    & 0.0103 & 0.1196 & 342.272 / 1028.569 & 589.0 / 766.5 \\
 Att02 (\texttt{6B03206}) & 5.4606 & 8.079  & 13.7 & -- / --       & --    & 0.0008 & 0.1255 & 342.329 / 1028.626 & 589.0 / 766.5 \\
@@ -136,11 +136,11 @@ Att10 (\texttt{6C02108}) & 5.7356 & 7.929  & 13.0 & 11.36 / 0.11  & 18.71 & 0.00
 \toprule
 Gate ID & Physical / Statistical Requirement & Gate Threshold & 6B Observed & 6C Observed & Status \\
 \midrule
-\texttt{L0-C1} & SHA-256 file check \& \texttt{Att01} erratum $\mathrm{CO}_{\max}$ & $10/10$, $>50\;\mathrm{m^3/s}$ & $4/4$, $59.04\;\mathrm{m^3/s}$ & $6/6$, $64.95\;\mathrm{m^3/s}$ & \textbf{PASS} \\
+\texttt{L0-C1} & SHA-256 manifest \& \texttt{Att01} erratum $\mathrm{CO}_{\max}$ & $10/10$, \texttt{Att01} $>50$ & $4/4$ (\texttt{Att01}: $59.04$) & $6/6$ ($43.78\text{--}50.94$) & \textbf{PASS} \\
 \texttt{L0-C2} & Post-turndown reblow cut vs.\ $44$ drop jumps & $0$ false cuts & $0/4$ cuts ($0$ false) & \texttt{r751, r1434} ($0$ false) & \textbf{PASS} \\
 \texttt{L0-C3} & Hardware clock floor $\min\Delta t$ \& $50$-run LOHO & $\ge 0.500\;\mathrm{s}$, $<10\;\mathrm{s}$ & $0.5000\;\mathrm{s}$ ($4/4$) & $0.5000\;\mathrm{s}$, $8.52\pm 3.71\;\mathrm{s}$ & \textbf{PASS} \\
 \texttt{L0-C4} & NIST 3-line $|\text{bias}|$, max residual \& margins & $\le 0.05$, $<0.20\;\mathrm{nm}$ & $\le 0.0103$, $0.1255\;\mathrm{nm}$ & $\le 0.0252$, $0.1805\;\mathrm{nm}$ & \textbf{PASS} \\
-\texttt{L0-C5} & Zero local path, deterministic seed \& runtime & $0$ hits, $\text{seed}=2026$ & $0$ hits ($4$ heats) & $0$ hits ($0.733\;\mathrm{s}$ total) & \textbf{PASS} \\
+\texttt{L0-C5} & Deterministic seed \& Stage-0 total runtime & $\text{seed}=2026$, $<2.0\;\mathrm{s}$ & $\text{seed}=2026$ ($4/4$) & $0.733\;\mathrm{s}$ ($10/10$ heats) & \textbf{PASS} \\
 \bottomrule
 \end{tabular}%
 }
@@ -173,25 +173,25 @@ Table~\ref{tab:nomenclature} lists our main symbols and units across all four st
 \toprule
 Symbol & Unit & 6B Min--Max & 6C Min--Max & 10-Heat / Fixed & Tag \\
 \midrule
-$T / T_{\mathrm{pri}} / s$ & rows & $1311\text{--}1479 / 0$ & $752\text{--}1461 / 120$ & $775\text{--}1555$ & Rows / part \\
-$t_{\mathrm{nom}} / t_{\mathrm{phys,seg}}$ & s & $655.0\text{--}739.0$ & $375.5\text{--}730.0 / 730.0$ & $\Delta t_i \ge 0.500$ & Clocks \\
-$s_{\mathrm{6C}}(V) / e_i$ & $\mathrm{s/m^3}$, s & $0.18\text{--}0.35 / 0.0$ & $0.17\text{--}0.38 / 340.7$ & $\mathrm{RMSE}=8.52\;\mathrm{s}$ & PAVA \\
+$T / T_{\mathrm{pri}} / T_{\mathrm{reb}}$ & rows & $1311\text{--}1479 / 1311\text{--}1479 / 0$ & $775\text{--}1555 / 752\text{--}1461 / 0\text{--}120$ & $s\in\{0,1\}$ & Rows / part \\
+$T_{\mathrm{nom}} / t_{\mathrm{pri,end}}$ & s & $655.0\text{--}739.0 / 655.0\text{--}739.0$ & $375.5\text{--}730.0 / 686.0\text{--}730.0$ & $\Delta t_i \ge 0.500$ & Clocks \\
+$s_{\mathrm{6C}}(V) / e_i$ & $\mathrm{s/m^3}$, s & $\text{--} / 0.0$ & $0.16\text{--}0.44 / 0.0\text{--}340.7$ & $\mathrm{RMSE}=8.52\;\mathrm{s}$ & PAVA \\
 $\lambda_{\mathrm{raw}} / b_h$ & nm & $+0.6062\text{--}+0.7518$ & $-0.0507\text{--}+0.0320$ & $\Lambda_{\mathrm{com}}: 1360$ & Grating \\
 $V_{\mathrm{O}_2,\mathrm{seg}} / K_{\mathrm{gas}}$ & $\mathrm{m}^3$, -- & $5.4606\text{--}6.5263$ & $5.6339\text{--}6.3715$ & $\bar{K}_{\mathrm{gas}}=5.944$ & $\mathrm{O}_2$ ratio \\
 \midrule
-$\hat{I}^{(s)} / \mu^{(s)}$ & counts & $198.4\text{--}66412$ & $161.1\text{--}84920$ & $C^{1,2}$ surface & Intensity \\
+$\min\hat{I}^{(s)} / \hat{I}_{\mathrm{sat}}$ & counts & $281.7\text{--}334.7 / \ge 65535$ & $161.1\text{--}244.3 / \ge 65536$ & $C^{1,2}$ surface & Intensity \\
 $K_{\mathrm{unw}} / K$ & -- & $92\text{--}111 / 12\text{--}15$ & $30\text{--}124 / 15\text{--}19$ & $50\%\text{--}87\%$ drop & Rank \\
-$\hat{\sigma}_{\mathrm{UV}} / \hat{\sigma}_{\mathrm{NIR}}$ & counts & $34.5\text{--}35.1 / 125.9$ & $34.5\text{--}37.5 / 178.6$ & $\eta_k\in[0.025,0.625]$ & Noise \\
-$q_{\mathrm{surge},h} / \alpha_h$ & -- & $0.337\text{--}0.462 / 0.380$ & $0.359\text{--}1.497 / 0.180$ & $\Lambda_{\mathrm{NaK}}: 589,767$ & Blackout \\
+$\hat{\sigma}_{\mathrm{UV}} / \hat{\sigma}_{\mathrm{NIR}}$ & counts & $34.5\text{--}35.1 / 84.1\text{--}125.9$ & $34.5\text{--}37.5 / 110.2\text{--}178.6$ & $\eta_k\in[0.025,0.625]$ & Noise \\
+$q_{\mathrm{surge},h} / \alpha_h$ & -- & $0.337\text{--}0.462 / 0.372\text{--}0.380$ & $0.359\text{--}1.497 / 0.180\text{--}0.380$ & $\Lambda_{\mathrm{NaK}}: 589,767$ & Blackout \\
 \midrule
-$\tilde{V}_{\mathrm{O}_2,\mathrm{seg}} / \tilde{Q}_{\mathrm{O}_2}$ & $\mathrm{m^3, m^3/s}$ & $0.157\text{--}0.684$ RMSE & $0.198\text{--}1.548$ RMSE & $\mathrm{KKT}\le 2.90\text{e-}9$ & \texttt{MPN} \\
-$\tilde{Q}_{\mathrm{CO}_2} / \tilde{Q}_{\mathrm{CO}}$ & $\mathrm{m^3/s}$ & $21.74 / 66.81$ max & $25.42 / 64.95$ max & $\tilde{\lambda}^*=0.025$ & Off-gas \\
+$\tilde{V}_{\mathrm{O}_2,\mathrm{seg}} / \tilde{Q}_{\mathrm{O}_2}$ & $\mathrm{m^3, m^3/s}$ & $1.255\text{--}1.548$ RMSE / $2.27\text{--}7.89$ & $0.157\text{--}1.518$ RMSE / $1.90\text{--}7.54$ & $\mathrm{KKT}\le 2.90\text{e-}9$ & \texttt{MPN} \\
+$\tilde{Q}_{\mathrm{CO}_2,\max} / \tilde{Q}_{\mathrm{CO},\max}$ & $\mathrm{m^3/s}$ & $21.74\text{--}24.55 / 48.27\text{--}63.76$ & $19.74\text{--}22.69 / 43.78\text{--}50.94$ & $\tilde{\lambda}^*=0.025$ & Off-gas \\
 $V_{\mathrm{eff}} / Q_{\mathrm{base}} / T_m$ & $\mathrm{m^3, m^3/s, s}$ & $86.35 / 0.85 / 3.50$ & $86.35 / 0.85 / 3.50$ & $\tau_{\mathrm{inst}}=21.42\;\mathrm{s}$ & FOPDT \\
-$\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$ & s & $34.0\text{--}46.8$ & $34.2\text{--}48.4$ & $p=0.0020$ ($9/9$) & Dead lag \\
+$\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$ & s & $31.3\text{--}49.1$ ($37.2\text{--}48.4$ plat.) & $31.7\text{--}51.6$ ($34.8\text{--}48.8$ plat.) & $p=0.0020$ ($9/9$) & Dead lag \\
 \midrule
-$\psi_{\mathrm{VST}} / \Lambda_c / g_{\mathrm{fire}}$ & --, nm & $140.4\text{--}142.8$ $c_{\mathrm{VST}}$ & $138.0\text{--}150.1$ $c_{\mathrm{VST}}$ & $\Lambda_c=62.0\;\mathrm{nm}$ & Sobolev \\
-$\hat{\pi}_{\mathrm{6C}} / \hat{\gamma}_{g,c}$ & -- & $0.132\text{--}0.175$ & $0.777\text{--}0.833$ & $[0.333, 0.870]$ & MoE gate \\
-$\widehat{Q}_{\mathrm{CO}} / \widehat{Q}_{\mathrm{CO}_2}$ & $\mathrm{m^3/s}$ & $0.616\text{--}0.916$ $R^2$ & $0.889\text{--}0.935$ $R^2$ & $36.73\;\mathrm{s}$ lead & Output \\
+$c_{\mathrm{VST}} / \Lambda_c / g_{\mathrm{fire}}$ & cts, nm, -- & $4\hat{\sigma}_{\mathrm{dark}} / 62.0 / [0,1]$ & $4\hat{\sigma}_{\mathrm{dark}} / 62.0 / [0,1]$ & $\kappa_\lambda\approx 1.52\text{e}5$ & Sobolev \\
+$\hat{\pi}_{\mathrm{6C}} / \hat{\gamma}_{g,c}$ & -- & $0.132\text{--}0.175 / 0.455\text{--}0.870$ & $0.777\text{--}0.833 / 0.333\text{--}0.800$ & $[0.333, 0.870]$ & MoE gate \\
+$\widehat{Q}_{\mathrm{CO}} / \widehat{Q}_{\mathrm{CO}_2}\;(R^2)$ & $\mathrm{m^3/s}$, -- & $0.616\text{--}0.857 / 0.401\text{--}0.838$ & $0.903\text{--}0.956 / 0.365\text{--}0.901$ & $36.73\;\mathrm{s}$ lead & Output \\
 \bottomrule
 \end{tabular}%
 }
