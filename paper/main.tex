@@ -1,0 +1,60 @@
+% !Mode:: "TeX:UTF-8"
+%% Main Entrypoint for 2026 APMCM Problem B Paper (Team apmcm26315453)
+
+\documentclass{apmcmthesis}
+
+\usepackage{url,subcaption,tikz,hyperref}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\hypersetup{hidelinks}
+\Urlmuskip=0mu plus 2mu\relax
+\emergencystretch=1.2em
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+
+\tihao{B}
+\baominghao{apmcm26315453}
+
+\begin{document}
+
+\pagenumbering{roman}
+\pagestyle{frontmatterstyle}
+
+\begin{abstract}
+{\centering\large\bfseries Cleaning Converter Flame Spectra, Measuring Gas Delay, and Predicting Off-Gas Flow Live\par\vspace{0.12em}}
+
+Ten converter heats were given to us in Attachments~1--10 (\texttt{Att01}--\texttt{Att04} on 6B, with fixed \texttt{6B03205} peak $\mathrm{CO}=59.04\;\mathrm{m^3/s}$, and \texttt{Att05}--\texttt{Att10} on 6C). Because nothing survives inside a $1650\,^{\circ}\mathrm{C}$ steel pot for more than a few seconds, workers watch two outside sensors that record one row every $0.5\;\mathrm{s}$ so oxygen stops on carbon grade without burning iron into slag. One sensor is a $2047$-pixel light meter pointed at the flame at the top of the furnace ($0$--$65535$ counts, zero wait, showing heat and $\mathrm{Na}/\mathrm{K}$ glow rather than $\mathrm{m^3/s}$ of gas). Down in the exhaust pipe, a Raman meter reads $\mathrm{CO}$ and $\mathrm{CO}_2$ ($\mathrm{m^3/s}$) next to total oxygen $V_{\mathrm{O}_2}$ ($\mathrm{m^3}$), except gas arrives $34\text{--}48\;\mathrm{s}$ late and hot dust wears out the nozzle. In the raw files, the PLC oxygen counter only ticks every $11.5/12\;\mathrm{s}\approx 0.958\;\mathrm{s}$ (leaving half the $0.5\;\mathrm{s}$ rows flat and double-stepping every $\sim 12\;\mathrm{s}$), and Raman registers stick on a constant value for up to $89$ rows (\texttt{Att05} also drops $48.73\%$ of its rows, \texttt{Att06} freezes $22\;\mathrm{s}$, and \texttt{Att05}/\texttt{Att07} add short tail blows).
+
+On \texttt{Att05}, counting rows at $0.5\;\mathrm{s}$ makes off-gas oxygen look half as large as on the other nine heats ($3.05$ vs.\ $5.46\text{--}6.53$), and \texttt{Att06} shows a fake $11.76\;\mathrm{m^3/s}$ jump across its $22\;\mathrm{s}$ freeze. Those two label-free checks keep the $8$ regular runs on $0.5\,k\;\mathrm{s}$, patch \texttt{Att06}'s freeze, and rebuild \texttt{Att05}'s clock via PAVA ($\Delta t\ge 0.5\;\mathrm{s}$; $5$-fold LOHO $\mathrm{RMSE}=8.52\;\mathrm{s}$ over $50$ runs). Extra blows at the end of \texttt{Att05} and \texttt{Att07} are cut off where blown oxygen jumps $>15\;\mathrm{m^3}$ right after carbon gas drops to zero, leaving all $44$ mid-blow packet-drop jumps alone. One NIST $\mathrm{Na}/\mathrm{K}$ shift $b_h$ per run aligns 6B and 6C within $0.0252\;\mathrm{nm}$ across $1360$ middle pixels ($[343.0,1022.5]\;\mathrm{nm}$), and stuck gas rows are masked.
+
+In the $2047$-pixel flame tables for Problem~1, random pixel noise is five times bigger in the red/NIR band ($84\text{--}179$ counts) than in dark UV ($35\text{--}38$ counts). Plain SVD mistakes red noise for flame curves ($K=30\text{--}124$), while cubic splines bounce across blackouts and chop $\mathrm{Na}/\mathrm{K}$ tops flat at $65535$. Masking bad columns, cosmic spikes, wave-scaled blackouts, and slag sparks before dividing columns by noise drops Gavish--Donoho rank to $K\in[12,19]$; \texttt{WLR-PCHIP-FBS} lifts clipped $\mathrm{Na}/\mathrm{K}$ peaks back above $65535$ on \texttt{PCHIP} time curves and wavelength splines. Blind holdout tests on $120$ hidden spikes per heat across all ten heats average $109.65$ counts of repair error (inside the $64\text{--}113$ count shot-noise floor) and $15.13$ counts of midpoint overshoot. On computer-made test flames with known answers, error comes out to $20.36$ counts ($21.15\;\mathrm{dB}$ SNR) on clean pixels with added glitches and $34.80$ counts ($48.54\;\mathrm{dB}$ SNR) against a $65$-mode Planck flame.
+
+For Problem~2, subtracting adjacent PLC oxygen rows creates fake $12\;\mathrm{s}$ spikes up to $14.86\;\mathrm{m^3/s}$ ($12$ ticks per $23$ rows). Fitting volume directly with a log wall (\texttt{MPN}) keeps slope positive and matches flow to volume on all $12$ parts ($\mathrm{KKT}\le 2.90\times 10^{-9}$; clean-point $\mathrm{RMSE}\le 1.548\;\mathrm{m^3}$). Episode shuffling and heat bootstrap show $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2}<0$, dropping peak wait from $48.5$ to $33.5\;\mathrm{s}$ ($p=0.0120$). Gas already halfway up the pipe cannot jump ahead at a lance step! Integrating sweep over pipe volume $V_{\mathrm{eff}}$ gives $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})=21.42+86.35/(0.85+Q_{\mathrm{O}_2})\;\mathrm{s}$ ($T_m=3.5\;\mathrm{s}$), beating fixed lag on $9/9$ held-out runs ($\bar{r}=0.4824$ vs.\ $0.3469$, $p=0.0020$) across three $\mathrm{O}_2$--gas stages.
+
+Why do single-run Problem~3 models fail across runs (\emph{Important Note}: $90$-pair $\mathrm{CO}_2$ $R^2=0.2882$ cleaned, $-0.6738$ raw)? Silicon shifts light-off by $101\;\mathrm{s}$, dirty glass dims \texttt{Att06} $10\times$ ($4.47\times$ elsewhere), hood air shifts $\mathrm{CO}_2$, and $0.997+$ row correlation leaves $\sum N_{\mathrm{eff,CO}}\approx 38$ points across ten runs. On past frames ($\le t$), $\operatorname{arcsinh}$ scaling minus a $62\;\mathrm{nm}$ Sobolev curve cancels soot and dust slant while a flame switch forces $0.0000\;\mathrm{m^3/s}$ at flameout. A simple line score tells 6B from 6C on $10/10$ runs without labels, and our tree mix (\texttt{H-EB-MoE}) blends furnace Extra-Trees with a $9$-run shared tree when group runs are scarce. Nested 10-fold LOHO (zero test gas; zero test $\mathrm{O}_2$ on the $8$ regular runs) gives $\overline{R}^2_{\mathrm{CO}}=0.8656$, $\overline{R}^2_{\mathrm{CO}_2}=0.7255$ ($0.8810$ on \texttt{Att06}), $\overline{R}^2_{C_{\mathrm{tot}}}=0.9046$, $7.03\%$ carbon-volume error, and a $36.73\;\mathrm{s}$ lead ($10/10$); $61$ light-only numbers hold $\mathrm{CO}$ $R^2=0.9374$ on \texttt{Att05} with zero $\mathrm{O}_2$, and one $10\;\mathrm{s}$ Raman check every $150\;\mathrm{s}$ ($5.51\%$ open) cuts wear $18.2\times$ ($\overline{R}^2_{\mathrm{CO}}=0.8995$).
+
+\keywords{Basic Oxygen Furnace;\quad Spectral Cleaning;\quad Gas Travel Lag;\quad Integral FOPDT;\quad Empirical-Bayes MoE}
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+\newpage
+\pagenumbering{arabic}
+\pagestyle{mainmatterstyle}
+
+\input{sections/sec1_intro}
+\input{sections/sec2_3_foundation}
+\input{sections/sec4_q1}
+\input{sections/sec5_q2}
+\input{sections/sec6_q3}
+\input{sections/sec7_conclusion}
+\input{sections/references}
+
+\newpage
+\pagestyle{appendixstyle}
+\setcounter{page}{1}
+\renewcommand{\thepage}{A-\arabic{page}}
+\input{sections/appendix}
+
+\end{document}

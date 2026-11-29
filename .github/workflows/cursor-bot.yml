@@ -1,0 +1,99 @@
+name: Cursor AI 顾问与协作机器人
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "目标 Issue 或 PR 编号"
+        required: true
+        type: string
+      prompt:
+        description: "自定义指令（留空则默认给出顾问建议）"
+        required: false
+        type: string
+
+concurrency:
+  group: cursor-bot-${{ github.event.issue.number || github.event.pull_request.number || inputs.issue_number || github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  cursor-bot:
+    name: Cursor Agent 处理请求
+    if: |
+      github.event.sender.type != 'Bot' &&
+      !endsWith(github.event.sender.login, '[bot]') &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'issue_comment' &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+          contains(github.event.comment.body, '/bot')
+        ) ||
+        (
+          github.event_name == 'pull_request_review_comment' &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+          contains(github.event.comment.body, '/bot')
+        ) ||
+        (
+          github.event_name == 'issues' &&
+          github.event.action == 'opened' &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) &&
+          (
+            contains(github.event.issue.body || '', '/bot') ||
+            contains(github.event.issue.title || '', '/bot')
+          )
+        ) ||
+        (
+          github.event_name == 'issues' &&
+          github.event.action == 'labeled' &&
+          github.event.label.name == 'cursor-todo'
+        )
+      )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 检出默认分支代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 安装 Cursor CLI
+        shell: bash
+        run: |
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
+
+      - name: 校验 Cursor CLI 可用性
+        shell: bash
+        run: |
+          if command -v agent >/dev/null 2>&1; then
+            agent --version
+          elif command -v cursor-agent >/dev/null 2>&1; then
+            cursor-agent --version
+          else
+            echo "::error::未找到 Cursor CLI (agent / cursor-agent)"
+            exit 1
+          fi
+
+      - name: 执行 Cursor 顾问与任务代理
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          CURSOR_MODEL: ${{ vars.CURSOR_MODEL || 'auto' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/cursor_bot_runner.py

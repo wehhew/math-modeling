@@ -1,0 +1,7 @@
+﻿Gate_ID,Dimension,Pass,Key_Evidence
+Q2-G1,"Outlier Audit, Analytical Calculus Duality & <0.1% Conservation",True,"12/12 zero NaN/neg, full monotone=True, zero-leak=0.0500, max_end_rel_err=1.80e-04"
+Q2-G2,"Step-Normalized N4 Convergence, Full-Series Fidelity & Unchanged 30s Beat Audit",True,"12/12 KKT=2.90e-09, rmse_clean_max=1.548<=1.60, rmse_all_max=2.752<3.0, drop_span_max=6.04s<=8.0, 11-seg spikes=0 (Att02=3), syn_step_err=0.46s"
+Q2-G3,Zero-Model Raw Gas & Continuous Natural-Episode + Cluster-Bootstrap Monotonicity,True,"Pair1 raw: 48.5->33.5s (ep p=0.0120, clust p=0.0215); Pair2 dQ/dt: 46.5->32.0s (ep p=0.0440, clust p=0.0485)"
+Q2-G4,"Exact Invertible Conserved FOPDT, Fair Same-Tm LOHO Wilcoxon & Ignition Ceiling",True,"RoundTrip_max=1.14e-13s<0.02s, 9-fold r: FOPDT=0.4824>ConstFOPDT=0.3469>Const=0.3170>Zero=-0.2100 (9/9 wins, Wilc vs ConstFOPDT p=0.0020, perm p=0.0020), Veff CV=5.72%, td(2.4)=47.99s<=49.5s"
+Q2-G5,"Three-Channel Convergence, Tm Stability, Desiliconization Closure & Dual Q3 Contract",True,"Q=4.8 spread: |Ctot-CO|=1.03s, |Ctot-CO2|=0.73s (<=3.0s); Tm Veff CV=7.82%; 10/10 VO2_ign_min=15.46m3>10; dual Q3 contract OK"
+Q2-G6,Official Six-Curve English Plotting Gate (14/14 300-DPI PNGs + Broken-Axis Reblows),True,"Generated 14/14 300-DPI English figures (10 per-heat six-curve PNGs incl. Att05/07 '//' broken-axis + 4 master figures), all >50 KB"

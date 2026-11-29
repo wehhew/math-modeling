@@ -1,0 +1,6 @@
+﻿Method,Mean_120Px_RealHoldout_RMSE,Mean_6Frame_BlackoutHoldout_RMSE,Mean_6Frame_NaK_Peak_MAE_Pct,Native_HalfStep_MeanOvershoot_ADC,Native_HalfStep_MaxOvershoot_ADC,Operator_Note
+M1_2D_Median_SG,2328.53,13984.83,94.341,-,-,Discrete grid filter only (no native continuous off-grid operator)
+M3_Unwhitened_GD_SVD,2160.01,2099.11,17.298,134.98,270.69,Unwhitened SVD + PCHIP off-grid evaluation (over-ranks heteroscedastic bright bands)
+M4_Cleaned_2D_BSpline,2712.06,2271.14,17.807,660.13,1464.86,2D cubic B-spline evaluated via native BSpline design matrix at t_half
+M5_v21_WLR_WE_FBS,983.03,2099.93,17.028,2819.99,3789.16,Whittaker-CubicSpline surface (temporal ringing overshoot near step edges)
+M6_Proposed_v22_WLR_PCHIP_FBS,109.65,2106.41,17.016,15.13,49.71,Whitened low-rank + shape-preserving PCHIP-CubicSpline surface (16-bit raw ADC counts)

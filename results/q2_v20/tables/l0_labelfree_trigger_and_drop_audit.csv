@@ -1,0 +1,11 @@
+﻿Tag,Group,Implicit_Drop_Rate_Pct,Apparent_O2_Ratio_Nominal,Global_Prior_Thr_EtaCrit,Max_20Frame_Apparent_QO2_m3s,Max_20Frame_Implied_LostFrames,Burst_Prior_Thr_m3s,LabelFree_Auto_Route,Locked_Layer0_Route,Exact_Match
+Att01_6B03205,6B,0.0,6.4237,4.05,6.901,8.8,9.6,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,True
+Att02_6B03206,6B,8.67,5.4606,4.05,8.079,13.7,9.6,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,True
+Att03_6B03270,6B,1.82,6.5263,4.05,7.695,12.1,9.6,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,True
+Att04_6B03271,6B,4.17,5.7935,4.05,7.399,10.8,9.6,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,True
+Att05_6C02057,6C,48.73,3.0502,4.05,14.376,39.9,9.6,Global_PAVA_Slowness_Reconstruction,Global_PAVA_Slowness_Reconstruction,True
+Att06_6C02058,6C,7.15,5.5723,4.05,11.763,29.0,9.6,Localized_Burst_PAVA_Repair,Localized_Burst_PAVA_Repair,True
+Att07_6C02059,6C,3.16,5.8551,4.05,7.612,11.7,9.6,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,True
+Att08_6C02060,6C,4.0,5.9642,4.05,7.247,10.2,9.6,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,True
+Att09_6C02107,6C,1.52,6.3715,4.05,7.003,9.2,9.6,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,True
+Att10_6C02108,6C,4.0,5.7356,4.05,7.929,13.0,9.6,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,Keep_Nominal_Grid_Plus_Q2_Newton_SoftMask,True
