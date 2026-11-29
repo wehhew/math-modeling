@@ -1,0 +1,214 @@
+\section{Model for Problem 1: Spectral Anomaly Cleaning and Piecewise Continuous 3D Reconstruction}
+\label{sec:q1_model}
+
+Raw converter-mouth emission spectra suffer from four coupled instrumentation and process defects (persistent detector column faults, transient cosmic-ray spikes, optical dust blackouts, and two distinct saturation regimes) superimposed on heteroscedastic shot noise and irregular blow timings. We develop the \textbf{WLR-PCHIP-FBS} framework (Whitened Low-Rank, Non-Uniform Physical-Time PCHIP, and Functional Cubic Surface) to reconstruct a noise-suppressed, piecewise continuous 3D surface $\hat{I}^{(s)}(t, \lambda)$ over each blow segment $s \in \{0, 1\}$. Consuming the Layer-0 physical foundation directly, the solver operates on the calibrated common grid $\lambda \in [343.0, 1022.5]\;\mathrm{nm}$ ($W = 1360$, $\Delta\lambda = 0.50\;\mathrm{nm}$), the monotonic clock $t_{\mathrm{phys,seg}}(i)$, and the exact blow partition $s_i \in \{0, 1\}$.
+
+\subsection{Physical Defect Taxonomy and Decoupled Detection}
+\label{subsec:q1_taxonomy}
+
+Conflating physical defect classes causes severe distortion, such as mistaking narrow Na/K atomic doublets for cosmic-ray spikes or volatile flame troughs for blackouts. We decouple detection into four physics-guided layers evaluated per segment $s$ on exact physical-time windows.
+
+\paragraph{(1) Persistent Bad Columns ($\mathcal{M}_{\mathrm{col}}$) and Zero-Extrapolation Clamping.}
+Stationary column faults are calibrated once on the primary blow ($s = 0$) and shared across segments:
+\begin{enumerate}
+    \item \textbf{Adjacent duplicate dead pixels:} Columns satisfying $\operatorname{ptp}_{i}\!\big(Y_{i, j+1} - Y_{i, j}\big) \le 10^{-6}$ are masked immediately, deterministically capturing the leftmost dead columns $[0, 1, 2]$ in all ten heats and trailing 6C duplicates.
+    \item \textbf{UV hot pixels ($\lambda < 450\;\mathrm{nm}$):} On the column-wise median spectrum $m_j = \operatorname{median}_i(Y_{i,j})$, we fit a 7-iteration Tukey-biweight IRLS Whittaker baseline $z_{\mathrm{uv}}$ ($\lambda_{\mathrm{irls}} = 40.0$). Using the clean dark second-difference MAD scale $\hat{\sigma}_m$ ($358\text{--}415\;\mathrm{nm}$), core outliers satisfy $|m_j - z_{\mathrm{uv}, j}| > 5.0\,\hat{\sigma}_m$, and 5-pixel charge-transfer-efficiency (CTE) wings satisfy $|m_j - z_{\mathrm{uv}, j}| > 1.8\,\hat{\sigma}_m$ within a 5-pixel dilation, isolating the persistent $383.29\;\mathrm{nm}$ cluster and 6B bias columns.
+    \item \textbf{Emission-band outliers ($\lambda \ge 450\;\mathrm{nm}$):} Channels exceeding $8.0\,\mathrm{MAD}_{\mathrm{loc}}$ above a 5-pixel local median with weak adjacent temporal correlation ($\max_{k \in \{j \pm 1\}} \rho(Y_{:,j}, Y_{:,k}) < 0.88$) are masked while preserving correlated atomic lines.
+\end{enumerate}
+To prevent polynomial boundary overshoot (which previously drove UV edges toward artificial $10.0$-count floor clipping), masked columns undergo \emph{zero-extrapolation spatial clamping}: defects outside $[j_{\min}^{\mathrm{clean}}, j_{\max}^{\mathrm{clean}}]$ are constant-clamped to the nearest clean column, while interior gaps are interpolated via shape-preserving \texttt{PCHIP}.
+
+\paragraph{(2) Transient Cosmic-Ray Spikes ($\mathcal{M}_{\mathrm{spike}}$).}
+On non-blackout, non-flash frames, broadband turbulence is canceled via a flicker-invariant spatiotemporal residual:
+\begin{equation}
+    r_{i,j}^{\mathrm{wl}} = Y_{i,j} - \operatorname{med}_5(Y_i)_j, \qquad
+    r_{i,j}^{\mathrm{st}} = \left(\frac{r_{i,j}^{\mathrm{wl}}}{C_{i,j}^{\mathrm{loc}}} - \operatorname{med}_3\!\left(\frac{r^{\mathrm{wl}}}{C^{\mathrm{loc}}}\right)_{i,j}\right) C_{i,j}^{\mathrm{loc}},
+\end{equation}
+where $C_{i,j}^{\mathrm{loc}} = \max\!\big(\operatorname{mean}_{25}(\operatorname{med}_5(Y_i))_j - b_i,\, 250.0\big)$ normalizes local continuum above the frame dark baseline $b_i = \operatorname{median}_{[355,415]\mathrm{nm}}(Y_i)$. Using the local noise scale $\hat{\sigma}_{\mathrm{loc}}(i,j)$ from clipped $\Delta_t \Delta_\lambda^2 Y_{i,j} / \sqrt{12}$, transient spikes satisfy
+\begin{equation}
+    |r_{i,j}^{\mathrm{wl}}| > 5.8\,\hat{\sigma}_{\mathrm{loc}}(i,j) \;\land\; |r_{i,j}^{\mathrm{st}}| > 5.8\,\hat{\sigma}_{\mathrm{loc}}(i,j),
+\end{equation}
+restricted to contiguous runs of at most $4$ channels so wider Na/K doublets are never flagged.
+
+\paragraph{(3) Surge-Adaptive Optical Blackouts ($\mathcal{M}_{\mathrm{bo}}$).}
+Inside each segment $s$, exact physical-time sliding quantiles over $\{k : |t_k - t_i| \le W_{\mathrm{sec}}/2\}$ eliminate frame-rate bias in decimated heats such as \texttt{Att05}: a coarse $68\mathrm{th}$-percentile window ($W_1 = 27.5\;\mathrm{s}$, excluding $n_{\mathrm{sat}} > 32$) screens gross outliers, and a clean median window ($W_2 = 22.5\;\mathrm{s}$) smoothed by a non-uniform Whittaker filter ($\lambda = 30.0$) yields the active-band ($550\text{--}950\;\mathrm{nm}$) envelope $E_{\mathrm{env}}(t_i)$ over dark-subtracted mean intensity $E_{\mathrm{main}}(t_i)$. Quantifying upward flame surge dispersion on active frames ($E_{\mathrm{med,raw}} > 800$) via $\mathrm{iqr\_up} = P_{85}(E_{\mathrm{main}} / E_{\mathrm{med,raw}}) - 1$, we adapt the blackout envelope coefficient:
+\begin{equation}
+    \alpha_h = \operatorname{clip}\!\big(0.46 - 0.19\,\mathrm{iqr\_up},\; 0.18,\; 0.38\big).
+    \label{eq:alpha_h}
+\end{equation}
+This tightens $\alpha_h$ to $0.18$ during violent surges (\texttt{Att06}, $\mathrm{iqr\_up} = 1.4971$) while keeping $\alpha_h = 0.38$ in calm heats. Using the immediate neighbor envelope $E_{\mathrm{surr}}(t_i) = \min(E_{i-}, E_{i+})$, core blackouts and 1-frame partial-occlusion shoulders ($E_{\mathrm{env}} > 800$) satisfy
+\begin{equation}
+\begin{aligned}
+    \mathrm{blackout\_core}(i) \iff {} & E_{\mathrm{main}}(t_i) < \max\!\big(350,\, \alpha_h E_{\mathrm{env}}(t_i)\big) \\
+    & \lor \Big(E_{\mathrm{main}}(t_i) < c_1 E_{\mathrm{surr}}(t_i) \;\land\; E_{\mathrm{main}}(t_i) < c_2 E_{\mathrm{env}}(t_i)\Big), \\
+    \mathrm{blackout\_shoulder}(i) \iff {} & \operatorname{dilate}_1(\mathrm{blackout\_core})_i \\
+    & \land E_{\mathrm{main}}(t_i) < \min\!\big(0.52\,E_{\mathrm{env}},\, \max(0.28\,E_{\mathrm{env}},\, 0.48\,E_{\mathrm{surr}}^{\mathrm{clean}})\big),
+\end{aligned}
+\end{equation}
+where $E_{i\pm} = \max_{m\in\{1,2\}} E_{\mathrm{main}}(t_{i\pm m})$, $(c_1, c_2) = (0.30, 0.42)$ when $\alpha_h \le 0.25$ (and $(0.33, 0.45)$ otherwise), and $E_{\mathrm{surr}}^{\mathrm{clean}}$ excludes current blackouts and wide blooms ($n_{\mathrm{sat}} > 100$) across four exclusive-anchor passes.
+
+\paragraph{(4) Two-Regime Saturation Separation ($\mathcal{M}_{\mathrm{flash}}$ vs.\ $\mathcal{M}_{\mathrm{sat,nar}}$).}
+We define the alkali emission bands $\Lambda_{\mathrm{NaK}} = [586.0,\, 593.0] \cup [762.5,\, 774.5]\;\mathrm{nm}$, adjacent continuum ($650\text{--}740\;\mathrm{nm}$) and blue ($430\text{--}510\;\mathrm{nm}$) jump ratios relative to flanking clean unsaturated frames ($r_{\mathrm{cont,adj}}, r_{\mathrm{blue,adj}}$), and ratios against the clean $22.5\;\mathrm{s}$ envelope ($r_{\mathrm{cont},45}, r_{\mathrm{blue},45}$). Because genuine 6C thermal crests climb smoothly across $65535$ ($r_{\mathrm{cont,adj}} \approx 1.01\text{--}1.25$), final \textbf{Regime 1 (Broadband/Spark Flash)} rejection triggers only when:
+\begin{equation}
+\begin{aligned}
+    \mathcal{M}_{\mathrm{flash}}(t_i) \iff {} & \big(n_{\mathrm{sat}}(t_i) > 600\big) \;\lor\; \mathrm{SatCliff}(t_i) \;\lor\; \Big[n_{\mathrm{sat,non\text{-}NaK}}(t_i) > 30 \\
+    & \land \big(r_{\mathrm{cont,adj}}(t_i) > 1.75 \;\lor\; r_{\mathrm{blue,adj}}(t_i) > 2.00 \\
+    & \qquad \lor\; r_{\mathrm{cont},45}(t_i) > 4.50 \;\lor\; r_{\mathrm{blue},45}(t_i) > 6.50\big)\Big],
+\end{aligned}
+\end{equation}
+where $\mathrm{SatCliff}(t_i)$ flags discontinuous $>8000$-count rectangular clipping steps ($\ge 20$ saturated channels). This rule cleanly intercepts narrow-width broadband slag/spark splashes (e.g., \texttt{Att06} rows $423\text{--}424$ and \texttt{Att05} row $436$) without corrupting neighboring blackouts, while all smooth high-temperature crests remain in \textbf{Regime 2 (Right-Censored Crests)}, placing clipped pixels and $\ge 64500$-count shoulders into $\mathcal{M}_{\mathrm{sat,nar}}$ for subspace restoration (Figure~\ref{fig:q1_four_anomalies}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/q1_four_anomaly_slices.png}
+    \caption{Representative observed versus reconstructed active-blow spectra across all four defect classes: blackout, $383.29\;\mathrm{nm}$ bad column, cosmic-ray spike, and detector-swamped broadband/spark flash. Smooth Na/K crests are retained and restored above $65535$.}
+    \label{fig:q1_four_anomalies}
+\end{figure}
+
+\subsection{Whitened Low-Rank Subspace, Active-Set Censored Projection, and Piecewise \texorpdfstring{$C^{1,2}$}{C1,2} Surface}
+\label{subsec:q1_subspace}
+
+\paragraph{Noise Whitening and Fast Gram ScreeNOT.}
+Because shot-noise variance scales with emission intensity ($\sigma \approx 30$ in UV vs.\ $110\text{--}160$ counts in red continuum), we initialize the good-frame matrix $X_g^{(0)} \in \mathbb{R}^{T_g \times W}$ (median spike repair, lower-bounded \texttt{PCHIP} on $\mathcal{M}_{\mathrm{sat,nar}}$, zero-extrapolation column repair) and estimate per-column noise floors on clean primary columns:
+\begin{equation}
+    \hat{\sigma}_j = \max\!\left(\operatorname{med}_{15}\!\left(\frac{1.4826\,\operatorname{median}_i |\Delta_t \Delta_\lambda^2 X_{i,j}^{(0)}|}{\sqrt{12}}\right),\; 20.0\right),
+\end{equation}
+yielding whitened centered spectra $X_w = (X_g^{(0)} - \mathbf{1}\boldsymbol{\mu}_0^\top)\operatorname{diag}(\hat{\boldsymbol{\sigma}})^{-1}$. To avoid OpenBLAS \texttt{dgesdd} stalls ($63.0\;\mathrm{s}$ on \texttt{Att03}), we compute exact thin SVD via symmetric Gram eigendecomposition $G_w = X_w X_w^\top = U \Sigma^2 U^\top$ ($V^\top = \Sigma^{-1} U^\top X_w$ when $T_g \le W$, or dual $X_w^\top X_w$), achieving a $6\times$--$60\times$ speedup. On whitened singular values $\{s_k^{(w)}\}$ with aspect ratio $\beta = \min(T_g, W)/\max(T_g, W)$, upper-bulk ScreeNOT thresholding sets
+\begin{equation}
+    \tau_{\mathrm{SN}} = \frac{\lambda(\beta)}{1 + \sqrt{\beta}}\, s_{\mathrm{bulk}}, \qquad
+    \lambda(\beta) = \sqrt{2(\beta + 1) + \frac{8\beta}{(\beta + 1) + \sqrt{\beta^2 + 14\beta + 1}}},
+\end{equation}
+with $s_{\mathrm{bulk}}$ regressed over $[k_{\mathrm{lo}}, k_{\mathrm{hi}}] \subseteq [30, 90]$. Clipping $K = \operatorname{clip}(\#\{s_k^{(w)} > \tau_{\mathrm{SN}}\},\, 12,\, 20)$ compresses all ten heats to $K \in [12, 19]$ modes versus $30\text{--}124$ unwhitened modes (e.g., $K = 15$ vs.\ $99$ on \texttt{Att02}; Figure~\ref{fig:q1_whitening_scree}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figures/q1_whitening_scree.png}
+    \caption{Normalized singular spectra before and after per-column whitening on \texttt{Att02\_6B03206}, showing bulk collapse from unwhitened Gavish--Donoho ($K = 99$) to whitened upper-bulk ScreeNOT ($K = 15$).}
+    \label{fig:q1_whitening_scree}
+\end{figure}
+
+\paragraph{Masked Completion, Edge-Preserving Tail Smoothing, and Active-Set Projection.}
+Over $8$ whitened rank-$K$ completion iterations, bad columns and spikes are updated from $\hat{X}$, while $\mathcal{M}_{\mathrm{sat,nar}}$ clamps right-censored entries to at least $65535.0$. Extracting the leading $K$ right singular vectors $\mathbf{v}_k$ yields unit-norm physical basis modes $\boldsymbol{\psi}_k = (\mathbf{v}_k \odot \hat{\boldsymbol{\sigma}}) / Z_k$ (with $Z_k = \|\mathbf{v}_k \odot \hat{\boldsymbol{\sigma}}\|_2$) and good-frame loadings $\tilde{\mathbf{c}}_k$. Across each segment $s$, blackouts and flashes are bridged in modal space via endpoint-clamped \texttt{PCHIP}. High-SNR modes ($k < 6$ or $\mathrm{SNR}_k > 4.0$) remain unsmoothed, while noisy tail modes ($k \ge 6 \land \mathrm{SNR}_k \le 4.0$) solve the edge-preserving non-uniform divided-difference system
+\begin{equation}
+    \big(I + \lambda_k D_{2,\mathrm{nu}}^\top V D_{2,\mathrm{nu}}\big)\,\mathbf{c}_k = \tilde{\mathbf{c}}_k, \qquad
+    V = \operatorname{diag}\!\left(\left[1 + \left(\frac{g_i}{\kappa}\right)^2\right]^{-1}\right),
+    \label{eq:nonuniform_whittaker}
+\end{equation}
+where $D_{2,\mathrm{nu}}$ is exact on $t_{\mathrm{phys,seg}}$, $\lambda_k = \frac{1}{4}\operatorname{clip}(1.5/\mathrm{SNR}_k^2,\, 0.10,\, 2.5)$, and local slope $g_i = \max(|\Delta E_{\mathrm{main}}/\Delta t_l|,$ $|\Delta E_{\mathrm{main}}/\Delta t_r|)$ protects steep decarburization edges. To enforce $\hat{I} \ge 65535.0$ identically on both discrete grids and continuous surfaces, every frame $r$ with violated saturation set $\mathcal{V}_r = \{j \in \mathcal{S}_r : \mu_j + \mathbf{c}_r^\top \boldsymbol{\Psi}_{:,j} < 65536\}$ undergoes up to $10$ active-set minimum-norm modal updates ($\epsilon = 10^{-3}$, solved via $O(K^3)$ Woodbury when $|\mathcal{V}_r| > K$):
+\begin{equation}
+    \mathbf{c}_r \leftarrow \mathbf{c}_r + \boldsymbol{\Psi}_{:, \mathcal{V}_r}\!\left(\boldsymbol{\Psi}_{:, \mathcal{V}_r}^\top \boldsymbol{\Psi}_{:, \mathcal{V}_r} + \epsilon I_{|\mathcal{V}_r|}\right)^{-1}\!\left(65536.0 - \hat{I}_{r, \mathcal{V}_r}\right).
+    \label{eq:active_set}
+\end{equation}
+
+\paragraph{Piecewise $C^{1,2}$ Surface and Reblow Subspace Projection.}
+Each blow segment $s \in \{0, 1\}$ is represented continuously as
+\begin{equation}
+    \hat{I}^{(s)}(t, \lambda) = \mu^{(s)}(\lambda) + \sum_{k=1}^{K} c_k^{(s)}(t)\,\psi_k(\lambda),
+    \label{eq:surface_c12}
+\end{equation}
+pairing $C^1$ shape-preserving \texttt{PchipInterpolator} trajectories $c_k^{(s)}(t)$ (eliminating midpoint Gibbs ringing) with $C^2$ not-a-knot \texttt{CubicSpline} wavelength bases $\mu^{(s)}(\lambda), \psi_k(\lambda)$ (resolving Na/K doublets). Reblow segments ($s = 1$ in \texttt{Att05}, \texttt{Att07}) are centered by their own good-frame mean $\boldsymbol{\mu}^{(1)}$, whitened by shared $\hat{\boldsymbol{\sigma}}$, and orthogonally projected onto the primary subspace $V_{t,\mathrm{pri}}[:K]$. Dual outputs expose raw turbulence (\texttt{smooth\_display=False}) for Problem 3 and smoothed curtains ($\tau_{\mathrm{disp}} = 4.5\;\mathrm{s}$) for visualization.
+
+\subsection{Blind Benchmark Validation and Ten-Heat 3D Surface Reconstruction}
+\label{subsec:q1_validation}
+
+\paragraph{Semi-Synthetic Blind Benchmark (\texttt{seed = 2026}).}
+We corrupt frames $450\text{--}1050$ of \texttt{Att02\_6B03206} ($S_{\mathrm{true}}$) with heteroscedastic shot noise $\sigma_{i,j} = \sqrt{33.0^2 + 0.95\max(S_{i,j} - 510.0, 0)}$ and all four defect classes ($383.3\;\mathrm{nm}$ hot cluster + $346\;\mathrm{nm}$ UV edge defect, up to 11-frame blackouts, 5 broadband flashes across $580\text{--}850\;\mathrm{nm}$, and $1500$ cosmic-ray spikes). Table~\ref{tab:q1_blind_benchmark} and Figure~\ref{fig:q1_blind_benchmark} verify that proposed \texttt{v2.2} (\texttt{M6}) outperforms all four baselines (\texttt{M1}--\texttt{M4}), \texttt{v2.1} (\texttt{M5}), and the same-mask ablation \texttt{M5b} (which feeds \texttt{v2.2}'s exact mask into \texttt{v2.1} to isolate pure \texttt{PCHIP}/zero-extrapolation operator gains), achieving Global RMSE $= 1096.50$, Clean RMSE $= 20.36$ ($21\times$ lower than \texttt{M5}), 11-Frame Blackout RMSE $= 4025.70$ ($-43.5\%$), Na/K MAE $= 0.595\% / 0.239\%$, and SNR $= 21.15\;\mathrm{dB}$ in $2.26\;\mathrm{s}$.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.05}
+    \caption{Semi-synthetic blind benchmark comparison (\texttt{seed = 2026}, \texttt{Att02\_6B03206} active window, including same-mask \texttt{M5b} ablation).}
+    \label{tab:q1_blind_benchmark}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccccccc@{}}
+        \toprule
+        Method & $K$ & Global RMSE & Clean RMSE & Anomaly RMSE & 11-Fr BO RMSE & Flash RMSE & Na589 MAE\% & K766 MAE\% & SNR (dB) / Time (s) \\
+        \midrule
+        \texttt{M1}: 2D Median + SG           & -- & 3186.31 & 2647.47 & 6812.96 & 10664.39 & \textbf{3712.62} & 21.117 & 16.316 & 11.88 / \textbf{0.28} \\
+        \texttt{M2}: v1.0 Hampel + Spline     & 14 & 1762.88 & 555.50  & 5949.79 & 9402.93  & 4097.24 & 2.074  & 2.102  & 17.02 / 1.10 \\
+        \texttt{M3}: Unwhitened GD SVD        & 96 & 1343.63 & 440.87  & 4515.55 & 7128.26  & 4096.57 & 1.494  & 1.225  & 19.38 / 0.86 \\
+        \texttt{M4}: Cleaned 2D B-Spline      & -- & 2193.71 & 1905.38 & 4295.01 & 6709.43  & 3925.79 & 18.045 & 13.788 & 15.13 / 1.07 \\
+        \texttt{M5}: v2.1 WLR-WE-FBS          & 12 & 1335.53 & 433.56  & 4493.54 & 7130.29  & 4081.25 & 1.155  & 0.663  & 19.44 / 4.98 \\
+        \texttt{M5b}: v2.1 (Same v2.2 Mask)   & 12 & 1096.51 & 20.44   & 3881.75 & \textbf{4025.70} & 4081.30 & 0.611  & \textbf{0.239} & \textbf{21.15} / 5.29 \\
+        \textbf{\texttt{M6}: Proposed v2.2 WLR-PCHIP-FBS} & \textbf{12} & \textbf{1096.50} & \textbf{20.36} & \textbf{3881.74} & \textbf{4025.70} & 4081.32 & \textbf{0.595} & \textbf{0.239} & \textbf{21.15} / 2.26 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\paragraph{Full-Rank Physical Radiative-Transfer Blind Benchmark (Anti-Inverse-Crime Check).}
+To eliminate any low-rank model bias, we further synthesize a strictly non-low-rank physical ground truth ($T=500$, \texttt{Att03} wavelength grid, $\mathrm{rank}(\sigma > 1) = 65$, zero SVD in generation) combining a time-varying nonlinear Planck blackbody continuum $B(\lambda, T_{\mathrm{flame}}(t))$ ($1720\text{--}2240\;\mathrm{K}$), detector quantum efficiency $\eta_{\mathrm{QE}}(\lambda)$, variable Mie scattering $(\lambda/700)^{-\alpha(t)}$, $90$ spatiotemporal slag-fume eddies, temperature-broadened Voigt-like Na/K doublets, and a sharp 1-frame combustion flare under dead-column, hot-pixel, 11-frame blackout, spark-flash, and cosmic-spike corruptions (Table~\ref{tab:q1_nonlowrank_benchmark}). Even on this rank-65 manifold, \texttt{M6} attains the best Global RMSE ($34.80$), Anomaly Repair RMSE ($156.70$), and SNR ($48.54\;\mathrm{dB}$), while slashing off-grid half-step overshoot by $94.9\%$ ($90.26$ vs.\ $1782.69$ in \texttt{v2.1}).
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.05}
+    \caption{Full-rank physical radiative-transfer blind benchmark (\texttt{seed = 2026}, ground-truth $\mathrm{rank}(\sigma > 1) = 65$).}
+    \label{tab:q1_nonlowrank_benchmark}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccccccc@{}}
+        \toprule
+        Method & $K$ & True Rank & Global RMSE & Clean RMSE & Anomaly RMSE & Half-Step Ov. & Na589 MAE\% & K766 MAE\% & SNR (dB) / Time (s) \\
+        \midrule
+        \texttt{M1}: 2D Median + SG           & -- & 65 & 1321.43 & 342.10 & 7648.01 & 0.00    & 23.786 & 11.600 & 16.95 / \textbf{0.31} \\
+        \texttt{M2}: v1.0 Hampel + Spline     & 14 & 65 & 338.71  & 340.48 & 270.18  & 0.00    & 19.848 & 9.748  & 28.78 / 1.09 \\
+        \texttt{M3}: Unwhitened GD SVD        & 27 & 65 & 70.43   & 42.82  & 337.44  & 0.00    & \textbf{0.511} & 0.471 & 42.42 / 0.67 \\
+        \texttt{M4}: Cleaned 2D B-Spline      & -- & 65 & 503.62  & 500.24 & 609.63  & 0.00    & 35.160 & 20.596 & 25.33 / 0.74 \\
+        \texttt{M5}: v2.1 WLR-WE-FBS          & 14 & 65 & 48.10   & \textbf{22.81} & 254.50 & 1782.69 & 0.843 & 0.251 & 45.73 / 4.75 \\
+        \textbf{\texttt{M6}: Proposed v2.2 WLR-PCHIP-FBS} & \textbf{13} & \textbf{65} & \textbf{34.80} & 23.26 & \textbf{156.70} & 90.26 & 0.846 & \textbf{0.237} & \textbf{48.54} / 2.11 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/q1_blind_benchmark.png}
+    \caption{Dual-benchmark log-scale blind comparison (\texttt{seed = 2026}): (left) semi-synthetic benchmark with same-mask \texttt{M5b} ablation; (right) rank-65 physical radiative-transfer benchmark showing \texttt{M6}'s $94.9\%$ overshoot suppression.}
+    \label{fig:q1_blind_benchmark}
+\end{figure}
+
+\paragraph{Ten-Heat Verification (\texttt{C1}--\texttt{C7}) and 3D Surface Interpretation.}
+All ten heats pass seven automated hard gates (\texttt{C1}--\texttt{C7}, Table~\ref{tab:q1_all10_acceptance}): \texttt{C1} positivity/finiteness; \texttt{C2} $383.29\;\mathrm{nm}$ residual $\le 2.2\,\sigma_{\mathrm{dark}}$ ($0.017\text{--}0.482\,\sigma_{\mathrm{dark}}$) and blackout recovery $\ge 0.80$ ($0.997\text{--}1.000$); \texttt{C3} Na/K peak error $< 2.0\%$ ($\le 0.570\%$) and spike false-positive rate $< 0.5\%$ ($\le 0.174\%$); \texttt{C4} dark/bright noise ratios in $[0.80, 1.35]$ ($1.004\text{--}1.162$); \texttt{C5} zero $10.0$-count floor hits ($\min I \in [161.07, 334.74]$ vs.\ $10.0$ in \texttt{v2.1}); \texttt{C6} Regime 2 crests $\ge 65535.0$ on both discrete grids and continuous surfaces; and \texttt{C7} off-grid midpoint $t_{i+1/2}$ overshoot/undershoot $< 60$ counts ($\le 43.96$ counts). Per-heat runtime stays within $3.00\text{--}8.19\;\mathrm{s}$.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.05}
+    \caption{Ten-heat \texttt{WLR-PCHIP-FBS} v2.2 reconstruction metrics and automated \texttt{C1}--\texttt{C7} verification (\texttt{10/10 PASS}).}
+    \label{tab:q1_all10_acceptance}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccccccccccc@{}}
+        \toprule
+        Heat Tag & Grp & $T$ (Reb) & $t_{\mathrm{pri}}$ (s) & $\alpha_h$ & $K_{\mathrm{unw}}/K_{\mathrm{sel}}$ & BadC / BO / Fl & Good\% & SatPts / Spk & Na / K766 / K770 Err\% & Dark / Bright Ratio & OffOv (cts) & Time (s) & \texttt{C1}--\texttt{C7} \\
+        \midrule
+        \texttt{Att01\_6B03205} & 6B & 1479 (F) & 739.00 & 0.3722 & 111 / 15 & 3 / 132 / 0  & 91.08 & 0 / 143   & 0.340 / 0.507 / 0.007 & 1.024 / 1.162 & 0.00  & 8.19 & \textbf{PASS} \\
+        \texttt{Att02\_6B03206} & 6B & 1311 (F) & 655.00 & 0.3800 & 99 / 15  & 3 / 100 / 0  & 92.37 & 17 / 106  & 0.123 / 0.026 / 0.248 & 1.024 / 1.117 & 7.35  & 7.03 & \textbf{PASS} \\
+        \texttt{Att03\_6B03270} & 6B & 1413 (F) & 706.00 & 0.3800 & 95 / 12  & 3 / 48 / 0   & 96.60 & 0 / 70    & 0.199 / 0.019 / 0.217 & 1.023 / 1.090 & 0.36  & 7.34 & \textbf{PASS} \\
+        \texttt{Att04\_6B03271} & 6B & 1420 (F) & 709.50 & 0.3800 & 92 / 12  & 3 / 87 / 0   & 93.87 & 12 / 85   & 0.107 / 0.570 / 0.297 & 1.023 / 1.074 & 2.29  & 7.89 & \textbf{PASS} \\
+        \texttt{Att05\_6C02057} & 6C & 775 (T)  & 716.20 & 0.3629 & 30 / 15  & 10 / 100 / 5 & 86.45 & 855 / 92  & 0.133 / 0.003 / 0.253 & 1.008 / 1.004 & 43.96 & 3.00 & \textbf{PASS} \\
+        \texttt{Att06\_6C02058} & 6C & 1343 (F) & 687.76 & 0.1800 & 124 / 19 & 18 / 263 / 11 & 79.60 & 971 / 277 & 0.459 / 0.064 / 0.207 & 1.014 / 1.152 & 0.48  & 5.87 & \textbf{PASS} \\
+        \texttt{Att07\_6C02059} & 6C & 1555 (T) & 717.00 & 0.3800 & 88 / 15  & 13 / 114 / 0 & 92.67 & 120 / 123 & 0.330 / 0.115 / 0.091 & 1.020 / 1.013 & 0.00  & 7.84 & \textbf{PASS} \\
+        \texttt{Att08\_6C02060} & 6C & 1373 (F) & 686.00 & 0.3767 & 78 / 16  & 12 / 166 / 1 & 87.84 & 208 / 111 & 0.248 / 0.154 / 0.033 & 1.016 / 1.050 & 5.12  & 7.43 & \textbf{PASS} \\
+        \texttt{Att09\_6C02107} & 6C & 1459 (F) & 729.00 & 0.3766 & 86 / 15  & 10 / 172 / 6 & 87.80 & 142 / 158 & 0.025 / 0.195 / 0.148 & 1.020 / 1.030 & 6.73  & 7.95 & \textbf{PASS} \\
+        \texttt{Att10\_6C02108} & 6C & 1461 (F) & 730.00 & 0.3800 & 92 / 15  & 12 / 111 / 4 & 92.13 & 593 / 113 & 0.200 / 0.221 / 0.073 & 1.022 / 1.040 & 24.53 & 7.92 & \textbf{PASS} \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/q1_all10_surfaces.png}
+    \caption{Continuous 3D emission surfaces ($\log_{10}(1 + I)$) reconstructed by \texttt{WLR-PCHIP-FBS} v2.2 across all ten converter heats (\texttt{Att01}--\texttt{Att10}).}
+    \label{fig:q1_all10_surfaces}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.68\textwidth]{figures/Att05_6C02057_surface.png}
+    \caption{Piecewise $C^{1,2}$ 3D surface for \texttt{Att05\_6C02057}, separating main blow ($s = 0$) and reblow ($s = 1$) across a $30\;\mathrm{s}$ display gap (translucent plane) on the PAVA physical clock.}
+    \label{fig:att05_surface}
+\end{figure}
+
+Figures~\ref{fig:q1_all10_surfaces} and \ref{fig:att05_surface} reveal consistent metallurgical optics: (1) broadband Planck-like continuum radiation ($550\text{--}950\;\mathrm{nm}$) intensifies smoothly during peak decarburization alongside sharp Na I ($589.294\;\mathrm{nm}$) and K I ($766.490/769.896\;\mathrm{nm}$) resonance crests restored above $65535$; (2) on volatile \texttt{Att06\_6C02058}, surge-adaptive $\alpha_h = 0.1800$ and two-regime saturation separation lift good-frame retention from $52.79\%$ (\texttt{v2.1}) to $79.60\%$ ($971$ retained right-censored crest points, isolating $11$ transient broadband/spark flashes); and (3) orthogonal subspace projection cleanly isolates the secondary reblows ($s = 1$) in \texttt{Att05} and \texttt{Att07} without backward temporal leakage.

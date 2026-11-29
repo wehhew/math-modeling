@@ -62,6 +62,7 @@ git push -u origin model/q2-fopdt-delay
 - **第 0 层统一物理底座（`v2.0` A+ 双轨）**：[`src/common/preprocess_core.py`](src/common/preprocess_core.py) — 官方 10 炉 `.xlsb`/`.npz` SHA-256 校验（含官方修正版 `Att01_6B03205`）、主吹/补吹断崖切分（`Att05@751`、`Att07@1434`）、PAVA 保单调物理时间重建（`min dt >= 0.5 s`）、1 参数 NIST 原子谱线校准与跨炉公共网格 `COMMON_WL (343.0–1022.5 nm)`。
 - **问题一（`v2.2` WLR-PCHIP-FBS）**：[`src/q1/q1_core_v22.py`](src/q1/q1_core_v22.py)、[`src/q1/q1_plot_phase3.py`](src/q1/q1_plot_phase3.py) — 列白化低秩完备、分位数动态黑帧多轮锚点修复、右删失活跃集子空间投影、`C^{1,2}` 分段连续曲面及全 10 炉 300 DPI 英文 3D 连续光谱曲面（`C1–C7` 10/10 PASS）。
 - **问题二（`v2.2` 因果保单调微积分与变流率 FOPDT）**：[`src/q2/q2_core_v20.py`](src/q2/q2_core_v20.py)、[`src/q2/q2_run_all_v20.py`](src/q2/q2_run_all_v20.py) — 步长归一化有界 Newton-KKT 保单调重构（`N4`, `lam*=0.025`）、无模型脉冲分组单调检验（Stage A）、质量守恒积分型变流率 FOPDT 时滞辨识（`dτ/dQ < 0`, `Q2-G1~G6` 6/6 PASS）及下游契约 [`results/q2_v20/q2_delay_q3_contract.json`](results/q2_v20/q2_delay_q3_contract.json)。
+- **问题三（`H-EB-MoE` 双模态对齐与跨炉实时预测）**：[`src/q3/q3_core.py`](src/q3/q3_core.py)、[`src/q3/q3_run_all.py`](src/q3/q3_run_all.py)、[`src/q3/q3_plot_all.py`](src/q3/q3_plot_all.py) — 严格零泄漏 10×9 嵌套留一炉交叉验证（`10×9` Nested LOHO）、Rocke-Durbin 方差稳定化与 Sobolev $W_2^2$ 谱线-连续谱分离、因果熄火软门控 $g_{\text{fire}}(t)$ 与光学燃耗进度 $\tau_{\text{burn}}(t)$、双通道非负 $(Q_{\text{CO}}, Q_{\text{CO}_2})$ 守恒预测及零标签经验贝叶斯层次软门控混合专家（`H-EB-MoE`），全量门禁 `Q3-G1~G7`（7/7 PASS）及标准化表/图输出至 [`results/q3/`](results/q3/)（含 [`results/q3/q3_gates_verification_report.csv`](results/q3/q3_gates_verification_report.csv) 与 6 张 300 DPI 英文论文图）。
 
 ```bash
 # 指定本地共享数据集 / 缓存目录（.xlsb 与 .npz 严禁入库）
@@ -78,4 +79,7 @@ python -m src.q1.q1_plot_phase3 --out-dir results/q1_v22 --figure-dir results/q1
 
 # 3. 问题二 v2.2 全 10 炉（12 段）微积分重构、FOPDT 时滞辨识、门禁校验与 14 张图输出
 python -m src.q2.q2_run_all_v20
+
+# 4. 问题三 H-EB-MoE 全 10 炉严格零泄漏 LOHO 建模、Q3-G1~G7 门禁校验与 6 张论文图输出
+python -m src.q3.q3_run_all
 ```
