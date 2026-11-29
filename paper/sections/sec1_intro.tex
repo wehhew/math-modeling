@@ -18,7 +18,7 @@ Soft sensors for BOF steelmaking have been built out of support-vector machines,
 
 \begin{table}[htbp]
 \centering
-\caption{Comparison of representative BOF soft-sensing studies against the physical and validation requirements of 2026 APMCM Problem~B.}
+\caption{Comparison of representative BOF and process soft-sensing studies against the physical and validation requirements of 2026 APMCM Problem~B.}
 \label{tab:lit_review}
 \footnotesize
 \renewcommand{\arraystretch}{1.04}
@@ -28,12 +28,12 @@ Soft sensors for BOF steelmaking have been built out of support-vector machines,
 \textbf{Study} & \textbf{Input Signal} & \textbf{Core Estimator} & \textbf{Target Output} & \textbf{Duct Lag \& Clipping} & \textbf{Validation Protocol} \\
 \midrule
 Shao et al.~\cite{shao2014}; Gao et al.~\cite{gao2019}; Liu et al.~\cite{liu2021} & Flame / static charge & SVC + $\varepsilon$-SVR; WTWTSVR; WNPSVR & Single endpoint C, $T$ & Ignored & Static heat split \\
-Han \& Liu~\cite{han2014}; Zhang et al.~\cite{zhang2019}; Qi et al.~\cite{qi2021} & Lance / bath logs & Membrane ELM; IPSO-RELM; vMF-JITL & Single endpoint C, Mn & Ignored & Static / neighbor lookup \\
-Zhao et al.~\cite{zhao2023} & 2048-ch spectrum & BEADS + Rough-Set + ANN ($8$ ch.) & Bath C / stage & No $>65535$ repair & Shuffled frames ($600/378$) \\
-Liu et al.~\cite{liu2025} & Mouth RGB video & 3D multi-layer complex network & Endpoint C, $T$ & No atomic K doublet & Video clip split \\
+Han \& Liu~\cite{han2014}; Zhang et al.~\cite{zhang2019}; Qi et al.~\cite{qi2021} & Lance / bath logs & Membrane ELM; IPSO-RELM; vMF-JITL & Single endpoint C, $T$, Mn & Ignored & Static / neighbor lookup \\
+Zhao et al.~\cite{zhao2023} & 2048-ch spectrum & BEADS + Rough-Set + ANN ($8$ ch.) & Endpoint C, $T$ & No $>65535$ repair & Shuffled frames ($600/378$) \\
+Liu et al.~\cite{liu2025} & Mouth RGB video & 3D multi-layer complex network & Endpoint C & No atomic K doublet & Video clip split \\
 Liu et al.~\cite{liu2020}; Zeng et al.~\cite{zeng2026} & Multimodal logs & SAE + Sparse Bayes; WDPGMM-SAE & Endpoint C, $T$ & Fixed / static & Cross-heat static \\
-Hu et al.~\cite{hu2025}; Zhou et al.~\cite{zhou2023} & Flame + off-gas & Constant-$\delta t$ FPN-Trans.; ST-LSTM & Stage / sequence & Fixed constant $\delta t$ & Sequence split \\
-Wu et al.~\cite{wu2026} & 2048-ch spectrum & Optuna-AE + 3-stage GWO-BiLSTM & Continuous $\mathrm{CO}, \mathrm{CO}_2$ & Unclipped; fixed lag & Large-sample training \\
+Hu et al.~\cite{hu2025}; Zhou et al.~\cite{zhou2023} & Flame / async.\ process & Constant-$\delta t$ FPN-Trans.; ST-LSTM & Stage / sequence & Fixed constant $\delta t$ & Sequence split \\
+Wu et al.~\cite{wu2026} & 2048-ch spectrum & Optuna-AE + 3-stage GWO-BiLSTM & Continuous $\mathrm{CO}, \mathrm{CO}_2$ & No $>65535$ / var.\ lag & Stage-wise split (no LOHO) \\
 \midrule
 \textbf{This Work (\texttt{apmcm26315453})} & \textbf{2047-ch + PLC $\mathrm{O}_2$} & \textbf{\texttt{WLR-PCHIP} + \texttt{MPN-FOPDT} + \texttt{H-EB-MoE}} & \textbf{$0.5\;\mathrm{s}$ $\mathrm{CO}, \mathrm{CO}_2$ + Lead} & \textbf{$>65535$ + Integral $\tau(Q_{\mathrm{O}_2})$} & \textbf{Nested 10-fold LOHO ($\le t$)} \\
 \bottomrule

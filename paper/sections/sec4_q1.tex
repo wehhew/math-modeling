@@ -48,13 +48,20 @@ Not every $65535$ reading is a glitch. Mid-blow, genuine flame emission rises sm
     & \land \big(r_{\mathrm{cont,adj}}(t_i) > 1.75 \;\lor\; r_{\mathrm{blue,adj}}(t_i) > 2.00 \;\lor\; r_{\mathrm{cont},45}(t_i) > 4.50 \;\lor\; r_{\mathrm{blue},45}(t_i) > 6.50\big)\Big],
 \end{aligned}
 \end{equation}
-with $\mathcal{C}_{\mathrm{cliff}}(t_i)$ catching $>8000$-count flat-top shelves ($\ge 20$ clipped pixels). Flash frames get bridged across time; smooth narrow crests in \textbf{Regime 2 (Clipped Alkali Tops)} $\mathcal{M}_{\mathrm{sat,nar}}$ (shoulders $\ge 64500$) stay in and get pushed back above $65535$ (Fig.~\ref{fig:q1_all10_surfaces}).
+with $\mathcal{C}_{\mathrm{cliff}}(t_i)$ catching $>8000$-count flat-top shelves ($\ge 20$ clipped pixels). Flash frames get bridged across time (up to $11$ flashes in \texttt{Att06}, Fig.~\ref{fig:q1_anatomy}c); smooth narrow crests in \textbf{Regime 2 (Clipped Alkali Tops)} $\mathcal{M}_{\mathrm{sat,nar}}$ (shoulders $\ge 64500$; $971$ points in \texttt{Att06}, $855$ in \texttt{Att05}) stay in and get pushed back above $65535$ (Figs.~\ref{fig:q1_anatomy}b--c, \ref{fig:q1_all10_surfaces}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/fig_q1_00_anatomy_and_noise.pdf}
+    \caption{\textbf{Ten-heat detector noise anatomy, surge-adaptive blackout law, two-regime $65535$ census, and whitened rank compression.} \textbf{a}, Measured pixel shot-noise scale $\sigma$ rising $5\times$ from dark UV ($350\text{--}410\;\mathrm{nm}$, $35\text{--}38$ counts) to bright red ($650\text{--}700\;\mathrm{nm}$) and NIR ($800\text{--}850\;\mathrm{nm}$, $84\text{--}179$ counts). \textbf{b}, Heat-adaptive blackout cutoff $\alpha_h$ (Eq.~\ref{eq:alpha_h}) vs.\ upward surge dispersion $q_{\mathrm{surge},h}$, relaxing to $\alpha_h=0.18$ on surging \texttt{Att06} ($79.6\%$ good frames retained) while holding $0.36\text{--}0.38$ on calm heats. \textbf{c}, Per-heat separation of Regime~2 preserved narrow $\mathrm{Na}/\mathrm{K}$ crests ($971$ pixels on \texttt{Att06}, $855$ on \texttt{Att05}, $593$ on \texttt{Att10}) from excised cosmic spikes ($70\text{--}277$ pixels) and rejected spark flashes (bolt markers, frame counts). \textbf{d}, Column whitening compressing Gavish--Donoho rank by $79.5\%\text{--}87.4\%$ across the nine full-rate heats ($50.0\%$ on decimated \texttt{Att05}, $30 \to 15$), bringing $K_{\mathrm{unw}}=30\text{--}124$ down to $K \in [12, 19]$.}
+    \label{fig:q1_anatomy}
+\end{figure}
 
 \subsection{Noise-Whitened Subspace, Censored Peak Push-Up, and \texorpdfstring{$C^{1,2}$}{C1,2} Surfaces}
 \label{subsec:q1_subspace}
 
 \paragraph{Scaling Columns by Shot Noise Before Gavish--Donoho Rank Selection.}
-Why does plain SVD keep $99$ modes on \texttt{Att02} (red curve in Fig.~\ref{fig:q1_whitening_scree})? Detector shot noise sits near $\approx 30$ counts in the dark UV but climbs to $110\text{--}160$ counts across the bright red continuum, and unweighted SVD mistakes that loud red noise floor for dozens of extra spectral shapes. Using the clean frame matrix $X_g^{(0)} \in \mathbb{R}^{T_g \times W}$, we first measure each column's noise floor ($\sqrt{12}$ comes from the $6$-point stencil variance $(1^2+(-2)^2+1^2)\times 2 = 12$):
+Why does plain SVD keep $99$ modes on \texttt{Att02} (red curve in Fig.~\ref{fig:q1_whitening_scree}) and $124$ on \texttt{Att06} (Fig.~\ref{fig:q1_anatomy}d)? As Fig.~\ref{fig:q1_anatomy}a shows, shot noise jumps from $\approx 35$ counts in the dark UV to $84\text{--}179$ counts in the red/NIR continuum, and unweighted SVD mistakes that loud red noise floor for dozens of extra spectral shapes. Using the clean frame matrix $X_g^{(0)} \in \mathbb{R}^{T_g \times W}$, we first measure each column's noise floor ($\sqrt{12}$ comes from the $6$-point stencil variance $(1^2+(-2)^2+1^2)\times 2 = 12$):
 \begin{equation}
     \hat{\sigma}_j = \max\!\left(\operatorname{med}_{15}\!\left(\frac{1.4826\,\operatorname{median}_i |\Delta_t \Delta_\lambda^2 X_{i,j}^{(0)}|}{\sqrt{12}}\right),\; 20.0\right).
 \end{equation}
