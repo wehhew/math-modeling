@@ -41,13 +41,13 @@ Layer & Gate ID & Status & Quantitative Acceptance Evidence (from \nolinkurl{res
  & \texttt{Q2-G5} & PASS & $Q=4.8$ spread $\le 1.03\;\mathrm{s}$; $T_m$ $V_{\mathrm{eff}}$ CV $7.82\%$; $10/10$ $V_{\mathrm{O}_2,\mathrm{ign}}\ge 15.46\;\mathrm{m}^3$; Q3 contract \texttt{v2.3} exported \\
  & \texttt{Q2-G6} & PASS & $14/14$ $300\;\mathrm{DPI}$ English figures ($10$ per-heat incl.\ \texttt{Att05}/\texttt{Att07} \texttt{//} broken axis + $4$ master) \\
 \midrule
-\multirow{7}{*}{Problem 3} & \texttt{Q3-G1} & PASS & Contract \texttt{v2.3}, flameout pred.\ $=0.0000\;\mathrm{m}^3/\mathrm{s}$, \texttt{stream\_gap\_CO} $=0.0128$, zero hardcoded paths \\
- & \texttt{Q3-G2} & PASS & $10/10$ positive LOHO $R^2$: $\mathrm{Mean\;CO}=0.8575$ (min $0.6177$), $\mathrm{CO}_2=0.7216$ (\texttt{Att06} $=0.8826$), $C_{\mathrm{tot}}=0.8970$ \\
- & \texttt{Q3-G3} & PASS & 3-row $\mathrm{ExtraTrees}=0.7209 > \mathrm{GPR}=0.6751 > \mathrm{Ridge}=0.6128$ ($p=0.0186$); $+0.42\;\mathrm{CO}_2\;R^2$ over $\mathrm{O}_2$-free clock ($p=0.00293$) \\
- & \texttt{Q3-G4} & PASS & Zero-label group routing $10/10$; \texttt{H-EB-MoE} $\mathrm{CO}_2\;R^2=0.7216$ (min $0.3561$) vs.\ \texttt{SingleHeat} $=0.2585$ \\
+\multirow{7}{*}{Problem 3} & \texttt{Q3-G1} & PASS & Contract \texttt{v2.3}, flameout pred.\ $=0.0000\;\mathrm{m}^3/\mathrm{s}$, \texttt{stream\_gap\_CO} $=0.0138$, zero hardcoded paths \\
+ & \texttt{Q3-G2} & PASS & $10/10$ positive LOHO $R^2$: $\mathrm{Mean\;CO}=0.8656$ (min $0.6159$), $\mathrm{CO}_2=0.7255$ (\texttt{Att06} $=0.8810$), $C_{\mathrm{tot}}=0.9046$ \\
+ & \texttt{Q3-G3} & PASS & 3-row $\mathrm{ExtraTrees}=0.7250 > \mathrm{GPR}=0.6751 > \mathrm{Ridge}=0.6128$ ($p=0.0244$); same-$\Delta t_{\mathrm{nom}}$ \texttt{61D} \texttt{Att05} $\mathrm{CO}=0.9374$ vs.\ clock $-0.5463$ \\
+ & \texttt{Q3-G4} & PASS & Zero-label group routing $10/10$; \texttt{H-EB-MoE} $\mathrm{CO}_2\;R^2=0.7255$ (min $0.3652$ vs.\ \texttt{S1b} $0.3495$, \texttt{S2b} $0.2734$, \texttt{S0b} $0.2882$) \\
  & \texttt{Q3-G5} & PASS & Wilcoxon vs.\ ZeroLag $p=0.00195$, Early Self-Target vs.\ ConstLag $p=0.00195$, $\mathrm{PSD\_HF\_ratio}=287.7\times$ \\
- & \texttt{Q3-G6} & PASS & $10/10$ blind-window endpoint detection ($\mathrm{mean\_lead}=36.73\;\mathrm{s}$), $C_{\mathrm{tot}}$ volume $\mathrm{MAPE}=7.31\%$ \\
- & \texttt{Q3-G7} & PASS & Delayed-causal $5.51\%$ probe duty $\to 18.2\times$ life, $\mathrm{CO}\;R^2=0.9003$; $6/6$ $300\;\mathrm{DPI}$ figures \\
+ & \texttt{Q3-G6} & PASS & $10/10$ blind-window endpoint detection ($\mathrm{mean\_lead}=36.73\;\mathrm{s}$), $C_{\mathrm{tot}}$ volume $\mathrm{MAPE}=7.03\%$ \\
+ & \texttt{Q3-G7} & PASS & Smooth delayed-causal $5.51\%$ probe duty $\to 18.2\times$ life, $\mathrm{CO}\;R^2=0.8995$; $6/6$ $300\;\mathrm{DPI}$ figures \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -56,8 +56,8 @@ Layer & Gate ID & Status & Quantitative Acceptance Evidence (from \nolinkurl{res
 
 All numerical experiments, blind benchmarks, gate checks, and $300\;\mathrm{DPI}$ figures execute deterministically (\texttt{seed=2026}) on a pure open-source scientific stack with zero third-party machine-learning package dependencies:
 \begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
-    \item \textbf{Core Numerical Runtime:} \texttt{Python 3.14}, \texttt{NumPy} (array algebra, Gram eigendecomposition, isotonic PAVA, vectorized ExtraTrees, GPR, Ridge, and MoE), and \texttt{SciPy} (\texttt{PchipInterpolator}, \texttt{CubicSpline}, \texttt{spsolve}, banded Cholesky, \texttt{Nelder-Mead}, \texttt{welch}, \texttt{wilcoxon}).
-    \item \textbf{Data, Plotting, and CI Guard:} \texttt{Pandas} (workbook loading and CSV/JSON gate reporting), \texttt{Matplotlib} ($300\;\mathrm{DPI}$ figure rendering), \texttt{XeLaTeX}/\texttt{pdfLaTeX} (out-of-tree \texttt{apmcmthesis} build), and \nolinkurl{.github/scripts/ci_guard.py}.
+    \item \textbf{Core Numerical Runtime:} \texttt{Python >= 3.11}, \texttt{NumPy} (array algebra, Gram eigendecomposition, isotonic PAVA, vectorized ExtraTrees, GPR, Ridge, and MoE), and \texttt{SciPy} (\texttt{PchipInterpolator}, \texttt{CubicSpline}, \texttt{spsolve}, banded Cholesky, \texttt{Nelder-Mead}, \texttt{welch}, \texttt{wilcoxon}).
+    \item \textbf{Data, Plotting, and CI Guard:} \texttt{Pandas} (workbook loading and CSV/JSON gate reporting), \texttt{Matplotlib} ($300\;\mathrm{DPI}$ figure rendering), \texttt{XeLaTeX}/\texttt{Tectonic} (out-of-tree \texttt{apmcmthesis} build), and \nolinkurl{.github/scripts/ci_guard.py}.
 \end{itemize}
 
 Table~\ref{tab:module_inventory} inventories the modular codebase, and Listing~\ref{lst:repro_cmds} provides the exact path-free reproduction commands from the repository root:
@@ -67,7 +67,7 @@ Table~\ref{tab:module_inventory} inventories the modular codebase, and Listing~\
 \caption{Summary of Repository Modules across Layer-0 and Problems 1--3.}
 \label{tab:module_inventory}
 \scriptsize
-\renewcommand{\baselinestretch}{1.05}\selectfont
+\renewcommand{\baselinestretch}{1.04}\selectfont
 \renewcommand{\arraystretch}{1.02}
 \begin{tabularx}{\textwidth}{@{}llX@{}}
 \toprule
@@ -75,18 +75,20 @@ Stage & Module Path & Primary Responsibility and Key Guarantees \\
 \midrule
 Layer-0 & \nolinkurl{src/common/preprocess_core.py} & Dual-source (\texttt{.xlsb}/\texttt{.npz}) SHA-256 loader; splice split; PAVA clock; 1-param NIST shift onto \nolinkurl{COMMON_WL}; Raman flatline mask. \\
 \midrule
-\multirow{5}{*}{Problem 1} & \nolinkurl{src/q1/q1_spectral_anatomy.py} & Empirical outlier taxonomy, dark/bright noise profiling, and SVD rank diagnostics. \\
+\multirow{6}{*}{Problem 1} & \nolinkurl{src/q1/q1_spectral_anatomy.py} & Empirical outlier taxonomy, dark/bright noise profiling, and SVD rank diagnostics. \\
  & \nolinkurl{src/q1/q1_core_v22.py} & \texttt{WLR-PCHIP-FBS} v2.2: four-regime detection, ScreeNOT whitening, active-set $\mathrm{Na}/\mathrm{K}$ crest recovery ($\ge 65535$), $C^{1,2}$ surface. \\
  & \nolinkurl{src/q1/q1_benchmark_v22.py} & Semi-synthetic and full-rank Planck blind benchmarks (\texttt{seed=2026}) comparing \texttt{M1}--\texttt{M6} under blackouts and flashes. \\
+ & \nolinkurl{src/q1/q1_real_holdout_cv.py} & Operator-independent 10-heat raw-ADC pixel/block holdout CV and native $t_{i+1/2}$ overshoot audit. \\
  & \nolinkurl{src/q1/q1_reconstruct_all_v22.py} & Full 10-heat reconstruction, \texttt{C1}--\texttt{C7} gate checks, and downstream feasibility export. \\
  & \nolinkurl{src/q1/q1_plot_phase3.py} & Renders $300\;\mathrm{DPI}$ English diagnostic and 3D surface figures. \\
 \midrule
-\multirow{3}{*}{Problem 2} & \nolinkurl{src/q2/q2_core_v20.py} & Dual-series audit, exact-Hessian Newton solver (\textbf{N4}), quartic PCHIP integration, invertible Stage~A/B FOPDT identification. \\
+\multirow{4}{*}{Problem 2} & \nolinkurl{src/q2/q2_core_v20.py} & Dual-series audit, exact-Hessian Newton solver (\textbf{N4}), quartic PCHIP integration, invertible Stage~A/B FOPDT identification. \\
  & \nolinkurl{src/q2/q2_run_all_v20.py} & Runs $12$ segments, 9-fold LOHO, permutation/cluster-bootstrap tests, \texttt{Q2-G1}--\texttt{Q2-G6}, and exports \nolinkurl{q2_delay_q3_contract.json}. \\
+ & \nolinkurl{src/q2/q2_diagnostic_supplement.py} & Closed-form Layer-0 routing audit, Group-6B step-aliasing and Stage~B identifiability/unit reconciliation tables. \\
  & \nolinkurl{src/q2/q2_plot_six_curves.py} & Generates $300\;\mathrm{DPI}$ six-curve trajectories (with broken-axis reblows) and delay diagnostics. \\
 \midrule
 \multirow{3}{*}{Problem 3} & \nolinkurl{src/q3/q3_core.py} & Rocke--Durbin VST, Sobolev $W_2^2$ operator, causal streaming Q1 adapter, pure NumPy/SciPy learners, and Nested LOHO \texttt{H-EB-MoE}. \\
- & \nolinkurl{src/q3/q3_run_all.py} & Executes 10-fold LOHO, \texttt{S0}--\texttt{S3} fusion matrix, alignment/clock ablations, probe Pareto, and \texttt{Q3-G1}--\texttt{Q3-G7} verification. \\
+ & \nolinkurl{src/q3/q3_run_all.py} & Executes 10-fold LOHO, \texttt{S0}--\texttt{S3} fusion matrix, orthogonal 9-row clock audit, probe Pareto, and \texttt{Q3-G1}--\texttt{Q3-G7}. \\
  & \nolinkurl{src/q3/q3_plot_all.py} & Renders $6$ $300\;\mathrm{DPI}$ English publication figures from \nolinkurl{q3_summary_metrics.json} and \nolinkurl{results/q3/tables/}. \\
 \bottomrule
 \end{tabularx}
@@ -99,8 +101,10 @@ export APMCM_CACHE_DIR=/path/to/cache_npz
 python -m src.common.preprocess_core --verify
 python -m src.q1.q1_reconstruct_all_v22
 python -m src.q1.q1_benchmark_v22
+python -m src.q1.q1_real_holdout_cv
 python -m src.q1.q1_plot_phase3 --out-dir results/q1_v22 --figure-dir results/q1_v22/figures
 python -m src.q2.q2_run_all_v20
+python -m src.q2.q2_diagnostic_supplement
 python -m src.q3.q3_run_all
 python -X utf8 .github/scripts/ci_guard.py local
 \end{lstlisting}

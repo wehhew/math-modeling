@@ -42,8 +42,8 @@
 
 % Page geometry
 \RequirePackage{geometry}
-\geometry{top=20mm,bottom=20mm,left=22mm,right=22mm}
-\renewcommand*{\baselinestretch}{1.15}
+\geometry{top=17.5mm,bottom=17.5mm,left=19mm,right=19mm}
+\renewcommand*{\baselinestretch}{1.04}
 
 % Math packages
 \RequirePackage{amsmath}
@@ -71,6 +71,7 @@
 \ifxetex
 \RequirePackage{fontspec}
 \setmainfont{Times New Roman}
+\setmonofont[Scale=MatchLowercase]{Consolas}
 \else
 \RequirePackage[T1]{fontenc}
 \RequirePackage{mathptmx}
@@ -116,12 +117,15 @@
 \let\tzmcm@endoldtabular\endtabular
 \renewenvironment{tabular}%
 	{\bgroup%
-	\renewcommand{\arraystretch}{1.3}%
+	\renewcommand{\arraystretch}{1.08}%
 	\tzmcm@oldtabular}%
 	{\tzmcm@endoldtabular\egroup}
 
-% Paragraph indentation
+% Paragraph indentation and compact float spacing
 \setlength\parindent{1.5em}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
 
 % Running headers and footers
 \newcommand{\team}{Team B\tzmcm@tokens@baominghao}
@@ -131,14 +135,18 @@
 
 \fancypagestyle{frontmatterstyle}{% style for frontmatter
     \fancyhf{}% clear fields
-\fancyhf{}
 \lhead{\small \team}
 \rhead{}
 }
 \fancypagestyle{mainmatterstyle}{% style for mainmatter
 \fancyhf{}
 \lhead{\small \team}
-\rhead{\small  Page \thepage\ of \pageref{LastPage}}
+\rhead{\small Page \thepage\ of \pageref{MainLastPage}}
+}
+\fancypagestyle{appendixstyle}{% style for appendix
+\fancyhf{}
+\lhead{\small \team}
+\rhead{\small Appendix --- Page \thepage}
 }
 
 % Mathematical theorem environments
@@ -168,6 +176,7 @@
 
 % Figure and table caption styling
 \DeclareCaptionFont{minusfour}{\small}
+\captionsetup{aboveskip=4pt,belowskip=2pt}
 \captionsetup[figure]{%
 	format=hang,
 	labelsep=space,
@@ -302,9 +311,9 @@ canceled qualification awards.)
 {\normalfont\normalsize\bfseries\itshape}{\normalfont\bfseries\textrm{\thesubsubsection}}{.5em}{}
 \titleformat{\paragraph}[runin]
 {\normalfont\normalsize\bfseries}{\theparagraph}{.5em}{}
-\titlespacing*{\section} {0pt}{3.5ex plus 1ex minus .2ex}{2.3ex plus .2ex}
-\titlespacing*{\subsection} {0pt}{3.26ex plus 1ex minus .2ex}{1.5ex plus .2ex}
-\titlespacing*{\subsubsection}{0pt}{3.26ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+\titlespacing*{\section} {0pt}{2.3ex plus 0.6ex minus .2ex}{1.3ex plus .2ex}
+\titlespacing*{\subsection} {0pt}{1.9ex plus 0.5ex minus .2ex}{0.9ex plus .2ex}
+\titlespacing*{\subsubsection}{0pt}{1.5ex plus 0.4ex minus .2ex}{0.7ex plus .2ex}
 
 % Table of contents styling
 \titlecontents{section}[0pt]{\bfseries}

@@ -46,25 +46,28 @@ Across the $9$ normal heats, pilot inversion places the early lance step-up midp
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.72\textwidth]{figures/q2_n4_synthetic_and_beat_elimination.png}
+    \includegraphics[width=0.66\textwidth]{figures/q2_n4_synthetic_and_beat_elimination.png}
     \caption{Second-order exact-Hessian \texttt{N4} inversion: (a) beat removal on \texttt{SYNTHETIC} (\texttt{seed=2026}); (b) constrained global $\tilde{\lambda}^* = 0.025$ selection; (c) $\approx 12\;\mathrm{s}$ beat elimination on \texttt{Att01\_6B03205}; (d) smooth flow across the \texttt{Att06\_6C02058} burst-drop window.}
     \label{fig:q2_n4_beat}
 \end{figure}
 
-On all $12$ real-heat segments, \texttt{N4} achieves $12/12$ strict convergence ($6\text{--}75$ iterations, $\max \mathrm{KKT} = 2.90 \times 10^{-9} < 10^{-8}$), clean-anchor node $\mathrm{RMSE} = 0.157\text{--}1.548\;\mathrm{m^3}$ ($\le 1.60\;\mathrm{m^3}$; full-series $0.308\text{--}2.752 < 3.0\;\mathrm{m^3}$), and $0$ mid-blow spikes across all $11$ non-soft-drop segments ($3$ residual spikes in \texttt{Att02}'s soft-drop zone $\le 5$; Fig.~\ref{fig:q2_n4_beat}(c)). On \texttt{Att06}'s burst-drop window, $10\;\mathrm{s}$ mean flow peaks at $5.284\;\mathrm{m^3/s} \le 5.35\;\mathrm{m^3/s}$ (Fig.~\ref{fig:q2_n4_beat}(d)), and $0.5\times / 1.0\times / 2.0\times\,\tilde{\lambda}^*$ sweeps confirm stability. Across all $12$ segments on the $0.25\;\mathrm{s}$ grid, zero \texttt{NaN}/\texttt{Inf}, nonnegative flows, monotonic cumulative volumes, oxygen endpoint error $\le 5.19 \times 10^{-15}$, PCHIP calculus error $\le 3.42 \times 10^{-5}$, and primary-blow integral conservation error $\le 1.80 \times 10^{-4}$ ($0.018\% \ll 0.1\%$) are attained.
+On all $12$ real-heat segments, \texttt{N4} achieves $12/12$ strict convergence ($6\text{--}75$ iterations, $\max \mathrm{KKT} = 2.90 \times 10^{-9} < 10^{-8}$), clean-anchor node $\mathrm{RMSE} = 0.157\text{--}1.548\;\mathrm{m^3}$ ($\le 1.60\;\mathrm{m^3}$; full-series $0.308\text{--}2.752 < 3.0\;\mathrm{m^3}$), and $0$ mid-blow $[150, 500]\;\mathrm{s}$ spikes across all $11$ non-soft-drop segments ($3$ residual spikes in \texttt{Att02}'s soft-drop zone $\le 5$; brief $>6.5\;\mathrm{m^3/s}$ excursions in \texttt{Att04}/\texttt{Att08}/\texttt{Att09} occur only at $<150\;\mathrm{s}$ ramp or $>500\;\mathrm{s}$ endpoint lance adjustments where boundary TV leverage weakens; Fig.~\ref{fig:q2_n4_beat}(c)). On \texttt{Att06}'s burst-drop window, $10\;\mathrm{s}$ mean flow peaks at $5.284\;\mathrm{m^3/s} \le 5.35\;\mathrm{m^3/s}$ (Fig.~\ref{fig:q2_n4_beat}(d)), and $0.5\times / 1.0\times / 2.0\times\,\tilde{\lambda}^*$ sweeps confirm stability. Across all $12$ segments on the $0.25\;\mathrm{s}$ grid, zero \texttt{NaN}/\texttt{Inf}, nonnegative flows, monotonic cumulative volumes, oxygen endpoint error $\le 5.19 \times 10^{-15}$, PCHIP calculus error $\le 3.42 \times 10^{-5}$, and primary-blow integral conservation error $\le 1.80 \times 10^{-4}$ ($0.018\% \ll 0.1\%$) are attained.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.70\textwidth]{figures/q2_all10_six_curves_overview.png}
-    \caption{Overview of all six continuous process curves across the ten heats on primary-blow physical time $t_{\mathrm{phys,seg}}$ (Sapphire: 6B \texttt{Att01}--\texttt{Att04}; Inferno: 6C \texttt{Att05}--\texttt{Att10}, \texttt{Att05} dashed).}
-    \label{fig:q2_all10_six}
-\end{figure}
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.70\textwidth]{figures/Att05_6C02057_six_curves_official.png}
-    \caption{Official six curves for \texttt{Att05\_6C02057} with true physical-time broken-axis panels (\texttt{//}) separating primary blow ($0\text{--}716.20\;\mathrm{s}$) and reblow ($0\text{--}32.77\;\mathrm{s}$) while keeping monotonic cumulative volumes.}
-    \label{fig:q2_att05_six}
+    \begin{subfigure}[t]{0.488\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/q2_all10_six_curves_overview.png}
+        \caption{All ten primary blows (Sapphire: 6B; Inferno: 6C).}
+        \label{fig:q2_all10_six}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.488\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/Att05_6C02057_six_curves_official.png}
+        \caption{\texttt{Att05\_6C02057} with broken-axis (\texttt{//}) reblow.}
+        \label{fig:q2_att05_six}
+    \end{subfigure}
+    \caption{Continuous six-curve reconstruction in official units across all ten converter heats and dual-segment \texttt{Att05\_6C02057} ($0\text{--}716.20\;\mathrm{s}$ primary blow and $0\text{--}32.77\;\mathrm{s}$ reblow).}
 \end{figure}
 
 Figure~\ref{fig:q2_all10_six} compiles all ten primary-blow curves in official units. For multi-segment heats \texttt{Att05} and \texttt{Att07}, Fig.~\ref{fig:q2_att05_six} separates primary blows ($0\text{--}716.20\;\mathrm{s}$, $3390.72\;\mathrm{m^3}$ $\mathrm{O}_2$ on \texttt{Att05}; $0\text{--}717.00\;\mathrm{s}$, $3405.98\;\mathrm{m^3}$ on \texttt{Att07}) from post-turndown reblows via true physical-time broken axes (\texttt{//}) ($0\text{--}32.77\;\mathrm{s}$, $+90.97\;\mathrm{m^3}$ $\mathrm{O}_2$, $+17.46\;\mathrm{m^3}$ $\mathrm{CO}_2$, $+12.72\;\mathrm{m^3}$ $\mathrm{CO}$ on \texttt{Att05}; $0\text{--}59.50\;\mathrm{s}$, $+165.19\;\mathrm{m^3}$ $\mathrm{O}_2$, $+15.91\;\mathrm{m^3}$ $\mathrm{CO}_2$, $+25.17\;\mathrm{m^3}$ $\mathrm{CO}$ on \texttt{Att07}) without fabricating a continuous pause clock.
@@ -79,7 +82,7 @@ Mapping $V_{\mathrm{CO}_2}(V_{\mathrm{O}_2})$, $V_{\mathrm{CO}}(V_{\mathrm{O}_2}
     \item \textbf{Late Diffusion-Limited Tail ($V_{\mathrm{O}_2} > 2800\;\mathrm{m^3}$):} Below critical carbon, mass-transfer limitation drives instantaneous $Q_{\mathrm{CO}}$ down toward turndown while $\mathrm{FeO}$-assisted and post-combustion $\mathrm{CO}_2$ persist, giving late slopes in $[9.191, 13.085]\;\mathrm{m^3/m^3\text{ O}_2}$ (below main-blow rates in \texttt{Att01}, \texttt{Att03}, \texttt{Att04}, and $11.34\text{--}13.09$ in 6C).
 \end{enumerate}
 
-Alongside the empirical oxygen-balance scaling $K_{\mathrm{gas}} = (V_{\mathrm{CO}_2,\mathrm{end}} + 0.5\,V_{\mathrm{CO},\mathrm{end}})/V_{\mathrm{O}_2,\mathrm{end}} \in [5.462, 6.526]$ (10-heat mean $\bar{K}_{\mathrm{gas}} = 5.944$), we compute main-blow $\mathrm{PCR} = Q_{\mathrm{CO}_2}/(Q_{\mathrm{CO}_2}+Q_{\mathrm{CO}})$ and normalized utilization $\tilde{\eta}_C = (Q_{\mathrm{CO}_2} + 0.5\,Q_{\mathrm{CO}})/(\bar{K}_{\mathrm{gas}}\,Q_{\mathrm{O}_2})$ on lag-aligned active frames ($C_{\mathrm{tot,al}} > 10\;\mathrm{m^3/s}$). Table~\ref{tab:q2_stoich_groups} compares Group~6B ($N=4$) and Group~6C ($N=6$), showing slightly higher main-blow slopes, $\mathrm{PCR}$ ($0.348$ vs.\ $0.328$), and $\tilde{\eta}_C$ ($1.206$ vs.\ $1.113$) in 6B with tighter uniformity in 6C.
+Alongside the empirical oxygen-balance scaling $K_{\mathrm{gas}} = (V_{\mathrm{CO}_2,\mathrm{end}} + 0.5\,V_{\mathrm{CO},\mathrm{end}})/V_{\mathrm{O}_2,\mathrm{end}} \in [5.462, 6.526]$ (10-heat mean $\bar{K}_{\mathrm{gas}} = 5.944$), we compute full-blow active $\mathrm{PCR} = Q_{\mathrm{CO}_2}/(Q_{\mathrm{CO}_2}+Q_{\mathrm{CO}})$ and normalized utilization $\tilde{\eta}_C = (Q_{\mathrm{CO}_2} + 0.5\,Q_{\mathrm{CO}})/(\bar{K}_{\mathrm{gas}}\,Q_{\mathrm{O}_2})$ on lag-aligned active frames ($C_{\mathrm{tot,al}} > 10\;\mathrm{m^3/s}$). Table~\ref{tab:q2_stoich_groups} compares Group~6B ($N=4$) and Group~6C ($N=6$): full-blow mean $\mathrm{PCR}$ ($0.348$ vs.\ $0.328$, including early desiliconization where $Q_{\mathrm{CO}}\approx 0$; steady $[150,520]\;\mathrm{s}$ decarburization medians are $0.26$ vs.\ $0.28$) and $\tilde{\eta}_C$ ($1.206$ vs.\ $1.113$) are slightly higher in 6B with tighter uniformity in 6C.
 
 \begin{table}[htbp]
 \centering
@@ -107,7 +110,7 @@ Normalized carbon efficiency $\tilde{\eta}_C$ & $1.206 \pm 0.106$ & $1.210$ & $1
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.72\textwidth]{figures/q2_oxygen_fluegas_relationships.png}
+    \includegraphics[width=0.66\textwidth]{figures/q2_oxygen_fluegas_relationships.png}
     \caption{Quantitative relationships between $V_{\mathrm{O}_2}$ and four flue-gas quantities: (a)--(b) cumulative $V_{\mathrm{CO}}$ and $V_{\mathrm{CO}_2}$ across desiliconization ($[0,250]\;\mathrm{m^3}$) and linear decarburization ($[500,2600]\;\mathrm{m^3}$, $R^2 > 0.99$), with \texttt{Att05} aligning onto 6C; (c)--(d) instantaneous $Q_{\mathrm{CO}}$ and $Q_{\mathrm{CO}_2}$ before and after lag alignment (\texttt{Att03}, \texttt{Att09}).}
     \label{fig:q2_stoich}
 \end{figure}
@@ -121,7 +124,7 @@ Whole-blow level correlation collapses toward $0\;\mathrm{s}$ under the shared d
     \item \textbf{Pair 1 (Zero \texttt{N4}/Smoothing Dependency):} Rate derivative for $w = 4.0\;\mathrm{s}$ ($\Delta_{2w} V(t) = V(t+w)-V(t-w)$) on raw cumulative volumes: $\partial_t[\Delta_{2w} V_{\mathrm{clean}}/(2w)]$ vs.\ $\partial_t[\Delta_{2w} V_{\mathrm{gas,raw}}/(2w)]$ ($\mathrm{m^3/s^2}$; $N = 1292$ active frames, $32$ lower-$Q$ + $21$ higher-$Q$ episodes).
     \item \textbf{Pair 2 (Continuous Flow Acceleration):} $\frac{d\tilde{Q}_{\mathrm{O}_2}}{dt}$ vs.\ $\frac{dC_{\mathrm{tot}}}{dt}$ ($\mathrm{m^3/s^2}$; $N = 1149$ active frames, $22$ lower-$Q$ + $18$ higher-$Q$ episodes).
 \end{itemize}
-Both pairs prove $\Delta\hat{\tau} = \hat{\tau}_{\mathrm{high}} - \hat{\tau}_{\mathrm{low}} < 0$ under one-sided $1000$-episode permutation and $2000$-draw $9$-heat whole-heat cluster bootstrap tests (gate \texttt{Q2-G3}: $\Delta\hat{\tau} < 0$ and both one-sided $p < 0.05$, corresponding to a one-sided $95\%$ upper confidence bound $< 0$, while retaining descriptive two-sided $95\%$ quantile bounds and $6\mathrm{B}/6\mathrm{C}$ breakdowns; Fig.~\ref{fig:q2_delay}(a)): Pair~1 median lag drops from $48.5\;\mathrm{s}$ to $33.5\;\mathrm{s}$ ($\Delta\hat{\tau} = -15.0\;\mathrm{s}$, one-sided episode perm $p = 0.0120$, one-sided $9$-heat cluster $p = 0.0215$, two-sided cluster CI $[-19.5, -1.0]\;\mathrm{s}$; 3-regime lag $48.5 \to 49.0 \to 33.0\;\mathrm{s}$); Pair~2 drops from $46.5\;\mathrm{s}$ to $32.0\;\mathrm{s}$ ($\Delta\hat{\tau} = -14.5\;\mathrm{s}$, one-sided episode perm $p = 0.0440$, one-sided $9$-heat cluster $p = 0.0485$; 3-regime $47.0 \to 47.5 \to 32.5\;\mathrm{s}$, driven strongly by Group~6C's $52.5 \to 32.0\;\mathrm{s}$ and $52.5 \to 30.5\;\mathrm{s}$ shift).
+Both pairs prove $\Delta\hat{\tau} = \hat{\tau}_{\mathrm{high}} - \hat{\tau}_{\mathrm{low}} < 0$ under one-sided $1000$-episode permutation and $2000$-draw $9$-heat whole-heat cluster bootstrap tests (gate \texttt{Q2-G3}: $\Delta\hat{\tau} < 0$ and both one-sided $p < 0.05$; Fig.~\ref{fig:q2_delay}(a)): Pair~1 median lag drops from $48.5\;\mathrm{s}$ to $33.5\;\mathrm{s}$ ($\Delta\hat{\tau} = -15.0\;\mathrm{s}$, episode perm $p = 0.0120$, $9$-heat cluster $p = 0.0215$, two-sided cluster CI $[-19.5, -1.0]\;\mathrm{s}$; 3-regime $48.5 \to 49.0 \to 33.0\;\mathrm{s}$); Pair~2 drops from $46.5\;\mathrm{s}$ to $32.0\;\mathrm{s}$ ($\Delta\hat{\tau} = -14.5\;\mathrm{s}$, episode perm $p = 0.0440$, cluster $p = 0.0485$; 3-regime $47.0 \to 47.5 \to 32.5\;\mathrm{s}$). Auditing subgroup excitation (\nolinkurl{q2_identifiability_and_regime_audit.csv}) reveals why Stage~A high-flow contrast concentrates in Group~6C ($52.5 \to 32.0\;\mathrm{s}$): all four Group~6B primary step-ups occur at $Q_{\mathrm{O}_2} \in [4.24, 4.32] < 4.80\;\mathrm{m^3/s}$, leaving zero primary step-ups in 6B's $\ge 4.80\;\mathrm{m^3/s}$ bin (aliasing onto slow mid-blow decarburization oscillations), whereas out-of-sample Stage~B integral FOPDT wins on \textbf{$4/4$ ($100\%$)} of Group~6B heats ($\bar{r}=0.4934 > 0.3584$).
 
 \subsubsection{Stage B: Exact Invertible Volume-Domain Integral FOPDT Formulation}
 An algebraic lag $\tau_0 + k/Q_{\mathrm{O}_2}(t)$ violates plug-flow conservation via an unphysical step cliff during lance jumps. Following the physical series topology (\emph{furnace mouth $t_{\mathrm{mouth}}$ $\to$ variable-flow hood volume $V_{\mathrm{eff}}$ $\to$ constant-pump probe line $\tau_{\mathrm{inst}}$ $\to$ Raman analyzer $t_{\mathrm{analyzer}}$}), a parcel entering at $t_{\mathrm{mouth}}$ exits the hood at $t_{\mathrm{hood}}$ once cumulative throughput $V_{\mathrm{cum}}(t) = \int_0^t (Q_{\mathrm{base}} + Q_{\mathrm{O}_2}(s))\,ds$ increments by $V_{\mathrm{eff}}$, and reaches the analyzer at $t_{\mathrm{analyzer}} = t_{\mathrm{hood}} + \tau_{\mathrm{inst}}$:
@@ -134,7 +137,7 @@ Conversely, given analyzer time $t$, the parcel left the hood at $t_{\mathrm{hoo
     T_m \frac{dz(t)}{dt} + z(t) = u_{\mathrm{del}}(t),
     \label{eq:q2_fopdt_ode}
 \end{equation}
-and apply a $20\text{--}150\;\mathrm{s}$ zero-phase Butterworth bandpass filter before scoring all candidate models on the identical mask $\mathcal{M}_{\mathrm{eval}} = (V_{\mathrm{O}_2,\mathrm{prog}} \in [0.03, 0.72]) \land (\neg\text{soft\_drop}) \land (t \ge 20\;\mathrm{s})$. Fixing standard skirt-gap air ingress at $Q_{\mathrm{base}} = 0.85\;\mathrm{m^3/s}$ eliminates 3-parameter collinearity (while $Q_{\mathrm{base}}=0$ violates the $\le 49.5\;\mathrm{s}$ ignition ceiling with $\tau_{\mathrm{dead}}(2.4)=52.76\;\mathrm{s}$, and $Q_{\mathrm{base}}\in[0.60,1.15]$ keeps $\tau_{\mathrm{dead}}(2.4)\in[47.94,47.99]\;\mathrm{s}$), yielding $(\tau_{\mathrm{inst}}, V_{\mathrm{eff}}) = (21.42\;\mathrm{s},\; 86.35\;\mathrm{m^3})$:
+and apply a $20\text{--}150\;\mathrm{s}$ zero-phase Butterworth bandpass filter before scoring all candidate models on the identical mask $\mathcal{M}_{\mathrm{eval}} = (V_{\mathrm{O}_2,\mathrm{prog}} \in [0.03, 0.72]) \land (\neg\text{soft\_drop}) \land (t \ge 20\;\mathrm{s})$. Fixing skirt-gap air ingress at $Q_{\mathrm{base}} = 0.85\;\mathrm{m^3/s}$ (anchored by the active training-fold first-carbon ignition ceiling $\mathrm{ub}_{\mathrm{train}} \in [48.06, 48.35]\;\mathrm{s}$ so $\tau_{\mathrm{dead}}(2.4) \in [47.80, 48.17]\;\mathrm{s}$, whereas $Q_{\mathrm{base}}=0$ violates causality at $52.76\;\mathrm{s}$ and $Q_{\mathrm{base}}\in[0.60,1.15]$ spans only $0.676\;\mathrm{s}$ at $Q=4.8\;\mathrm{m^3/s}$) and $T_m = 3.5\;\mathrm{s}$ (along the $(\tau_{\mathrm{inst}}, V_{\mathrm{eff}}, T_m)$ iso-delay ridge across $T_m\in[2.0,5.0]\;\mathrm{s}$, total half-rise lag $\tau_{50}(4.8)$ varies by only $0.245\;\mathrm{s}$) breaks 3-parameter collinearity, yielding $(\tau_{\mathrm{inst}}, V_{\mathrm{eff}}) = (21.42\;\mathrm{s},\; 86.35\;\mathrm{m^3})$:
 \begin{equation}
 \begin{aligned}
     \tau_{\mathrm{dead}}(Q_{\mathrm{O}_2}) &= \tau_{\mathrm{inst}} + \frac{V_{\mathrm{eff}}}{Q_{\mathrm{base}} + Q_{\mathrm{O}_2}} = 21.42 + \frac{86.35}{0.85 + Q_{\mathrm{O}_2}}\;\mathrm{s}, \\
@@ -149,7 +152,7 @@ Independent fits across all three channels converge at $Q_{\mathrm{O}_2} = 4.8\;
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.72\textwidth]{figures/q2_variable_flow_delay_diagnostics.png}
+    \includegraphics[width=0.66\textwidth]{figures/q2_variable_flow_delay_diagnostics.png}
     \caption{Two-stage transport delay identification and validation: (a) Stage~A natural-episode test proving $d\tau/dQ_{\mathrm{O}_2} < 0$; (b) Stage~B steady-state delay laws for $C_{\mathrm{tot}}$, $\mathrm{CO}$, and $\mathrm{CO}_2$ with 9-fold LOHO band; (c) exact invertible continuity across the $\approx 72\;\mathrm{s}$ step on \texttt{Att03\_6B03270} vs.\ $k/Q$ cliff; (d) 9-fold LOHO bandpass correlation across all four models.}
     \label{fig:q2_delay}
 \end{figure}
@@ -190,26 +193,4 @@ $Q_{\mathrm{O}_2}$ ($\mathrm{m^3/s}$) & \textbf{Regime} & $\tau_{\mathrm{dead},C
 \end{table}
 
 \subsubsection{Verification Gates (Q2-G1--Q2-G6) and Zero-Leakage Causal Contract}
-All six hard gates pass ($6/6$ PASS; Table~\ref{tab:q2_gates}). Problem~2 exports the causal contract \nolinkurl{q2_delay_q3_contract.json} (schema \texttt{v2.3}) to Problem~3 with three binding rules: (i) \textbf{offline label pairing} via $t_{\mathrm{analyzer}} = t_{\mathrm{mouth}} + \tau_{\mathrm{dead,fwd}}(t_{\mathrm{mouth}})$ using held-out \nolinkurl{fold_params}; (ii) \textbf{online causal streaming} using only spectra $\le t$ and past analyzer readings $\le t$ (reflecting $t - \tau_{\mathrm{dead,bwd}}(t)$), never reading future $Q_{\mathrm{O}_2}$ or gas; and (iii) \textbf{right-censoring tail exclusion} for frames $t_{\mathrm{mouth}} > T_{\mathrm{primary,end}} - \Delta_{\mathrm{censor}}$ whose off-gas exits after shutoff, with per-heat horizons $\Delta_{\mathrm{censor}} \in [34.19, 39.21]\;\mathrm{s}$ (\texttt{Att03}: $34.194\;\mathrm{s}$ to \texttt{Att10}: $39.211\;\mathrm{s}$).
-
-\begin{table}[htbp]
-\centering
-\caption{Automated hard-gate verification summary for Problem~2 (\texttt{Q2-G1}--\texttt{Q2-G6}, $6/6$ PASS).}
-\label{tab:q2_gates}
-\footnotesize
-\setlength{\tabcolsep}{5pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llcl@{}}
-\toprule
-\textbf{Gate ID} & \textbf{Verification Dimension} & \textbf{Status} & \textbf{Quantitative Acceptance Evidence} \\
-\midrule
-\texttt{Q2-G1} & Outlier Audit \& Integral Conservation & PASS & $12/12$ zero NaN/neg, full monotone, zero-leak $\le 0.0500$, max rel.\ err.\ $1.80\times 10^{-4}$ \\
-\texttt{Q2-G2} & \texttt{N4} Convergence \& Beat Elimination & PASS & $12/12$ converged ($\mathrm{KKT} \le 2.90\times 10^{-9}$), clean $\mathrm{RMSE} \le 1.548\;\mathrm{m^3}$ (all $\le 2.752$), $11/11$ clean-seg $0$ spikes \\
-\texttt{Q2-G3} & Natural-Episode \& Cluster Monotonicity & PASS & Pair~1: $48.5 \to 33.5\;\mathrm{s}$ (ep $p=0.0120$, clust $p=0.0215$); Pair~2: $46.5 \to 32.0\;\mathrm{s}$ (ep $p=0.0440$, clust $p=0.0485$) \\
-\texttt{Q2-G4} & Invertible \texttt{FOPDT} \& Fair LOHO & PASS & RoundTrip $\le 1.14\times 10^{-13}\;\mathrm{s}$; $r$: $0.4824 > 0.3469 > 0.3170 > -0.2100$ ($9/9$ wins, Wilc $p=0.0020$); $V_{\mathrm{eff}}$ CV $5.72\%$ \\
-\texttt{Q2-G5} & 3-Signal, $T_m$ Stability \& Q3 Contract & PASS & $Q=4.8$ spread $\le 1.03\;\mathrm{s}$ ($0.73\;\mathrm{s}$ $\mathrm{CO}_2$); $T_m$ $V_{\mathrm{eff}}$ CV $7.82\%$; $10/10$ $V_{\mathrm{O}_2,\mathrm{ign}} \ge 15.46\;\mathrm{m^3}$; v2.3 JSON OK \\
-\texttt{Q2-G6} & Official 300-DPI English Six-Curve Plots & PASS & $14/14$ figures ($10$ per-heat incl.\ \texttt{Att05/07} \texttt{//} broken axis + $4$ master) \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
+All six automated hard gates (\texttt{Q2-G1}--\texttt{Q2-G6}, summarized in Appendix Table~\ref{tab:consolidated_gates}) pass $6/6$. Problem~2 exports the causal contract \nolinkurl{q2_delay_q3_contract.json} (schema \texttt{v2.3}) to Problem~3 with three binding rules: (i) \textbf{offline label pairing} via $t_{\mathrm{analyzer}} = t_{\mathrm{mouth}} + \tau_{\mathrm{dead,fwd}}(t_{\mathrm{mouth}})$ using held-out \nolinkurl{fold_params}; (ii) \textbf{online causal streaming} using only spectra $\le t$ and past analyzer readings $\le t$ (reflecting $t - \tau_{\mathrm{dead,bwd}}(t)$), never reading future $Q_{\mathrm{O}_2}$ or gas; and (iii) \textbf{right-censoring tail exclusion} for frames $t_{\mathrm{mouth}} > T_{\mathrm{primary,end}} - \Delta_{\mathrm{censor}}$ whose off-gas exits after shutoff, with per-heat horizons $\Delta_{\mathrm{censor}} \in [34.19, 39.21]\;\mathrm{s}$ (\texttt{Att03}: $34.194\;\mathrm{s}$ to \texttt{Att10}: $39.211\;\mathrm{s}$).

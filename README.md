@@ -72,13 +72,15 @@ export APMCM_CACHE_DIR=/path/to/cache_npz
 # 1. 第 0 层底座 L0-C1~C5 全量自检
 python -m src.common.preprocess_core --verify
 
-# 2. 问题一 v2.2 全 10 炉重构、6 方法盲测对比与 14 张 300 DPI 论文图生成
+# 2. 问题一 v2.2 全 10 炉重构、双基准盲测、纯真实数据留出盲测与 14 张 300 DPI 论文图生成
 python -m src.q1.q1_reconstruct_all_v22
 python -m src.q1.q1_benchmark_v22
+python -m src.q1.q1_real_holdout_cv
 python -m src.q1.q1_plot_phase3 --out-dir results/q1_v22 --figure-dir results/q1_v22/figures
 
-# 3. 问题二 v2.2 全 10 炉（12 段）微积分重构、FOPDT 时滞辨识、门禁校验与 14 张图输出
+# 3. 问题二 v2.2 全 10 炉（12 段）微积分重构、FOPDT 时滞辨识、可辨识性审计与 14 张图输出
 python -m src.q2.q2_run_all_v20
+python -m src.q2.q2_diagnostic_supplement
 
 # 4. 问题三 H-EB-MoE 全 10 炉严格零泄漏 LOHO 建模、Q3-G1~G7 门禁校验与 6 张论文图输出
 python -m src.q3.q3_run_all
