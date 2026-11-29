@@ -1,27 +1,47 @@
 \section{Introduction}
 
-\subsection{Background and Shop-Floor Motivation}
+\subsection{Watching a Converter Blow from Outside the Shell}
 
-A single Basic Oxygen Furnace (BOF) blow lasts only 10 to 15 minutes~\cite{ghalati2023}. In that short window, a supersonic oxygen jet hits liquid hot metal and burns out silicon, manganese, phosphorus, and carbon into slag and gas. If operators miss the carbon endpoint by even half a minute, the heat either comes out cold and high-carbon or gets over-oxidized with wasted iron yield and lost fuel gas. Putting a permanent sensor inside the bath would make control easy, but liquid steel above $1600\,^{\circ}\mathrm{C}$, flying slag, and thick iron-oxide smoke destroy immersed tips in seconds (Fig.~\ref{fig:framework}a). Everything has to be inferred from outside the vessel instead.
+One Basic Oxygen Furnace (BOF) blow turns liquid pig iron into crude steel in $10$ to $15$ minutes~\cite{ghalati2023}. Oxygen blown at supersonic speed oxidizes silicon, manganese, phosphorus, and carbon into slag and hood gas. Put a sensor stick into that $1600$--$1650\,^{\circ}\mathrm{C}$ bath for more than a few seconds and flying slag melts the tip right off (Figure~\ref{fig:framework}a)! Stopping oxygen $30\;\mathrm{s}$ early leaves excess carbon in the steel; blowing $30\;\mathrm{s}$ late burns good iron into slag. Because nothing survives inside the pot, workers watch two outside sensors that record one row every $0.5\;\mathrm{s}$ across Attachments~1--10 (Table~\ref{tab:vessel_specs}, where \texttt{Att01} uses the fixed \texttt{6B03205} sheet restoring $\mathrm{CO}_{\max}=59.04\;\mathrm{m^3/s}$).
 
-Ten full production logs are given in the 2026 APMCM Problem~B dataset: four heats from Converter~6B (Attachments~1--4, \texttt{Att01}--\texttt{Att04}: \texttt{6B03205}--\texttt{6B03271}) and six from Converter~6C (Attachments~5--10, \texttt{Att05}--\texttt{Att10}: \texttt{6C02057}--\texttt{6C02108}), where Attachment~1 uses the committee's re-issued file for Heat~\texttt{6B03205} (restoring valid off-gas readings up to $\mathrm{CO}_{\max} = 59.04\;\mathrm{m^3/s}$). On every $0.5\;\mathrm{s}$ row, two external instruments are paired together (Fig.~\ref{fig:framework}a):
-\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
-    \item \textbf{Flame Light at the Converter Mouth:} Aimed right into the mouth gap, a $2047$-channel USB4000 grating spectrometer records light across $340.535$--$1027.963\;\mathrm{nm}$ on 6B and $339.390$--$1023.303\;\mathrm{nm}$ on 6C. Because photons reach the fiber immediately, there is zero duct delay. Bright thermal background radiation shows up alongside sharp Na~I ($589.294\;\mathrm{nm}$) and K~I ($766.490 / 769.896\;\mathrm{nm}$) doublets. Numbers stop hard at $2^{16}-1 = 65535$, which tells us the logger saved raw 16-bit ADC counts proportional to the $\mathrm{W/cm^2}$ column header. Raw spectra are far from clean, though: dead edge columns, hot UV pixels, cosmic-ray hits, sudden dust blackouts, bright slag sparks, and flat-topped alkali peaks all sit mixed together.
-    \item \textbf{Off-Gas Analyzer at the Hood Elbow and PLC Oxygen Counter:} Farther down the exhaust duct, a Raman unit reads $\mathrm{CO}_2$ and $\mathrm{CO}$ flow rates ($\mathrm{m^3/s}$ per the problem statement, despite concentration labels in the sheet header) next to cumulative blown oxygen ($\mathrm{m^3}$) from the programmable logic controller (PLC). Here the catch is time and wear. Gas takes a flow-dependent dead time ($\tau_{\mathrm{dead}}$) plus mixing lag just to travel from mouth to elbow, and hot dust wears down the probe tip fast. Worse, the PLC counter refreshes on its own $T_{\mathrm{PLC}} = 11.5/12\;\mathrm{s} \approx 0.958\;\mathrm{s}$ cycle—leaving roughly half of all $0.5\;\mathrm{s}$ steps flat and double-counting every $\approx 11.5\text{--}12\;\mathrm{s}$—while packet drops stretch row spacing and two files (\texttt{Att05}, \texttt{Att07}) tack post-turndown reblows onto the end without a break marker.
-\end{enumerate}
+A $2047$-pixel USB4000 grating unit views the converter flame across $340.535$--$1027.963\;\mathrm{nm}$ on 6B and $339.390$--$1023.303\;\mathrm{nm}$ on 6C. Light reaches the slit with zero duct wait, showing a broad thermal curve plus narrow Na\,I ($589.294\;\mathrm{nm}$) and K\,I ($766.490, 769.896\;\mathrm{nm}$) doublets. Pixel values stop hard at $2^{16}-1 = 65535$, confirming raw 16-bit ADC counts under the $\mathrm{W/cm^2}$ header, mixed with dead left columns, cosmic hits, dust drops, slag sparks, and clipped $\mathrm{Na}/\mathrm{K}$ tops. Down in the exhaust pipe, a Raman meter logs $\mathrm{CO}_2$ and $\mathrm{CO}$ flow ($\mathrm{m^3/s}$ in the problem sheet, where raw Excel headers print concentration \%) next to PLC oxygen $V_{\mathrm{O}_2}$ ($\mathrm{m^3}$). Those Raman numbers give actual $\mathrm{m^3/s}$ of carbon gas, except gas arrives $34\text{--}48\;\mathrm{s}$ late and hot dust grinds away the nozzle. Worse, the PLC counter ticks every $T_{\mathrm{PLC}}=11.5/12\;\mathrm{s}\approx 0.958\;\mathrm{s}$ (half the $0.5\;\mathrm{s}$ rows sit flat, with double steps every $\sim 12\;\mathrm{s}$), \texttt{Att05} drops $48.73\%$ of its rows, Raman registers freeze up to $89$ rows, and \texttt{Att05}/\texttt{Att07} add unflagged tail blows.
 
-That trade-off sets up the engineering goal of the whole paper. Once we clean up the 3D spectra, work out how fast gas moves down the hood at different blowing rates, and learn a strictly causal link from mouth light to off-gas flow, the plant can keep the expensive Raman probe closed behind a nitrogen purge for most of the blow—and still watch decarburization live with a half-minute head start over the elbow analyzer.
+\begin{table}[htbp]
+\centering
+\caption{Raw $2047$-pixel band intensity ($\mu$), shot noise ($\sigma$), SNR, and lag autocorrelation ($\mathrm{AC}$) across all $10$ heats.}
+\label{tab:vessel_specs}
+\footnotesize
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+Heat & Vessel & UV $\mu$ & UV $\sigma$ & UV SNR & Red $\mu$ & Red $\sigma$ & Red SNR & NIR $\mu$ & NIR $\sigma$ & NIR SNR & $\mathrm{AC}_1 / \mathrm{AC}_2$ \\
+\midrule
+Att01 (\texttt{6B03205}) & 6B & 524.8 & 35.11 & 14.9 & 5968.6  & 74.45  & 80.2  & 7199.3  & 84.13  & 85.6  & 0.747 / 0.643 \\
+Att02 (\texttt{6B03206}) & 6B & 524.3 & 34.50 & 15.2 & 11129.0 & 110.16 & 101.0 & 13622.2 & 125.90 & 108.2 & 0.680 / 0.529 \\
+Att03 (\texttt{6B03270}) & 6B & 515.5 & 35.11 & 14.7 & 8394.7  & 95.63  & 87.8  & 10908.5 & 114.40 & 95.4  & 0.644 / 0.476 \\
+Att04 (\texttt{6B03271}) & 6B & 548.5 & 34.50 & 15.9 & 8649.7  & 98.66  & 87.7  & 12036.6 & 121.05 & 99.4  & 0.616 / 0.429 \\
+Att05 (\texttt{6C02057}) & 6C & 669.9 & 34.50 & 19.4 & 20132.7 & 156.76 & 128.4 & 20190.8 & 169.48 & 119.1 & 0.464 / $-0.068$ \\
+Att06 (\texttt{6C02058}) & 6C & 690.3 & 37.53 & 18.4 & 10195.0 & 79.29  & 128.6 & 14271.0 & 110.16 & 129.5 & 0.445 / 0.072 \\
+Att07 (\texttt{6C02059}) & 6C & 693.0 & 35.71 & 19.4 & 17250.9 & 139.82 & 123.4 & 18330.0 & 161.61 & 113.4 & 0.683 / 0.371 \\
+Att08 (\texttt{6C02060}) & 6C & 699.8 & 35.71 & 19.6 & 18065.1 & 147.08 & 122.8 & 18899.8 & 168.26 & 112.3 & 0.613 / 0.232 \\
+Att09 (\texttt{6C02107}) & 6C & 729.8 & 34.50 & 21.2 & 17386.2 & 141.03 & 123.3 & 18264.1 & 166.45 & 109.7 & 0.489 / 0.053 \\
+Att10 (\texttt{6C02108}) & 6C & 739.3 & 34.50 & 21.4 & 19057.1 & 155.55 & 122.5 & 19625.0 & 178.55 & 109.9 & 0.595 / 0.215 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
-\subsection{Related Work and Where Existing Models Fall Short}
+\subsection{Earlier Steelmaking Models and Three Open Gaps}
 
-Soft sensors for BOF steelmaking have been built out of support-vector machines, randomized single-layer networks, hand-picked flame features, and recurrent deep nets. As Ghalati et al.~\cite{ghalati2023} note in their industry review, three practical headaches keep coming back on real shop floors: very few logged heats, drift from one vessel to another, and clocks that do not line up across sensors. Table~\ref{tab:lit_review} compares representative studies against what Problem~B actually demands.
+Earlier converter papers tested SVR, ELM, flame ratios, and deep recurrent nets; Ghalati et al.~\cite{ghalati2023} note that small heat counts, vessel drift, and mismatched sensor clocks regularly break lab models in real plants (Table~\ref{tab:lit_review}).
 
 \begin{table}[htbp]
 \centering
 \caption{Comparison of representative BOF and process soft-sensing studies against the physical and validation requirements of 2026 APMCM Problem~B.}
 \label{tab:lit_review}
 \footnotesize
-\renewcommand{\arraystretch}{1.04}
+\renewcommand{\arraystretch}{1.03}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llllll@{}}
 \toprule
@@ -41,26 +61,15 @@ Wu et al.~\cite{wu2026} & 2048-ch spectrum & Optuna-AE + 3-stage GWO-BiLSTM & Co
 }
 \end{table}
 
-Most earlier SVR and ELM papers~\cite{shao2014,gao2019,liu2021,han2014,zhang2019,qi2021} only predict a single number at turndown rather than a $0.5\;\mathrm{s}$ gas curve, and metaheuristic tuning or neighbor lookups~\cite{qi2021} quickly overfit when only $N=10$ heats are available unless locked inside outer folds. Optical studies get closer: Liu et al.~\cite{liu2025} turn RGB flame video into 3D complex networks (which cannot resolve narrow potassium lines), Zhao et al.~\cite{zhao2023} trim 2048 channels down to eight via BEADS and rough sets, and Wu et al.~\cite{wu2026} pair an Optuna autoencoder with a GWO-BiLSTM for continuous $\mathrm{CO}$ and $\mathrm{CO}_2$ alongside SAE~\cite{liu2020,zeng2026} and constant-lag deep models~\cite{hu2025,zhou2023}. Even so, Table~\ref{tab:lit_review} shows \textbf{three open gaps} that break existing pipelines on our ten heats:
-\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
-    \item \textbf{Recovering Clipped Peaks Without Spline Ringing:} Standard smoothers smear across dust blackouts and treat every $65535$ pixel the same way—failing to tell wide slag sparks apart from real clipped $\mathrm{Na}/\mathrm{K}$ doublets or push true peaks back above $65535$ without ringing.
-    \item \textbf{Variable-Flow Gas Travel Conservation:} Shifting gas curves by one constant $\delta t$~\cite{hu2025} ignores faster sweep at higher $\mathrm{O}_2$ flow ($\mathrm{d}\tau / \mathrm{d}Q_{\mathrm{O}_2} < 0$), breaks mass balance at lance steps, and forgets that gas after oxygen shutoff is still in the duct.
-    \item \textbf{Zero-Leakage Cross-Heat Testing:} Splitting $0.5\;\mathrm{s}$ frames at random~\cite{zhao2023} lets adjacent rows leak each heat's baseline into the test set; testing across Converters~6B and 6C has to hold out whole heats (LOHO) using only past frames ($\le t$).
-\end{enumerate}
+Rows 1--2 of Table~\ref{tab:lit_review}~\cite{shao2014,gao2019,liu2021,han2014,zhang2019,qi2021} only guess one end-of-blow number rather than a $0.5\;\mathrm{s}$ gas curve, and neighbor lookups~\cite{qi2021} memorize answers when $N=10$. RGB networks~\cite{liu2025} miss narrow $\mathrm{K}$ lines, $8$-channel ANN~\cite{zhao2023} shuffles frames, and deep sequence models~\cite{liu2020,zeng2026,hu2025,zhou2023,wu2026} leave three gaps open on our data: (1) plain smoothers ring across dust blackouts and cannot tell $65535$ slag sparks apart from clipped $\mathrm{Na}/\mathrm{K}$ peaks; (2) shifting gas by one fixed $\delta t$~\cite{hu2025} violates $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2}<0$, breaks volume math at lance steps, and ignores post-shutoff pipe gas; and (3) random row splits~\cite{zhao2023} leak baseline light across adjacent $0.5\;\mathrm{s}$ frames instead of holding out whole heats ($\le t$).
 
-\subsection{How Our Four-Stage Pipeline Fits Together}
+\subsection{How Our Four Steps Fit Together}
 
-Figure~\ref{fig:framework}b--e shows how data move through our four stages without ever leaking future frames or held-out heat labels:
-\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
-    \item \textbf{Audited Coordinates (Section~\ref{sec:foundation}, Fig.~\ref{fig:framework}b):} Splits off post-turndown reblows, fixes dropped timestamps via an isotonic PAVA clock only when label-free oxygen-balance or burst checks fire, lines up 6B and 6C wavelengths onto $1360$ shared interior pixels $\Lambda_{\mathrm{com}}$ with one NIST offset per heat, and flags stuck Raman rows.
-    \item \textbf{Problem 1 --- \texttt{WLR-PCHIP-FBS} Surface Cleaning (Section~\ref{sec:q1_model}, Fig.~\ref{fig:framework}c):} Peels away dead columns, cosmic hits, surge-adaptive blackouts, and spark flashes on native $2047$-pixel frames while keeping smooth saturated $\mathrm{Na}/\mathrm{K}$ crests. Noise-whitened Gavish--Donoho truncation~\cite{gavish2014}, active-set Woodbury projection ($\ge 65535$), and divided-difference tail filtering build non-overshooting $C^{1,2}$ surfaces.
-    \item \textbf{Problem 2 --- \texttt{MPN} Volume Calculus and Integral \texttt{FOPDT} Lag (Section~\ref{sec:q2_model}, Fig.~\ref{fig:framework}d):} Wipes out $12\;\mathrm{s}$ PLC oxygen beats in cumulative volume space via pentadiagonal log-barrier Newton steps (\texttt{MPN}), proves $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2}<0$ directly from blow episodes, and fits an invertible volume-domain FOPDT law $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$ that passes out-of-fold lag alignment and shutoff censoring windows forward.
-    \item \textbf{Problem 3 --- \texttt{H-EB-MoE} Live Soft Sensor and Pulse Schedule (Section~\ref{sec:q3}, Fig.~\ref{fig:framework}e):} Uses Rocke--Durbin scaling and Sobolev $W_2^2$ filtering on unsmoothed Problem~1 prefixes ($\le t$) to cancel viewport soot and Mie tilt, routes heats between 6B and 6C without vessel labels, shrinks small-sample tree experts via Empirical-Bayes Group-DRO, and tests delayed $10\;\mathrm{s}$ Raman calibration pulses to cut probe wear.
-\end{itemize}
+Figure~\ref{fig:framework}b to \ref{fig:framework}e shows how the raw Excel files pass through four steps in order without ever looking at future frames or test-run furnace names. Step~0 (Section~\ref{sec:foundation}, Figure~\ref{fig:framework}b) splits off tail blows on \texttt{Att05}/\texttt{Att07}, fixes clocks via PAVA ($\Delta t\ge 0.5\;\mathrm{s}$) only when label-free checks fire, aligns 6B/6C onto $1360$ pixels $\Lambda_{\mathrm{com}}$ via $b_h$, and masks stuck gas rows. Step~1 (Section~\ref{sec:q1_model}, Figure~\ref{fig:framework}c) runs \texttt{WLR-PCHIP-FBS} on all $2047$ pixels to strip four glitch types, whiten noise ($K\in[12,19]$~\cite{gavish2014}), push clipped $\mathrm{Na}/\mathrm{K}$ tops above $65535$, and link $C^{1,2}$ surfaces without bounce. Step~2 (Section~\ref{sec:q2_model}, Figure~\ref{fig:framework}d) removes $12\;\mathrm{s}$ PLC spikes in volume space (\texttt{MPN}), verifies $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2}<0$, and inverts $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$. Finally, in Step~3 (Section~\ref{sec:q3}, Figure~\ref{fig:framework}e), \texttt{H-EB-MoE} removes window dirt and dust slant on past frames ($\le t$), tells 6B from 6C without labels, blends furnace trees with a $9$-run shared tree, and tests opening the Raman cover for just $10\;\mathrm{s}$ every $150\;\mathrm{s}$.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/fig_framework.pdf}
-\caption{\textbf{Dual-modal BOF sensing geometry and four-stage modeling pipeline.} \textbf{a}, Cross-section of the converter vessel and exhaust hood showing why the two external $0.5\;\mathrm{s}$ sensors complement each other: the mouth grating spectrometer sees thermal radiation and $\mathrm{Na}/\mathrm{K}$ doublets with zero transport wait, whereas the elbow Raman probe reads $\mathrm{CO}$ and $\mathrm{CO}_2$ flow behind a $34\text{--}48\;\mathrm{s}$ variable-flow duct lag while suffering heavy dust wear. \textbf{b}, Stage~0 coordinate foundation placing all ten heats onto $(t_{\mathrm{phys,seg}}, \lambda_{\mathrm{cal}}, s)$ via reblow splitting, PAVA clock recovery, and 1-parameter NIST alignment. \textbf{c}, Problem~1 (\texttt{WLR-PCHIP-FBS}) separating four optical defects from $>65535$ clipped alkali peaks to form $C^{1,2}$ surfaces. \textbf{d}, Problem~2 (\texttt{MPN} + volume-domain integral \texttt{FOPDT}) removing $12\;\mathrm{s}$ PLC aliasing beats and inverting $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$. \textbf{e}, Problem~3 (\texttt{H-EB-MoE}) predicting live off-gas flow under nested 10-fold LOHO and scheduling delayed $10\;\mathrm{s}$ Raman pulses.}
+\includegraphics[width=0.95\textwidth]{figures/fig_framework.pdf}
+\caption{\textbf{BOF sensing layout and 4-step pipeline.} \textbf{a}, Vessel/hood geometry; \textbf{b}, Stage~0 axes $(t_{\mathrm{phys,seg}}, \lambda_{\mathrm{cal}}, s)$; \textbf{c}, \texttt{WLR-PCHIP-FBS} ($>65535$); \textbf{d}, \texttt{MPN} + integral \texttt{FOPDT}; \textbf{e}, 10-fold LOHO \texttt{H-EB-MoE}.}
 \label{fig:framework}
 \end{figure}

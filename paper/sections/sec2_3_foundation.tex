@@ -1,40 +1,34 @@
-\section{Data Anatomy and Coordinate Preprocessing}
+\section{Checking the Raw Spreadsheets and Fixing Coordinates}
 \label{sec:foundation}
 
-Feeding the raw Excel logs straight into spline or regression routines produces nonsense right away. Before touching Problems~1--3, we put all ten heats onto one verified coordinate triple $(t_{\mathrm{phys,seg}}, \lambda_{\mathrm{cal}}, s)$, keeping raw ADC counts and gas numbers intact while storing clean axes and fault masks alongside them (Fig.~\ref{fig:framework}b; summary in Table~\ref{tab:l0_all10}).
+Plug the raw Excel sheets straight into a curve fit and logging glitches spoil the output right away! All ten runs are first mapped onto checked coordinates $(t_{\mathrm{phys,seg}}, \lambda_{\mathrm{cal}}, s)$ while keeping raw camera and gas columns untouched next to our fault masks (Figure~\ref{fig:framework}b, Table~\ref{tab:l0_all10}).
 
-\subsection{What Is Inside the Ten Logs—and Five Plant Traps}
+\subsection{What Sits Inside the Ten Files and Five Plant Glitches}
 \label{subsec:data_anatomy}
 
-\paragraph{Two Converters and File Check.}
-Four logs come from Converter~\textbf{6B} (\texttt{Att01}--\texttt{Att04}, raw grating table $340.535$--$1027.963\;\mathrm{nm}$) and six come from Converter~\textbf{6C} (\texttt{Att05}--\texttt{Att10}, $339.390$--$1023.303\;\mathrm{nm}$). Every row (nominally $0.5\;\mathrm{s}$ apart) holds $2047$ integer pixel readings ($0$--$65535$), cumulative blown oxygen $V_{\mathrm{O}_2}$ ($\mathrm{m}^3$), and elbow Raman off-gas flows $Q_{\mathrm{CO}_2}$, $Q_{\mathrm{CO}}$ ($\mathrm{m}^3/\mathrm{s}$). During loading we verify row counts $T$, non-decreasing total $V_{\mathrm{O}_2}$, finite entries, and the committee's replacement sheet for \texttt{Att01} (\texttt{6B03205}, where peak flows reach $Q_{\mathrm{CO},\max}=\allowbreak 59.04\;\mathrm{m}^3/\mathrm{s}$ and $Q_{\mathrm{CO}_2,\max}=\allowbreak 21.74\;\mathrm{m}^3/\mathrm{s}$).
-
-\paragraph{Checking Units Against Oxygen Balance.}
-For a main blow of $T_{\mathrm{pri}}$ rows ending at $t_{\mathrm{pri,end}} = \allowbreak t_{\mathrm{phys,seg}}(T_{\mathrm{pri}}-1)$, adding up the oxygen leaving in carbon gases, $Q_{\mathrm{O}_2,\mathrm{gas}}(t) = \allowbreak Q_{\mathrm{CO}_2}(t) + 0.5\,Q_{\mathrm{CO}}(t)$, and dividing by net lance oxygen blown over $[0, t_{\mathrm{pri,end}}]$ gives a simple check ratio:
+\paragraph{Basic File Check and the $6\times$ Oxygen Ratio.}
+Four files come from Furnace~\textbf{6B} (\texttt{Att01}--\texttt{Att04}, $340.535$--$1027.963\;\mathrm{nm}$) and six from Furnace~\textbf{6C} (\texttt{Att05}--\texttt{Att10}, $339.390$--$1023.303\;\mathrm{nm}$), with row count $T$, rising $V_{\mathrm{O}_2}$, finite entries, and the fixed \texttt{6B03205} sheet ($Q_{\mathrm{CO},\max}=\allowbreak 59.04$, $Q_{\mathrm{CO}_2,\max}=\allowbreak 21.74\;\mathrm{m}^3/\mathrm{s}$) checked on load. On a main blow of $T_{\mathrm{pri}}$ rows ending at $t_{\mathrm{pri,end}} = \allowbreak t_{\mathrm{phys,seg}}(T_{\mathrm{pri}}-1)$, dividing carbon-gas oxygen $Q_{\mathrm{O}_2,\mathrm{gas}}(t) = \allowbreak Q_{\mathrm{CO}_2}(t) + 0.5\,Q_{\mathrm{CO}}(t)$ by net lance oxygen gives:
 \begin{equation}
 K_{\mathrm{gas}} = \frac{\int_{0}^{t_{\mathrm{pri,end}}} \big(Q_{\mathrm{CO}_2}(t) + 0.5\,Q_{\mathrm{CO}}(t)\big)\,\mathrm{d}t}{V_{\mathrm{O}_2}(t_{\mathrm{pri,end}}) - V_{\mathrm{O}_2}(0)}.
 \label{eq:kgas}
 \end{equation}
-Table~\ref{tab:l0_all10} shows that $K_{\mathrm{gas}}$ sits tightly around $\bar{K}_{\mathrm{gas}} = 5.944$ across all ten heats ($5.4606$--$6.5263$ raw; $5.462$--$6.526$ after masking stuck gas rows). At first glance a ratio near $6$ looks puzzling—how could six times more oxygen leave the hood than entered through the lance? Look at the column headers in the raw sheets, which say concentration (\%) while the problem text specifies flow ($\mathrm{m}^3/\mathrm{s}$): in a suppressed-combustion BOF, dry hood gas peaks at $70$--$88\%$ $\mathrm{CO}+\mathrm{CO}_2$, matching our numerical peaks ($C_{\mathrm{tot}}\approx 64$--$87$). Writing true gas flow as $Q_{\mathrm{gas}}^{\mathrm{true}} = Q_{\mathrm{hood}}(y_{\mathrm{gas}}/100\%)$, oxygen balance gives a total hood draft of $Q_{\mathrm{hood}} \approx 100\%/\bar{K}_{\mathrm{gas}} \approx 16.8\;\mathrm{Nm}^3/\mathrm{s}$ ($\approx 60{,}500\;\mathrm{Nm}^3/\mathrm{h}$)—right on target for an $80\text{--}100\;\mathrm{t}$ converter blown near $4.8\;\mathrm{Nm}^3/\mathrm{s}$. By the same token, optical channels hit a flat ceiling at $2^{16}-1 = 65535$, meaning raw 16-bit ADC counts proportional to light intensity. We follow the problem statement's $\mathrm{m}^3/\mathrm{s}$ and $\mathrm{m}^3$ units everywhere so all outputs match the official scale, and use $K_{\mathrm{gas}}$ as a built-in mass-balance check.
+In Table~\ref{tab:l0_all10}, $K_{\mathrm{gas}}$ sits right around $\bar{K}_{\mathrm{gas}} = 5.944$ ($5.4606$--$6.5263$ raw; $5.462$--$6.526$ masked). Why is oxygen leaving the pipe almost six times bigger than oxygen blown in? Check the raw Excel headers: they print concentration (\%) where the problem text specifies flow ($\mathrm{m}^3/\mathrm{s}$). Dry BOF hood gas peaks near $70$--$88\%$ $\mathrm{CO}+\mathrm{CO}_2$, matching our raw peaks ($C_{\mathrm{tot}}\approx 64$--$87$); under $Q_{\mathrm{gas}}^{\mathrm{true}} = Q_{\mathrm{hood}}(y_{\mathrm{gas}}/100\%)$, total hood draft is $Q_{\mathrm{hood}} \approx 100\%/5.944 \approx 16.8\;\mathrm{Nm}^3/\mathrm{s}$ ($\approx 60{,}500\;\mathrm{Nm}^3/\mathrm{h}$), right on target for an $80\text{--}100\;\mathrm{t}$ furnace blown at $4.8\;\mathrm{Nm}^3/\mathrm{s}$. Optical values likewise stop flat at $2^{16}-1 = 65535$ (raw 16-bit ADC counts). We keep the official $\mathrm{m}^3/\mathrm{s}$ and $\mathrm{m}^3$ units everywhere and use $K_{\mathrm{gas}}$ to catch missing rows.
 
-\paragraph{Five Traps Hidden in the Raw Spreadsheets.}
-Inspecting the ten files row by row turns up five plant quirks (quantified per heat in Table~\ref{tab:l0_all10}):
-\begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
-    \item \textbf{Stepped PLC Oxygen Updates ($T_{\mathrm{PLC}} = 11.5/12\;\mathrm{s} \approx 0.958\;\mathrm{s}$):} None of the heats starts at $V_{\mathrm{O}_2}(0) = 0$. Worse, the PLC counter updates $12$ times every $23$ rows ($11.5\;\mathrm{s}$): roughly half of all $0.5\;\mathrm{s}$ steps show $\Delta V_{\mathrm{O}_2}=0$, while every $\approx 11.5\text{--}12\;\mathrm{s}$ two ticks fall into the same row and make $\Delta V/\Delta t$ jump to $14.86\;\mathrm{m}^3/\mathrm{s}$.
-    \item \textbf{Missing Packets and Frozen Loggers:} Take \texttt{Att05}: $3390.72\;\mathrm{m}^3$ of main-blow oxygen was blown over $\sim 716.2\;\mathrm{s}$, yet only $752$ main rows made it into the file ($375.5\;\mathrm{s}$ if you multiply by $0.5\;\mathrm{s}$—meaning $48.73\%$ of packets vanished; $T=775$ and $3539.63\;\mathrm{m}^3$ including its $23$-row reblow). Using $0.5\,k\;\mathrm{s}$ there makes oxygen flow look twice as high ($9.03\text{--}9.14\;\mathrm{m}^3/\mathrm{s}$). In \texttt{Att06}, logging stalls for $\sim 22\;\mathrm{s}$ over rows $160$--$195$ ($+16.76\;\mathrm{s}$ lost; $7.15\%$ overall drop), whereas \texttt{Att02} has scattered single-row skips ($\le 2\;\mathrm{s}$, $8.67\%$ total).
-    \item \textbf{Tacked-On Reblows After Turndown:} Both \texttt{Att05} and \texttt{Att07} glue a $\sim 1\;\mathrm{min}$ reblow straight onto the end of the main blow with no pause flag. Writing $\Delta x_i \equiv x_{i+1} - x_i$ and $C_{\mathrm{tot}} = Q_{\mathrm{CO}_2} + Q_{\mathrm{CO}}$, a turndown gap shows up when cumulative oxygen jumps while off-gas has just dropped out of the duct:
-    \begin{equation}
-    \mathcal{C}_{\mathrm{reb}} = \Big\{ i \in \{0,\dots,T-2\} \;\Big|\; \Delta V_{\mathrm{O}_2,i} > 15.0\;\mathrm{m}^3 \;\land\; \Delta C_{\mathrm{tot},i} < -15.0\;\mathrm{m}^3/\mathrm{s} \Big\}.
-    \label{eq:reblow_cliff}
-    \end{equation}
-    Equation~\eqref{eq:reblow_cliff} catches row $751$ in \texttt{Att05} ($0\text{--}751$ main, $752\text{--}774$ reblow) and row $1434$ in \texttt{Att07} ($0\text{--}1434$ main, $1435\text{--}1554$ reblow). Across all $44$ mid-blow packet-drop oxygen jumps ($\Delta V_{\mathrm{O}_2} > 10.5\;\mathrm{m}^3$), it triggers \textbf{zero false cuts}. Each segment $s\in\{0,1\}$ resets $V_{\mathrm{O}_2,\mathrm{seg}}(0)=0$ at its own start; a visual $30.0\;\mathrm{s}$ break is drawn only when plotting main and reblow segments side by side.
-    \item \textbf{Bad Pixels, Blackouts, Clipping, and Grating Shift:} Every heat has three dead columns on the left ($j \in \{0,1,2\}$) plus $7$--$15$ hot UV or trailing duplicate channels on 6C (notably near $383.29\;\mathrm{nm}$), $48$--$263$ dust-blackout frames, $70$--$277$ cosmic-ray hits ($0.0669\%$--$0.1744\%$ inside alkali bands), and $65535$ saturation (up to $971$ clipped $\mathrm{Na}/\mathrm{K}$ points and $11$ spark flashes in \texttt{Att06}). Converter~6B's grating also reads $\sim +0.7\;\mathrm{nm}$ higher than 6C's.
-    \item \textbf{Stuck Raman Readings:} Register lockups freeze $0.0\%$--$6.09\%$ of off-gas rows into flat horizontal steps (last column of Table~\ref{tab:l0_all10}).
-\end{enumerate}
+\paragraph{Five Recording Glitches.}
+(1) \emph{Stepped PLC $\mathrm{O}_2$ ($T_{\mathrm{PLC}} = 11.5/12\;\mathrm{s} \approx 0.958\;\mathrm{s}$):} No file starts at $V_{\mathrm{O}_2}(0) = 0$; $12$ updates per $23$ rows leave half the $0.5\;\mathrm{s}$ steps at $\Delta V_{\mathrm{O}_2}=0$ and double-step every $\sim 12\;\mathrm{s}$ ($\Delta V/\Delta t$ up to $14.86\;\mathrm{m}^3/\mathrm{s}$).
+(2) \emph{Dropped rows and freezes:} On \texttt{Att05}, $3390.72\;\mathrm{m}^3$ of main $\mathrm{O}_2$ ran $\sim 716.2\;\mathrm{s}$, yet only $752$ main rows survived ($375.5\;\mathrm{s}$ at $0.5\;\mathrm{s}$/row, $48.73\%$ lost; $T=775$, $3539.63\;\mathrm{m}^3$ with reblow), doubling naive flow to $9.03\text{--}9.14\;\mathrm{m}^3/\mathrm{s}$. \texttt{Att06} freezes $\sim 22\;\mathrm{s}$ over rows $160$--$195$ ($+16.76\;\mathrm{s}$ lost, $7.15\%$ drop), and \texttt{Att02} has $\le 2\;\mathrm{s}$ skips ($8.67\%$).
+(3) \emph{Tail extra blows:} \texttt{Att05} and \texttt{Att07} tack a $\sim 1\;\mathrm{min}$ extra blow onto the end with no break flag. With $\Delta x_i \equiv x_{i+1} - x_i$ and $C_{\mathrm{tot}} = Q_{\mathrm{CO}_2} + Q_{\mathrm{CO}}$, extra blows are cut off where $\mathrm{O}_2$ jumps right after carbon gas has dropped to zero:
+\begin{equation}
+\mathcal{C}_{\mathrm{reb}} = \Big\{ i \in \{0,\dots,T-2\} \;\Big|\; \Delta V_{\mathrm{O}_2,i} > 15.0\;\mathrm{m}^3 \;\land\; \Delta C_{\mathrm{tot},i} < -15.0\;\mathrm{m}^3/\mathrm{s} \Big\},
+\label{eq:reblow_cliff}
+\end{equation}
+catching \texttt{Att05} row $751$ ($0\text{--}751$ / $752\text{--}774$) and \texttt{Att07} row $1434$ ($0\text{--}1434$ / $1435\text{--}1554$) with \textbf{$0/44$ false cuts} across mid-blow packet-drop jumps ($\Delta V_{\mathrm{O}_2} > 10.5\;\mathrm{m}^3$; Figure~\ref{fig:l0_traps_pava}d; each part $s\in\{0,1\}$ sets $V_{\mathrm{O}_2,\mathrm{seg}}(0)=0$, with a $30\;\mathrm{s}$ plot gap).
+(4) \emph{Camera glitches and grating shift:} Every run has $3$ dead left columns ($j \in \{0,1,2\}$) plus $7$--$15$ hot/duplicate 6C channels ($383.29\;\mathrm{nm}$), $48$--$263$ blackouts, $70$--$277$ spikes, $65535$ clipping ($971$ $\mathrm{Na}/\mathrm{K}$ points, $11$ flashes in \texttt{Att06}), and $+0.7\;\mathrm{nm}$ 6B wavelength offset.
+(5) \emph{Stuck gas rows:} Register lockups freeze $0.0\%$--$6.09\%$ of Raman rows ($89$ rows in \texttt{Att10}).
 
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Ten-heat physical audit summary.} Primary/reblow row split $T$, nominal clock $T_{\mathrm{nom}}$, audited primary duration $t_{\mathrm{pri,end}}$, diagnostic PLC duration $T_{\mathrm{plc}}$, packet-drop fraction $\mathrm{Drop\%}=1-T_{\mathrm{nom}}/T_{\mathrm{plc}}$, oxygen-balance ratio $K_{\mathrm{gas}}$ (Eq.~\ref{eq:kgas}), NIST wavelength shift $b_h$ (Eq.~\ref{eq:nist_shift}, clustering near $+0.7\;\mathrm{nm}$ on 6B vs.\ $0\;\mathrm{nm}$ on 6C), and frozen Raman row share.}
+\caption{Ten-heat Stage-0 physical audit ($T$, $T_{\mathrm{nom}}$, $t_{\mathrm{pri,end}}$, $T_{\mathrm{plc}}$, $\mathrm{Drop\%}$, $K_{\mathrm{gas}}$, $b_h$, and stuck Raman rows).}
 \label{tab:l0_all10}
 \footnotesize
 \renewcommand{\arraystretch}{1.02}
@@ -58,15 +52,10 @@ Att10 (\texttt{6C02108}) & 6C & 1461 (1461 / 0)   & 730.0 & 730.00 & 760.39 & 4.
 }
 \end{table}
 
-\subsection{Fixing Dropped Timestamps Without Leaking Oxygen Data}
+\subsection{Fixing Broken Clocks Without Leaking Oxygen Data}
 \label{subsec:pava_clock}
 
-Here we face two competing demands. Problem~2 needs true elapsed seconds to take clean flow derivatives, whereas Problem~3 must not sneak test-heat oxygen data into ordinary timestamps. We resolve that tension with a two-track clock constrained by the $0.5\;\mathrm{s}$ hardware floor ($\Delta t_i \ge 0.5\;\mathrm{s}$).
-
-\paragraph{Track 1: When to Keep $0.5\,k\;\mathrm{s}$ and When to Rebuild ($t_{\mathrm{phys,seg}}$).}
-Rebuilding timestamps from $V_{\mathrm{O}_2}$ on every heat would couple Problem~3's clock to the oxygen meter unnecessarily, and \texttt{Att02}'s $\le 2\;\mathrm{s}$ skips ($8.67\%$) are cleaner to downweight with soft anchors (Fig.~\ref{fig:l0_traps_pava}b). Leaving \texttt{Att05} ($48.73\%$ drops) or \texttt{Att06} ($22\;\mathrm{s}$ stall) on $0.5\,k\;\mathrm{s}$, though, wrecks rate derivatives. Two closed-form checks route all $10/10$ heats without heat IDs (Fig.~\ref{fig:l0_traps_pava}a--b): (i) global decimation fires when nominal $\eta_{\mathrm{nom}} = \int_0^{T_{\mathrm{nom}}} (Q_{\mathrm{CO}_2}+0.5\,Q_{\mathrm{CO}})\,\mathrm{d}t_{\mathrm{nom}}/\Delta V_{\mathrm{O}_2} < \eta_{\mathrm{crit}} = 4.05$ (\texttt{Att05} $= 3.05$ vs.\ $\ge 5.46$ elsewhere; invariant across $[3.20, 5.30]$); (ii) stall repair fires when $20$-row apparent oxygen flow tops $Q_{\mathrm{burst,crit}} = 9.60\;\mathrm{m}^3/\mathrm{s}$ (\texttt{Att06} $= 11.76$ vs.\ $\le 8.08\;\mathrm{m}^3/\mathrm{s}$ elsewhere; invariant across $[8.20, 11.50]$). All $8$ regular heats stay on $t_{\mathrm{phys,seg}}(k) = 0.5\,k\;\mathrm{s}$, while \texttt{Att06}'s $i \in \{155,\dots,198\}$ stall is filled offline from its clean $[210,330]$ slowness ($t_{\mathrm{pri,end}}=687.76\;\mathrm{s}$).
-
-On \texttt{Att05}, linear $V_{\mathrm{O}_2}$ scaling gives $\Delta t_i < 0.5\;\mathrm{s}$ on $40.9\%$ of rows due to ZOH flats. From clean 6C heats $\mathcal{H}_{\mathrm{6C}}^{\mathrm{clean}} = \{h \in \mathrm{6C} : \eta_{\mathrm{nom}}^{(h)} \ge \eta_{\mathrm{crit}}\}$, steps $\Delta V_j = V_{\mathrm{O}_2,j+1} - V_{\mathrm{O}_2,j}$, and midpoints $\bar{V}_j = \frac{1}{2}(V_{\mathrm{O}_2,j} + V_{\mathrm{O}_2,j+1})$, we take median slowness $\mathrm{d}t/\mathrm{d}V$ in $50\;\mathrm{m}^3$ bins and project excess time onto the monotone cone via \textbf{PAVA}:
+On \texttt{Att05}, counting rows at $0.5\;\mathrm{s}$ each makes off-gas oxygen look half as large as on the other nine runs ($\eta_{\mathrm{nom}}=3.05 < \eta_{\mathrm{crit}}=4.05$ vs.\ $\ge 5.46$ elsewhere, invariant on $[3.20,5.30]$), and \texttt{Att06} shows a fake $11.76\;\mathrm{m^3/s}$ $20$-row jump across its $22\;\mathrm{s}$ freeze ($> Q_{\mathrm{burst,crit}}=9.60$ vs.\ $\le 8.08\;\mathrm{m^3/s}$, invariant on $[8.20,11.50]$; Figure~\ref{fig:l0_traps_pava}a--b). All $8$ regular runs therefore stay on $t_{\mathrm{phys,seg}}(k) = 0.5\,k\;\mathrm{s}$ (zero $\mathrm{O}_2$ dependency), while \texttt{Att06} rows $155$--$198$ use its clean $[210,330]$ pace ($t_{\mathrm{pri,end}}=687.76\;\mathrm{s}$). What happens if we scale $V_{\mathrm{O}_2}$ straight to time on \texttt{Att05}? Flat PLC rows create $\Delta t_i < 0.5\;\mathrm{s}$ on $40.9\%$ of steps! Using clean 6C runs $\mathcal{H}_{\mathrm{6C}}^{\mathrm{clean}}$, steps $\Delta V_j$, and midpoints $\bar{V}_j$ in $50\;\mathrm{m}^3$ bins, \textbf{PAVA} enforces $\Delta t_i \ge 0.5\;\mathrm{s}$:
 \begin{equation}
 s_{\mathrm{6C}}(V) = \operatorname{median}_{h\in \mathcal{H}_{\mathrm{6C}}^{\mathrm{clean}}}\!\left(\frac{\mathrm{d}t^{(h)}}{\mathrm{d}V^{(h)}}\right), \qquad
 e_{\mathrm{raw},i} = \sum_{j=0}^{i-1} \Delta V_j \, s_{\mathrm{6C}}(\bar{V}_j) - 0.5\,i,
@@ -76,99 +65,113 @@ e_{\mathrm{raw},i} = \sum_{j=0}^{i-1} \Delta V_j \, s_{\mathrm{6C}}(\bar{V}_j) -
 \min_{0 = e_0 \le e_1 \le \dots \le e_{n-1}} \sum_{i=0}^{n-1} \big(e_i - e_{\mathrm{raw},i}\big)^2 \quad\Longrightarrow\quad t_{\mathrm{phys,seg}}(i) = 0.5\,i + e_i.
 \label{eq:pava_proj}
 \end{equation}
-Here $\Delta t_i = 0.5 + (e_i - e_{i-1}) \ge 0.5\;\mathrm{s}$ holds everywhere (\texttt{Att05}'s $23$-row reblow uses \texttt{Att07}'s reblow slowness $1/2.776\;\mathrm{s}/\mathrm{m}^3$). Across $10$ random $47\%$-drop seeds under $5$-fold LOHO on the $5$ clean 6C heats ($50$ runs, Fig.~\ref{fig:l0_traps_pava}c), Eq.~\eqref{eq:pava_proj} achieves $\mathrm{RMSE} = 8.52\;\mathrm{s}$ ($\mathrm{SD}=3.71\;\mathrm{s}$), $\min\Delta t = 0.5000\;\mathrm{s}$, and restores \texttt{Att05} $K_{\mathrm{gas}} = 5.6769 \in [5.45, 6.55]$ (Fig.~\ref{fig:l0_traps_pava}a).
-
-\paragraph{Track 2: Diagnostic PLC Clock ($t_{\mathrm{plc,diag}}$).}
-Projected from zero-drop heats (\texttt{Att01}, \texttt{Att09}) via Eq.~\eqref{eq:pava_proj}, $t_{\mathrm{plc,diag}}$ flags $20$-row windows squeezed by $>15\%$, locating micro-drops in \texttt{Att02} ($8.67\%$) and \texttt{Att06} ($7.15\%$) for Problem~2 soft-anchor weighting.
+Across $50$ runs ($5$-fold LOHO $\times 10$ seeds at $47\%$ drops, Figure~\ref{fig:l0_traps_pava}c; \texttt{Att05} reblow uses \texttt{Att07} pace $1/2.776\;\mathrm{s/m^3}$), PAVA gets $\mathrm{RMSE}=8.52\;\mathrm{s}$ ($\mathrm{SD}=3.71\;\mathrm{s}$), $50/50$ $\min\Delta t = 0.500\;\mathrm{s}$, and $K_{\mathrm{gas}} = 5.6769$. Track~2 $t_{\mathrm{plc,diag}}$ (fit on zero-drop \texttt{Att01} and \texttt{Att09}) marks $>15\%$ squeezed $20$-row windows in \texttt{Att02} and \texttt{Att06} for Problem~2 soft weights.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{figures/fig_l0_01_traps_and_pava_clock.pdf}
-    \caption{\textbf{Stage-0 plant artifact screening and label-free PAVA physical clock audit.} \textbf{a}, Oxygen-balance check across all ten heats: nominal $\eta_{\mathrm{nom}} = 3.05 < \eta_{\mathrm{crit}} = 4.05$ catches globally decimated \texttt{Att05} (\texttt{A05}), while PAVA restores \texttt{Att05} ($3.05 \to 5.68$) and stall-repaired \texttt{Att06} ($5.57 \to 5.63$) so all ten heats sit inside $[5.46, 6.53]$ (mean $5.94$). \textbf{b}, Phase-plane routing of $20$-row apparent oxygen burst flow vs.\ diagnostic drop rate ($10/10$ exact route match with zero heat IDs), separating the $8$ regular heats (\texttt{Keep} $0.5\,k\;\mathrm{s}$), localized stall repair on \texttt{Att06} ($11.76 > 9.60\;\mathrm{m^3/s}$), and global PAVA on \texttt{Att05} ($48.7\%$). \textbf{c}, $5$-fold LOHO clock validation across $10$ random $47\%$-drop seeds per clean 6C heat ($50$ runs: mean $\mathrm{RMSE}=8.52\;\mathrm{s}$, $50/50$ $\min\Delta t = 0.500\;\mathrm{s}$). \textbf{d}, Per-heat frozen Raman register rows (up to $89$ rows / $6.09\%$ on \texttt{Att10}) and exact post-turndown reblow cuts ($\star$ at \texttt{Att05} row $751$ and \texttt{Att07} row $1434$; $0/44$ mid-blow false triggers).}
+    \caption{\textbf{Stage-0 artifact check and PAVA clock.} \textbf{a}, $\eta_{\mathrm{nom}} \to K_{\mathrm{gas}}$ (\texttt{A05}: $3.05\to 5.68$, \texttt{A06}: $5.57\to 5.63$); \textbf{b}, $20$-row $Q_{\mathrm{O}_2}$ routing ($10/10$); \textbf{c}, $50$-run LOHO ($\mathrm{RMSE}=8.52\;\mathrm{s}$); \textbf{d}, Freeze \& reblow cuts ($0/44$ false).}
     \label{fig:l0_traps_pava}
 \end{figure}
 
-\subsection{Lining Up Converter Wavelengths and Masking Stuck Gas Rows}
+\subsection{Lining Up Wavelengths and Masking Stuck Gas Rows}
 \label{subsec:nist_calib}
 
-\paragraph{One-Offset NIST Wavelength Shift.}
-Fitting a two-parameter line across Na\,I ($589.294\;\mathrm{nm}$) and the close K\,I pair ($\lambda_{\mathrm{NIST}} = 766.490, 769.896\;\mathrm{nm}$, just $3.406\;\mathrm{nm}$ apart) acts like a long lever and warps the UV edge ($341.5\;\mathrm{nm}$) by up to $-0.551\;\mathrm{nm}$ (Fig.~\ref{fig:l0_nist_grid}b). A single shift $\lambda_{\mathrm{cal}} = \lambda_{\mathrm{raw}} + b_h$ avoids that lever completely. On each heat's $85$th-percentile unsaturated late-blow spectrum ($[0.45\,T_{\mathrm{pri}}, T_{\mathrm{pri}}]$), we locate raw peaks $\hat{\lambda}_{\mathrm{raw},\ell}$ for $\mathcal{L}=\{\mathrm{Na}_{589}, \mathrm{K1}_{766}, \mathrm{K2}_{770}\}$ by continuum subtraction and 3-point parabolic fits ($\varepsilon_\ell \equiv \hat{\lambda}_{\mathrm{raw},\ell} - \lambda_{\mathrm{NIST},\ell}$), averaging $L_\infty$ minimax with the $L_2$ mean so the K pair near the $\mathrm{O}_2$ A-band cannot dominate:
+Fitting both slope and offset across Na\,I ($589.294\;\mathrm{nm}$) and close K\,I ($766.490, 769.896\;\mathrm{nm}$, $3.406\;\mathrm{nm}$ apart) bends the UV end ($341.5\;\mathrm{nm}$) by $-0.551\;\mathrm{nm}$! Using one shift $\lambda_{\mathrm{cal}} = \lambda_{\mathrm{raw}} + b_h$ on each run's $85$th-percentile unclipped $[0.45\,T_{\mathrm{pri}}, T_{\mathrm{pri}}]$ curve ($\varepsilon_\ell \equiv \hat{\lambda}_{\mathrm{raw},\ell} - \lambda_{\mathrm{NIST},\ell}$ for $\mathcal{L}=\{\mathrm{Na}_{589}, \mathrm{K1}_{766}, \mathrm{K2}_{770}\}$):
 \begin{equation}
-\lambda_{\mathrm{cal}} = \lambda_{\mathrm{raw}} + b_h, \qquad b_h = -\frac{1}{4}\!\left(\min_{\ell\in\mathcal{L}} \varepsilon_\ell + \max_{\ell\in\mathcal{L}} \varepsilon_\ell\right) - \frac{1}{2|\mathcal{L}|}\sum_{\ell\in\mathcal{L}}\varepsilon_\ell.
+\lambda_{\mathrm{cal}} = \lambda_{\mathrm{raw}} + b_h, \qquad b_h = -\frac{1}{4}\!\left(\min_{\ell\in\mathcal{L}} \varepsilon_\ell + \max_{\ell\in\mathcal{L}} \varepsilon_\ell\right) - \frac{1}{2|\mathcal{L}|}\sum_{\ell\in\mathcal{L}}\varepsilon_\ell,
 \label{eq:nist_shift}
 \end{equation}
-Figure~\ref{fig:l0_nist_grid}a--b shows the clean hardware split: 6B shifts by $+0.6062$ to $+0.7518\;\mathrm{nm}$ and 6C by $-0.0507$ to $+0.0320\;\mathrm{nm}$, holding composite 3-line bias $\le 0.0252\;\mathrm{nm}$ and max single-line error $\le 0.1805\;\mathrm{nm}$.
-
-\paragraph{Shared Interior Grid and Stuck-Register Mask.}
-After shifting, dead columns $j \in \{0,1,2\}$ end at $\le 342.04\;\mathrm{nm}$ on 6B and pixel $2046$ stops near $1023.3\;\mathrm{nm}$ on 6C. Choosing a $1360$-channel interior grid avoids edge extrapolation on both vessels (Fig.~\ref{fig:l0_nist_grid}c--d):
+shifts 6B by $+0.6062\text{--}+0.7518\;\mathrm{nm}$ and 6C by $-0.0507\text{--}+0.0320\;\mathrm{nm}$ ($|\text{bias}| \le 0.0252\;\mathrm{nm}$, max error $\le 0.1805\;\mathrm{nm}$; Figure~\ref{fig:l0_nist_grid}a--b). Because dead columns $0..2$ end $\le 342.04\;\mathrm{nm}$ on 6B and col $2046$ ends near $1023.3\;\mathrm{nm}$ on 6C, our $1360$-pixel interior grid avoids edge guesswork (Figure~\ref{fig:l0_nist_grid}c--d):
 \begin{equation}
 \Lambda_{\mathrm{com}} = \big\{343.0 + 0.50\,m \;\big|\; m = 0, 1, \dots, 1359\big\} \subset [343.0,\, 1022.5]\;\mathrm{nm},
 \label{eq:common_wl}
 \end{equation}
-keeping $\ge 0.582\;\mathrm{nm}$ clearance above col $3$ on 6B ($342.418\;\mathrm{nm}$ on \texttt{Att04}) and $\ge 0.752\;\mathrm{nm}$ below col $2046$ on 6C ($1023.252\;\mathrm{nm}$ on \texttt{Att06}). During active gas flow ($C_{\mathrm{tot}} > 2.0\;\mathrm{m}^3/\mathrm{s}$), stuck Raman rows (Fig.~\ref{fig:l0_traps_pava}d) are masked whenever both gases stay within $0.021\;\mathrm{m}^3/\mathrm{s}$ ($|\Delta|\le 0.015$) for $\ge 3.5\;\mathrm{s}$ ($\ge 5$ rows), or one gas holds $\Delta=0.00$ for $\ge 5.0\;\mathrm{s}$ ($\ge 6$ rows) while the other moves $>0.10\;\mathrm{m}^3/\mathrm{s}$.
+leaving $\ge 0.582\;\mathrm{nm}$ UV room above col $3$ and $\ge 0.752\;\mathrm{nm}$ NIR room below col $2046$. When $C_{\mathrm{tot}} > 2.0\;\mathrm{m}^3/\mathrm{s}$, stuck Raman rows are masked if both gases move $\le 0.021\;\mathrm{m}^3/\mathrm{s}$ ($|\Delta|\le 0.015$) for $\ge 3.5\;\mathrm{s}$ ($\ge 5$ rows), or one gas holds $\Delta=0.00$ for $\ge 5.0\;\mathrm{s}$ ($\ge 6$ rows) while the other moves $>0.10\;\mathrm{m}^3/\mathrm{s}$.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{figures/fig_l0_02_nist_wavelength_and_grid.pdf}
-    \caption{\textbf{Single-offset NIST atomic calibration and interior 1360-channel wavelength grid $\Lambda_{\mathrm{com}}$.} \textbf{a}, Fitted minimax--mean grating shift $b_h$ separating Converter~6B ($+0.61$ to $+0.75\;\mathrm{nm}$) from Converter~6C ($-0.05$ to $+0.03\;\mathrm{nm}$). \textbf{b}, Post-calibration composite 3-line $|\text{bias}| \le 0.0252\;\mathrm{nm}$ and worst single-line residual $\le 0.1805\;\mathrm{nm}$ across all ten heats (inside the $0.20\;\mathrm{nm}$ gate, avoiding the $0.551\;\mathrm{nm}$ UV lever warp of 2-parameter fits). \textbf{c}, Safety margins separating $\Lambda_{\mathrm{com}}=[343.0, 1022.5]\;\mathrm{nm}$ from column $j=3$ ($\ge 0.582\;\mathrm{nm}$) and column $j=2046$ ($\ge 0.752\;\mathrm{nm}$). \textbf{d}, Discrete peak-lock check on $\Lambda_{\mathrm{com}}$ ($\Delta\lambda = 0.50\;\mathrm{nm}$): unshifted 6B $\mathrm{Na}$ peaks sit $-0.55$ to $-1.04\;\mathrm{nm}$ below NIST, whereas after adding $b_h$ all $10/10$ heats lock $\mathrm{Na}\in[589.0, 589.5]\;\mathrm{nm}$ and $\mathrm{K}_1\in[766.5, 767.0]\;\mathrm{nm}$ inside one grid bin.}
+    \caption{\textbf{NIST calibration and $1360$-ch grid $\Lambda_{\mathrm{com}}$} (Table~\ref{tab:pava_nist_audit}). \textbf{a}, Shift $b_h$; \textbf{b}, 3-line $|\text{bias}|\le 0.0252\;\mathrm{nm}$, max $\le 0.1805\;\mathrm{nm}$; \textbf{c}, UV/NIR margins ($\ge 0.582 / 0.752\;\mathrm{nm}$); \textbf{d}, $10/10$ $\mathrm{Na}/\mathrm{K}_1$ grid lock.}
     \label{fig:l0_nist_grid}
 \end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Label-free clock trigger metrics, 10-seed LOHO PAVA errors, and NIST common-grid bounds across all $10$ heats.}
+\label{tab:pava_nist_audit}
+\footnotesize
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Heat & $\eta_{\mathrm{nom}}$ & Max $Q_{20}$ & Lost Fr. & LOHO RMSE / SD & Max $|\hat{t}-t|$ & $|\text{Bias}|_3$ (nm) & Max Err (nm) & $\lambda_{\mathrm{cal}}(3) / \lambda_{\mathrm{cal}}(2046)$ & Grid $\mathrm{Na} / \mathrm{K}_1$ \\
+\midrule
+Att01 (\texttt{6B03205}) & 6.4237 & 6.901  & 8.8  & -- / --       & --    & 0.0103 & 0.1196 & 342.272 / 1028.569 & 589.0 / 766.5 \\
+Att02 (\texttt{6B03206}) & 5.4606 & 8.079  & 13.7 & -- / --       & --    & 0.0008 & 0.1255 & 342.329 / 1028.626 & 589.0 / 766.5 \\
+Att03 (\texttt{6B03270}) & 6.5263 & 7.695  & 12.1 & -- / --       & --    & 0.0038 & 0.0735 & 342.414 / 1028.711 & 589.0 / 766.5 \\
+Att04 (\texttt{6B03271}) & 5.7935 & 7.399  & 10.8 & -- / --       & --    & 0.0050 & 0.0503 & 342.418 / 1028.715 & 589.5 / 766.5 \\
+Att05 (\texttt{6C02057}) & \textbf{3.0502} & \textbf{14.376} & \textbf{39.9} & \textbf{8.52} / 3.71 & -- & 0.0055 & 0.1096 & 340.527 / 1023.318 & 589.5 / 766.5 \\
+Att06 (\texttt{6C02058}) & 5.5723 & \textbf{11.763} & \textbf{29.0} & 9.14 / 0.14  & 17.95 & 0.0252 & 0.1805 & 340.461 / 1023.252 & 589.5 / 767.0 \\
+Att07 (\texttt{6C02059}) & 5.8551 & 7.612  & 11.7 & 2.44 / 0.04   & 5.98  & 0.0106 & 0.1367 & 340.512 / 1023.303 & 589.5 / 767.0 \\
+Att08 (\texttt{6C02060}) & 5.9642 & 7.247  & 10.2 & 6.78 / 0.07   & 12.25 & 0.0024 & 0.1425 & 340.544 / 1023.335 & 589.5 / 766.5 \\
+Att09 (\texttt{6C02107}) & 6.3715 & 7.003  & 9.2  & 12.87 / 0.09  & 17.39 & 0.0005 & 0.1107 & 340.483 / 1023.274 & 589.5 / 767.0 \\
+Att10 (\texttt{6C02108}) & 5.7356 & 7.929  & 13.0 & 11.36 / 0.11  & 18.71 & 0.0049 & 0.1138 & 340.502 / 1023.293 & 589.5 / 766.5 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \section{Model Assumptions and Nomenclature}
 \label{sec:assumptions_nomenclature}
 
-\subsection{Core Physical Assumptions}
+\subsection{Five Practical Assumptions}
 \label{subsec:assumptions}
 
 \begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
-    \item \textbf{Low-Dimensional Flame Light + Sparse Faults:} Clean mouth spectra $I(t,\lambda)$ sit on a low-rank thermal-continuum plus alkali-line subspace; pixel shot-noise variance grows with signal brightness, while dead pixels, cosmic rays, dust blackouts, and slag sparks hit sparse subsets of $(t,\lambda)$.
-    \item \textbf{Shared 6C Blow Pace and $0.5\;\mathrm{s}$ Hardware Floor:} Main blows on Converter~6C share a median oxygen slowness profile $s_{\mathrm{6C}}(V)$, and logged rows never arrive faster than the $0.5\;\mathrm{s}$ sampling clock ($\Delta t_{\mathrm{phys}} \ge 0.5\;\mathrm{s}$).
-    \item \textbf{Exact Flow--Volume Integral Link:} Blown oxygen and off-gas totals are exact time integrals of non-negative flow rates, so $Q_{\mathrm{O}_2}(t) = \mathrm{d}\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}/\mathrm{d}t_{\mathrm{phys}} \ge 0$ holds throughout each blow segment.
-    \item \textbf{Plug-Flow Duct Sweep Plus Analyzer Mixing:} Off-gas pushes through an effective $\mathrm{O}_2$-scaled hood volume $V_{\mathrm{eff}}$ at rate $Q_{\mathrm{base}}+Q_{\mathrm{O}_2}(t)$ before sample-line delay $\tau_{\mathrm{inst}}$ and mixing time $T_m$, so blowing harder always shortens travel time ($\mathrm{d}\tau_{\mathrm{dead}}/\mathrm{d}Q_{\mathrm{O}_2} < 0$).
-    \item \textbf{Past-Only Inputs and Whole-Heat Holdout:} At blow time $t$, live prediction uses only frames up to $t$ (plus already-finished Raman pulses $\le t$), and every basis, gate, and shrinkage weight is learned strictly on the training heats.
+    \item Clean flame light $I(t,\lambda)$ uses a low-rank heat-plus-$\mathrm{Na}/\mathrm{K}$ basis; pixel shot noise grows with brightness, while dead columns, cosmic hits, dust drops, and sparks hit small spots of $(t,\lambda)$.
+    \item Main blows on Furnace~6C follow a common median pace $s_{\mathrm{6C}}(V)$, and recorded rows never arrive faster than one $0.5\;\mathrm{s}$ tick ($\Delta t_{\mathrm{phys}} \ge 0.5\;\mathrm{s}$).
+    \item Blown oxygen and off-gas volumes equal the time integrals of non-negative flows, $Q_{\mathrm{O}_2}(t) = \mathrm{d}\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}/\mathrm{d}t_{\mathrm{phys}} \ge 0$ inside each blow part.
+    \item Gas pushes through pipe volume $V_{\mathrm{eff}}$ at speed $Q_{\mathrm{base}}+Q_{\mathrm{O}_2}(t)$, travels down sample line $\tau_{\mathrm{inst}}$, and mixes in $T_m$, so higher oxygen speed always shortens wait ($\mathrm{d}\tau_{\mathrm{dead}}/\mathrm{d}Q_{\mathrm{O}_2} < 0$).
+    \item Prediction at second $t$ uses only frames $\le t$ (plus finished Raman checks $\le t$), and all bases, gates, and tree weights are fit on training runs alone.
 \end{enumerate}
 
 \subsection{Nomenclature}
 \label{subsec:nomenclature}
 
-Table~\ref{tab:nomenclature} lists the main symbols and units used across all four modeling stages.
+Table~\ref{tab:nomenclature} lists our main symbols and units across all four steps.
 
 \begin{table}[htbp]
 \centering
-\caption{Unified Mathematical Nomenclature Across Preprocessing and Problems 1--3.}
+\caption{Symbol bounds across Converter~6B (\texttt{Att01}--\texttt{Att04}) and Converter~6C (\texttt{Att05}--\texttt{Att10}).}
 \label{tab:nomenclature}
 \footnotesize
-\renewcommand{\arraystretch}{1.02}
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}llX@{}}
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccl@{}}
 \toprule
-Symbol & Unit & Physical and Mathematical Meaning \\
+Symbol & Unit & 6B Min--Max & 6C Min--Max & 10-Heat / Fixed & Tag \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{Unified Physical Coordinates and Preprocessing}} \\
-$T,\, T_{\mathrm{pri}},\, s$ & frames, -- & Total row count, primary-blow row count, and segment index ($s\in\{0,1\}$) \\
-$t_{\mathrm{nom}},\, t_{\mathrm{phys,seg}},\, t_{\mathrm{plc,diag}}$ & s & Nominal $0.5\;\mathrm{s}$ clock, causal segment clock ($\Delta t \ge 0.5\;\mathrm{s}$), and diagnostic PLC clock \\
-$s_{\mathrm{6C}}(V),\, e_i$ & $\mathrm{s/m^3}$, s & Converter-6C median oxygen slowness prior and PAVA-projected excess time \\
-$\lambda_{\mathrm{raw}},\, \lambda_{\mathrm{cal}},\, b_h,\, \Lambda_{\mathrm{com}}$ & nm & Raw wavelength, NIST-calibrated wavelength, heat shift, and $1360$-ch interior grid \\
-$V_{\mathrm{O}_2,\mathrm{seg}},\, K_{\mathrm{gas}}$ & $\mathrm{m}^3$, -- & Segment-relative net blown oxygen and empirical off-gas oxygen-balance factor \\
+$T / T_{\mathrm{pri}} / s$ & rows & $1311\text{--}1479 / 0$ & $752\text{--}1461 / 120$ & $775\text{--}1555$ & Rows / part \\
+$t_{\mathrm{nom}} / t_{\mathrm{phys,seg}}$ & s & $655.0\text{--}739.0$ & $375.5\text{--}730.0 / 730.0$ & $\Delta t_i \ge 0.500$ & Clocks \\
+$s_{\mathrm{6C}}(V) / e_i$ & $\mathrm{s/m^3}$, s & $0.18\text{--}0.35 / 0.0$ & $0.17\text{--}0.38 / 340.7$ & $\mathrm{RMSE}=8.52\;\mathrm{s}$ & PAVA \\
+$\lambda_{\mathrm{raw}} / b_h$ & nm & $+0.6062\text{--}+0.7518$ & $-0.0507\text{--}+0.0320$ & $\Lambda_{\mathrm{com}}: 1360$ & Grating \\
+$V_{\mathrm{O}_2,\mathrm{seg}} / K_{\mathrm{gas}}$ & $\mathrm{m}^3$, -- & $5.4606\text{--}6.5263$ & $5.6339\text{--}6.3715$ & $\bar{K}_{\mathrm{gas}}=5.944$ & $\mathrm{O}_2$ ratio \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{Problem 1: Spectral Anomaly Cleaning and Continuous 3D Reconstruction}} \\
-$\hat{I}^{(s)}(t,\lambda),\, \mu^{(s)}(\lambda)$ & counts & Reconstructed piecewise $C^{1,2}$ spectral surface and segment mean spectrum \\
-$c_k^{(s)}(t),\, \psi_k(\lambda),\, K$ & counts, --, -- & $k$-th temporal loading trajectory, physical spectral basis mode, and subspace rank \\
-$\hat{\sigma}_j,\, D_{2,\mathrm{nu}},\, \mathbf{W},\, \eta_k$ & counts, $\mathrm{s}^{-2}$, --, $\mathrm{s}^4$ & Column noise scale, non-uniform 2nd divided-difference operator, edge weights, and tail penalty \\
-$\alpha_h,\, q_{\mathrm{surge},h},\, \Lambda_{\mathrm{NaK}}$ & --, --, nm & Blackout envelope factor, upward surge dispersion, and alkali doublet bands \\
+$\hat{I}^{(s)} / \mu^{(s)}$ & counts & $198.4\text{--}66412$ & $161.1\text{--}84920$ & $C^{1,2}$ surface & Intensity \\
+$K_{\mathrm{unw}} / K$ & -- & $92\text{--}111 / 12\text{--}15$ & $30\text{--}124 / 15\text{--}19$ & $50\%\text{--}87\%$ drop & Rank \\
+$\hat{\sigma}_{\mathrm{UV}} / \hat{\sigma}_{\mathrm{NIR}}$ & counts & $34.5\text{--}35.1 / 125.9$ & $34.5\text{--}37.5 / 178.6$ & $\eta_k\in[0.025,0.625]$ & Noise \\
+$q_{\mathrm{surge},h} / \alpha_h$ & -- & $0.337\text{--}0.462 / 0.380$ & $0.359\text{--}1.497 / 0.180$ & $\Lambda_{\mathrm{NaK}}: 589,767$ & Blackout \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{Problem 2: Variational Calculus, Variable-Flow Transport Delay, and Stoichiometry}} \\
-$\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}(t),\, \tilde{Q}_{\mathrm{O}_2}(t)$ & $\mathrm{m}^3$, $\mathrm{m^3/s}$ & \texttt{MPN}-reconstructed cumulative oxygen and analytical lance flow ($\mathrm{d}\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}/\mathrm{d}t$) \\
-$\tilde{\lambda},\, \delta,\, \phi_\delta(\cdot)$ & --, $\mathrm{m^3/s}$, -- & Step-normalized Pseudo-Huber TV weight, transition scale, and penalty kernel \\
-$\tilde{Q}_{\mathrm{CO}_2},\, \tilde{Q}_{\mathrm{CO}},\, C_{\mathrm{tot}}$ & $\mathrm{m^3/s}$ & Continuous $\mathrm{CO}_2$, $\mathrm{CO}$, and total carbon-gas flow rates ($Q_{\mathrm{CO}_2}+Q_{\mathrm{CO}}$) \\
-$\tilde{V}_{\mathrm{CO}_2},\, \tilde{V}_{\mathrm{CO}},\, \mathrm{PCR}$ & $\mathrm{m}^3$, -- & Quartic antiderivative off-gas volumes and post-combustion ratio $Q_{\mathrm{CO}_2}/C_{\mathrm{tot}}$ \\
-$V_{\mathrm{eff}},\, Q_{\mathrm{base}}$ & $\mathrm{m}^3$, $\mathrm{m^3/s}$ & Lance-$\mathrm{O}_2$-equivalent hood/duct volume and effective skirt air-ingress base flow \\
-$\tau_{\mathrm{inst}},\, \tau_{\mathrm{conv}},\, \tau_{\mathrm{dead}},\, T_m$ & s & Sample-line lag, convective hood/duct lag, total dead time, and analyzer mixing constant \\
+$\tilde{V}_{\mathrm{O}_2,\mathrm{seg}} / \tilde{Q}_{\mathrm{O}_2}$ & $\mathrm{m^3, m^3/s}$ & $0.157\text{--}0.684$ RMSE & $0.198\text{--}1.548$ RMSE & $\mathrm{KKT}\le 2.90\text{e-}9$ & \texttt{MPN} \\
+$\tilde{Q}_{\mathrm{CO}_2} / \tilde{Q}_{\mathrm{CO}}$ & $\mathrm{m^3/s}$ & $21.74 / 66.81$ max & $25.42 / 64.95$ max & $\tilde{\lambda}^*=0.025$ & Off-gas \\
+$V_{\mathrm{eff}} / Q_{\mathrm{base}} / T_m$ & $\mathrm{m^3, m^3/s, s}$ & $86.35 / 0.85 / 3.50$ & $86.35 / 0.85 / 3.50$ & $\tau_{\mathrm{inst}}=21.42\;\mathrm{s}$ & FOPDT \\
+$\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$ & s & $34.0\text{--}46.8$ & $34.2\text{--}48.4$ & $p=0.0020$ ($9/9$) & Dead lag \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{Problem 3: Sobolev Optical State and Hierarchical Empirical-Bayes Fusion}} \\
-$\psi_{\mathrm{VST}},\, S_\psi,\, R_\psi,\, g_{\mathrm{fire}}(t)$ & -- & Rocke--Durbin VST spectrum, Sobolev $W_2^2$ continuum ($\Lambda_c$), line residual, and flame gate \\
-$\tilde{p}_{\mathrm{burn}}(t),\, \hat{\pi}_g(t),\, \hat{\gamma}_{g,c}$ & -- & Dimensionless optical burn progress, causal vessel routing probability, and EB shrinkage weight \\
-$\widehat{Q}_{\mathrm{CO}}(t),\, \widehat{Q}_{\mathrm{CO}_2}(t),\, \Delta_{\mathrm{censor}}$ & $\mathrm{m^3/s}$, s & Real-time predicted off-gas flow rates and post-shutoff right-censored blind horizon \\
+$\psi_{\mathrm{VST}} / \Lambda_c / g_{\mathrm{fire}}$ & --, nm & $140.4\text{--}142.8$ $c_{\mathrm{VST}}$ & $138.0\text{--}150.1$ $c_{\mathrm{VST}}$ & $\Lambda_c=62.0\;\mathrm{nm}$ & Sobolev \\
+$\hat{\pi}_{\mathrm{6C}} / \hat{\gamma}_{g,c}$ & -- & $0.132\text{--}0.175$ & $0.777\text{--}0.833$ & $[0.333, 0.870]$ & MoE gate \\
+$\widehat{Q}_{\mathrm{CO}} / \widehat{Q}_{\mathrm{CO}_2}$ & $\mathrm{m^3/s}$ & $0.616\text{--}0.916$ $R^2$ & $0.889\text{--}0.935$ $R^2$ & $36.73\;\mathrm{s}$ lead & Output \\
 \bottomrule
-\end{tabularx}
+\end{tabular}%
+}
 \end{table}
