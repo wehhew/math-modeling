@@ -1,112 +1,84 @@
 % !Mode:: "TeX:UTF-8"
-%% Section VI: Problem 3 — Dual-Modal Causal Alignment and Real-Time Off-Gas Prediction
+%% Section 6: Problem 3 — Dual-Modal Causal Alignment and Real-Time Off-Gas Prediction
 
 \section{Problem 3: Dual-Modal Causal Alignment and Real-Time Off-Gas Prediction}
 \label{sec:q3}
 
-Building directly upon Layer-0 (Section~\ref{sec:foundation}), the pulsation-preserving continuous 3D flame spectrum $\hat{I}^{(s)}(t,\lambda)$ from Problem~1 (Section~\ref{sec:q1_model}), and the mass-conserving variable-flow transport-delay contract from Problem~2 (Section~\ref{sec:q2_model}), Problem~3 addresses real-time estimation of converter off-gas flow rates ($Q_{\mathrm{CO}}(t)$ and $Q_{\mathrm{CO}_2}(t)$) from flame emission spectra, resolves inter-heat divergence (\emph{Important Note}), proves bidirectional dual-modal complementarity, and establishes a delayed-causal probe-scheduling protocol via our \textbf{Physics-Informed Functional Representation and Hierarchical Empirical-Bayes Mixture-of-Experts (\texttt{H-EB-MoE})} framework (\nolinkurl{src/q3/q3_core.py}, \texttt{seed = 2026}, pure \texttt{NumPy}/\texttt{SciPy}).
+Building upon the unified physical coordinates (Section~\ref{sec:foundation}), the pulsation-preserving continuous 3D flame spectrum $\hat{I}^{(s)}(t,\lambda)$ from Problem~1 (Section~\ref{sec:q1_model}), and the mass-conserving variable-flow transport-delay law from Problem~2 (Section~\ref{sec:q2_model}), Problem~3 estimates converter off-gas volumetric flow rates ($Q_{\mathrm{CO}}(t)$ and $Q_{\mathrm{CO}_2}(t)$) in real time from furnace-mouth flame spectra, resolves inter-heat divergence (the problem statement's \emph{Important Note}), quantifies bidirectional dual-modal complementarity, and establishes a delayed-arrival intermittent probe-scheduling protocol via our \textbf{Physics-Informed Functional Representation and Hierarchical Empirical-Bayes Mixture-of-Experts (\texttt{H-EB-MoE})} model.
 
-\subsection{Zero-Leakage Causal Prefix Filtration and Upstream Contract Coupling}
+\subsection{Zero-Leakage Causal Prefix Filtration and Upstream Delay Coupling}
 \label{subsec:q3_causality}
 
-\paragraph{Strict Prefix Filtration ($\mathcal{F}_t$) and Oxygen-Free Main-Blow Constraint.}
-At current primary-blow or reblow segment time $t$, online prediction obeys the causal prefix filtration $\mathcal{F}_t$:
+\paragraph{Strict Prefix Filtration ($\mathcal{F}_t$) and Pure-Spectral Main-Blow Constraint.}
+At current primary-blow or reblow segment time $t$, online estimation must obey the causal prefix filtration $\mathcal{F}_t$:
 \begin{equation}
 \big(\widehat{Q}_{\mathrm{CO}}(t),\, \widehat{Q}_{\mathrm{CO}_2}(t)\big)
-= \mathcal{M}_\theta\!\left(\big\{\hat{I}^{(s)}(u,\lambda)\big\}_{u \le t},\; \{u\}_{u \le t},\; \big\{y_{\mathrm{probe}}(u)\big\}_{u \le t_{\mathrm{avail}}(t)}\right),
+= \mathcal{M}_\theta\!\left(\big\{\hat{I}^{(s)}(u,\lambda)\big\}_{u \le t},\; \{u\}_{u \le t},\; \mathcal{P}_{\le t}\right),
 \label{eq:q3_filtration}
 \end{equation}
-under four non-negotiable leakage barriers enforced by automated gate \texttt{Q3-G1}:
+where \textbf{throughout pure-spectral real-time sensing (Sections~\ref{subsec:q3_causality}--\ref{subsec:q3_loho_results}, $0\%$ probe duty), $\mathcal{P}_{\le t} = \varnothing$ (zero test-heat Raman measurements are used)}; $\mathcal{P}_{\le t}$ contains completed micro-pulses $\{y_{\mathrm{probe}}(u)\}_{u \le t_{\mathrm{avail}}(t)}$ \emph{only} in Section~\ref{subsec:q3_probe}'s intermittent probe-lifespan extension. Four strict leakage barriers hold across all evaluations:
 \begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
-    \item \textbf{Zero Future-Frame or Oxygen Leakage:} Neither future spectra ($u>t$), nor test-heat oxygen signals ($V_{\mathrm{O}_2}$, $Q_{\mathrm{O}_2}$), nor test-heat converter vessel labels (\texttt{6B} vs.\ \texttt{6C}) enter inference. To eliminate any subtle $V_{\mathrm{O}_2}$-clock confounding on frame-dropped heats, our orthogonal clock audit evaluates both the upstream timeline $t_{\mathrm{phys,seg}}$ and a $100\%$ packet- and $\mathrm{O}_2$-free nominal step ($\Delta t_{\mathrm{nom}} = 0.5\;\mathrm{s}$) on matched axes.
-    \item \textbf{Exact-Zero Flameout Safety:} Multiplicative active-flame gating guarantees exact $0.0000\;\mathrm{m^3/s}$ output for both $\widehat{Q}_{\mathrm{CO}}$ and $\widehat{Q}_{\mathrm{CO}_2}$ whenever the converter goes dark (e.g., an emergency oxygen shutoff at $t=250\;\mathrm{s}$), eliminating the $34.70\text{--}39.81\;\mathrm{m^3/s}$ positive flow hallucinations produced by wall-clock baselines.
-    \item \textbf{Frame-by-Frame Causal Streaming Equivalence:} To verify that Problem~1's segment-wide surface reconstruction introduces no acausal future-frame advantage, \nolinkurl{causal_streaming_q1_adapter} performs online NIST $\mathrm{Na}/\mathrm{K}$ translation shrunk toward the ungrouped training-fold mean $\bar{b}_{\mathrm{train}}$ using only frames $\le t_i$, spatial $383.29\;\mathrm{nm}$ repair, and causal zero-order hold across blackouts/flashes. Across 10-fold LOHO, streaming inference matches the continuous \texttt{Q1 v2.2} surface within $|\Delta \overline{R}^2_{\mathrm{CO}}| = 0.0138$ ($\overline{R}^2_{\mathrm{CO}} = 0.8794$ vs.\ $0.8656$; $\overline{R}^2_{\mathrm{CO}_2} = 0.7140$ vs.\ $0.7255$).
-    \item \textbf{Segment Reset on Discrete PLC Interlock:} Reblow segments ($s=1$ in \texttt{Att05}, \texttt{Att07}) reset causally when the discrete lance-on interlock restarts, rather than using a continuous post-turndown wall clock.
+    \item \textbf{Strict Causality and Clock-Isolation Audit:} Neither future spectra ($u>t$), nor test-heat converter labels (\texttt{6B} vs.\ \texttt{6C}), nor test-heat off-gas signals enter main-blow inference. On all $8$ regular heats, $t_{\mathrm{phys,seg}}(k) = 0.5\,k\;\mathrm{s}$ uses zero test-heat oxygen; because packet-dropped \texttt{Att05} and \texttt{Att06} inherit upstream slowness-repaired $t_{\mathrm{phys,seg}}$ in the $73$-D primary model, our orthogonal clock audit also evaluates a $100\%$ $\mathrm{O}_2$- and timestamp-free $61$-D optical state directly on raw steps $\Delta t_{\mathrm{nom}} = 0.5\;\mathrm{s}$.
+    \item \textbf{Exact-Zero Flameout Safety:} Multiplicative active-flame gating enforces exact $0.0000\;\mathrm{m^3/s}$ output on both channels whenever the converter mouth goes dark (e.g., an emergency oxygen shutoff at $t=250\;\mathrm{s}$), eliminating the $34.70\text{--}39.81\;\mathrm{m^3/s}$ flow hallucinations produced by additive wall-clock baselines.
+    \item \textbf{Frame-by-Frame Causal Streaming Equivalence:} To verify that Problem~1's segment-level surface introduces no acausal future-frame advantage, we construct a causal frame-by-frame streaming filter performing online NIST $\mathrm{Na}/\mathrm{K}$ translation shrunk toward the ungrouped training-fold mean $\bar{b}_{\mathrm{train}}$ using only frames $\le t_i$, spatial $383.29\;\mathrm{nm}$ repair, and zero-order hold across blackouts/flashes. Across 10-fold LOHO on $t_{\mathrm{phys,seg}}$, streaming inference matches the Problem~1 surface within $|\Delta \overline{R}^2_{\mathrm{CO}}| = 0.0138$ ($\overline{R}^2_{\mathrm{CO}} = 0.8794$ vs.\ $0.8656$; $\overline{R}^2_{\mathrm{CO}_2} = 0.7140$ vs.\ $0.7255$).
+    \item \textbf{Lance-Restart Reblow Reset and Residual-Gas Prior:} Reblow segments ($s=1$ in \texttt{Att05}, \texttt{Att07}) reset causally upon lance restart (confirmed within $\le 2.0\;\mathrm{s}$ by elevated superheated-bath alkali emission). Because these brief reblows ($32.8\;\mathrm{s}$ and $59.5\;\mathrm{s}$) are shorter than or comparable to the $\approx 45.1\;\mathrm{s}$ low-flow duct dead time---so unshifted analyzer logs record residual duct gas ($\approx 0.3\text{--}0.5\;\mathrm{m^3/s}$)---segment $s=1$ outputs the training-fold reblow mean gated multiplicatively by $g_{\mathrm{fire}}(t)$.
 \end{enumerate}
 
-\paragraph{Coupling with Q1 Turbulence and Q2 Dynamic Delay Contract (\texttt{v2.3}).}
-Problem~3 ingests the unsmoothed Q1 surface (\texttt{smooth\_display=False}) to preserve high-frequency furnace-mouth pulsations and enforces \nolinkurl{q2_delay_q3_contract.json} (\texttt{schema\_version == "2.3"}, $\tau_{\mathrm{inst}} = 21.4166\;\mathrm{s}$, $V_{\mathrm{eff}} = 86.3476\;\mathrm{m^3}$, $Q_{\mathrm{base}} = 0.85\;\mathrm{m^3/s}$, $T_m = 3.5\;\mathrm{s}$). Inside each outer 10-fold LOHO split holding out heat $h_{\mathrm{out}}$, every training heat and the held-out target are paired uniformly via \texttt{fold\_params[$h_{\mathrm{out}}$]} forward volume inversion:
+\paragraph{Out-of-Fold Forward Volume Alignment and Right-Censored Tail Exclusion.}
+Problem~3 ingests the unsmoothed Problem~1 surface on $\Lambda_{\mathrm{com}}$ so high-frequency mouth pulsations above the analyzer cutoff remain intact. Inside each outer 10-fold LOHO split holding out heat $h_{\mathrm{out}}$, every training heat and the held-out target are paired uniformly using the out-of-fold Problem~2 parameter tuple $(\tau_{\mathrm{inst}}^{(-h_{\mathrm{out}})}, V_{\mathrm{eff}}^{(-h_{\mathrm{out}})}, Q_{\mathrm{base}}, T_m)$ via forward volume inversion (used solely to construct delay-aligned ground-truth targets, never as model inputs):
 \begin{equation}
-t_{\mathrm{analyzer}} = t_{\mathrm{mouth}} + \tau_{\mathrm{inst}} + \tau_{\mathrm{conv,fwd}}(t_{\mathrm{mouth}}), \qquad
-\int_{t_{\mathrm{mouth}}}^{t_{\mathrm{mouth}}+\tau_{\mathrm{conv,fwd}}} \big(Q_{\mathrm{base}} + Q_{\mathrm{O}_2}(s)\big)\,\mathrm{d}s = V_{\mathrm{eff}}.
+t_{\mathrm{analyzer}} = t_{\mathrm{mouth}} + \tau_{\mathrm{inst}}^{(-h_{\mathrm{out}})} + \tau_{\mathrm{conv,fwd}}(t_{\mathrm{mouth}}), \qquad
+\int_{t_{\mathrm{mouth}}}^{t_{\mathrm{mouth}}+\tau_{\mathrm{conv,fwd}}} \big(Q_{\mathrm{base}} + \tilde{Q}_{\mathrm{O}_2}(u)\big)\,\mathrm{d}u = V_{\mathrm{eff}}^{(-h_{\mathrm{out}})}.
 \label{eq:q3_q2_contract}
 \end{equation}
-Frames whose paired off-gas exits after primary shutoff ($t_{\mathrm{analyzer}} > T_{\mathrm{pri,end}}$, spanning $34.19\text{--}39.21\;\mathrm{s}$ in contract and $34.00\text{--}39.50\;\mathrm{s}$ on grid, mean $36.73\;\mathrm{s}$) are masked as \texttt{NaN} alongside Raman flatlines at $t_{\mathrm{analyzer}}$.
+End-of-blow frames whose paired off-gas exits after primary shutoff ($t_{\mathrm{analyzer}} > t_{\mathrm{pri,end}}$, spanning $34.19\text{--}39.21\;\mathrm{s}$ continuously and $34.00\text{--}39.50\;\mathrm{s}$ on the $0.5\;\mathrm{s}$ grid, mean $36.73\;\mathrm{s}$) are excluded as right-censored alongside frozen Raman intervals at $t_{\mathrm{analyzer}}$.
 
 \subsection{Three-Dimensional Dual-Modal Complementarity}
 \label{subsec:q3_complementarity}
 
-Flame spectroscopy and elbow Raman off-gas analysis form a physically dual pair whose weaknesses are mutually orthogonal~\cite{wu2026,hu2025}:
+Flame spectroscopy and elbow Raman off-gas analysis form a physically dual pair whose limitations are mutually orthogonal~\cite{wu2026,hu2025}:
 \begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
-    \item \textbf{Spectral Rescue of Off-Gas (Time, Frequency, and Endpoint Horizon):} Variable-flow duct transit delays analyzer readings by $35.7\text{--}48.0\;\mathrm{s}$; in Fig.~\ref{fig:q3_complementarity}(a) and Table~\ref{tab:q3_alignment}, Q2 volume-domain integral alignment slashes full-blow $\mathrm{CO}_2$ RMSE from $3.559\;\mathrm{m^3/s}$ (zero lag, $R^2=0.1757$) to $2.069\;\mathrm{m^3/s}$ ($R^2=0.7163$, Wilcoxon $p=0.00195$). Testing pure instantaneous $3.5\;\mathrm{s}$ spectra against each alignment operator's \emph{own} target in the $[15, 150]\;\mathrm{s}$ lance step-up window lowers self-target $\mathrm{CO}_2$ RMSE from $5.922$ (zero lag) and $5.029$ (constant lag) to $4.640\;\mathrm{m^3/s}$ ($p=0.00195 < 0.02$). Welch PSD across the eight uniform $2\;\mathrm{Hz}$ heats (Fig.~\ref{fig:q3_complementarity}(b)) shows that the Raman cell ($T_m = 3.5\;\mathrm{s}$, $f_c = 0.04547\;\mathrm{Hz}$) passes only $0.283\%$ of power above $f_c$ ($T < 22\;\mathrm{s}$) versus $81.29\%$ in mouth radiation—a \textbf{$287.7\times$} dynamic power advantage—while optical spectra remain live across the $36.73\;\mathrm{s}$ pre-turndown blind window.
-    \item \textbf{Off-Gas Rescue of Spectra (Extensive Molar Scale Anchor):} Optical normalization removes dust attenuation $\gamma_h(t)$ to yield an \emph{intensive} chemical state, whereas the slow Raman analyzer anchors absolute hood air-entrainment dilution and vessel-specific steady $\mathrm{PCR}$ in \emph{extensive} $\mathrm{m^3/s}$ units.
+    \item \textbf{Spectral Rescue of Off-Gas (Time, Frequency, and Endpoint Horizon):} Variable-flow duct transit delays analyzer readings by $35.7\text{--}48.0\;\mathrm{s}$ across the $72\;\mathrm{s}$ lance step (Fig.~\ref{fig:q3_complementarity}(a)). Welch power spectral density across the eight uniform $2\;\mathrm{Hz}$ heats (Fig.~\ref{fig:q3_complementarity}(b)) reveals that the Raman mixing cell ($T_m = 3.5\;\mathrm{s}$, $-3\;\mathrm{dB}$ roll-off $f_c = 1/(2\pi T_m) = 0.04547\;\mathrm{Hz}$) passes only $0.283\%$ of off-gas power above $f_c$ ($T < 22\;\mathrm{s}$) versus $81.29\%$ in mouth radiation---a \textbf{$287.7\times$} dynamic bandwidth advantage---while optical spectra remain live throughout the $36.73\;\mathrm{s}$ pre-turndown analyzer blind window.
+    \item \textbf{Off-Gas Rescue of Spectra (Extensive Molar Scale Anchor):} Optical normalization cancels multiplicative window fouling $\gamma_{\mathrm{foul},h}(t)$ to yield a dimensionless \emph{intensive} reaction state, whereas the slow Raman analyzer anchors absolute hood air-entrainment dilution and vessel-specific steady $\mathrm{PCR}$ in \emph{extensive} $\mathrm{m^3/s}$ units (quantified via 10-fold LOHO alignment ablation in Fig.~\ref{fig:q3_complementarity}(c) and Section~\ref{subsec:q3_sobolev}, Table~\ref{tab:q3_alignment}A).
 \end{itemize}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.84\textwidth]{figures/fig_q3_01_dual_modal_complementarity.png}
-    \caption{Three-dimensional dual-modal complementarity: (a) Q2 variable-flow integral alignment removing the $36\text{--}48\;\mathrm{s}$ transit delay across the $72\;\mathrm{s}$ lance step on \texttt{Att08}; (b) Welch PSD showing $81.29\%$ vs.\ $0.283\%$ high-frequency power above $f_c = 0.0455\;\mathrm{Hz}$ ($287.7\times$ ratio); (c) 10-fold LOHO alignment ablation and $[15, 150]\;\mathrm{s}$ self-target step-window RMSE ($p = 0.00195$).}
+    \includegraphics[width=0.78\textwidth]{figures/fig_q3_01_dual_modal_complementarity.png}
+    \caption{Three-dimensional dual-modal complementarity: (a) variable-flow integral alignment removing the $36\text{--}48\;\mathrm{s}$ transit delay across the $72\;\mathrm{s}$ lance step on \texttt{Att08}; (b) Welch PSD showing $81.29\%$ vs.\ $0.283\%$ high-frequency power above $f_c = 0.0455\;\mathrm{Hz}$ ($287.7\times$ ratio); (c) 10-fold LOHO alignment ablation and $[15, 150]\;\mathrm{s}$ self-target step RMSE (each delay operator scored against its own lag-aligned target on memoryless $3.5\;\mathrm{s}$ optical features; $p = 0.00195$).}
     \label{fig:q3_complementarity}
 \end{figure}
 
-\begin{table}[htbp]
-\centering
-\caption{Dual-Modal Alignment Ablation and Compact Three-Row Base-Learner Nonlinearity Selection (10-Fold LOHO).}
-\label{tab:q3_alignment}
-\footnotesize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-\multicolumn{7}{@{}l@{}}{\textbf{Panel A: Transport-Delay Alignment Operator Ablation (\nolinkurl{q3_complementarity_alignment_ablation.csv})}} \\
-\midrule
-Alignment Operator & Full $\overline{R}^2_{\mathrm{CO}}$ & Full $\overline{R}^2_{\mathrm{CO}_2}$ & Full $\mathrm{RMSE}_{\mathrm{CO}_2}$ & Step $[15,150]\mathrm{s}$ $\mathrm{RMSE}$ & Self-Target Step $\mathrm{RMSE}$ & Wilcoxon $p$ (vs.\ Zero / Const) \\
-\midrule
-No Alignment ($\tau = 0$)          & $0.8054$ & $0.1757$ & $3.559$ & $6.384$ & $5.922$ & -- / -- \\
-Out-of-Fold Constant Lag           & $\mathbf{0.8671}$ & $0.7141$ & $2.076$ & $1.714$ & $5.029$ & $0.00195$ / -- \\
-\textbf{Q2 Conserved Var-Flow Integral} & $0.8646$ & $\mathbf{0.7163}$ & $\mathbf{2.069}$ & $\mathbf{1.411}$ & $\mathbf{4.640}$ & $0.00195$ / $\mathbf{0.00195}$ \\
-\midrule
-\multicolumn{7}{@{}l@{}}{\textbf{Panel B: Compact 3-Row Base-Learner Nonlinearity Check on Identical Features (\nolinkurl{q3_base_learner_3row_selection.csv})}} \\
-\midrule
-Base-Learner Family & $\overline{R}^2_{\mathrm{CO}}$ & $\min R^2_{\mathrm{CO}}$ & $\overline{\mathrm{RMSE}}_{\mathrm{CO}}$ & $\overline{R}^2_{\mathrm{CO}_2}$ & $\min R^2_{\mathrm{CO}_2}$ & $\overline{\mathrm{RMSE}}_{\mathrm{CO}_2}$ / $\overline{R}^2_{C_{\mathrm{tot}}}$ \\
-\midrule
-Row 1: Weighted Functional Ridge (\texttt{FuncRidge}) & $0.8591$ & $\mathbf{0.6891}$ & $6.427$ & $0.6128$ & $0.1564$ & $2.453$ / $0.8911$ \\
-Row 2: Invariant-Subspace Mat\'ern-3/2 GPR (\texttt{GPR}) & $0.8452$ & $0.6325$ & $6.706$ & $0.6751$ & $0.2959$ & $2.210$ / $0.8908$ \\
-\textbf{Row 3: Vectorized Extra-Trees (\texttt{ExtraTrees})} & $\mathbf{0.8680}$ & $0.6076$ & $\mathbf{6.206}$ & $\mathbf{0.7250}$ & $\mathbf{0.3495}$ & $\mathbf{2.040}$ / $\mathbf{0.9059}$ \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\subsection{Sobolev Invariant Optical State, Zero-Label Routing, and Base-Learner Selection}
+\subsection{Sobolev Invariant Optical State, Zero-Label Routing, and Base-Learner Audit}
 \label{subsec:q3_sobolev}
 
 \paragraph{Rocke--Durbin VST and Sobolev $W_2^2$ Line--Continuum Separation.}
-Raw emission spectra exhibit multiplicative dust attenuation $\gamma_h(t)$ (up to $10\times$ flux loss in \texttt{Att06}, Fig.~\ref{fig:q3_sobolev}(a)) and Mie reddening across $435\text{--}1015\;\mathrm{nm}$ ($\Delta\lambda = 0.50\;\mathrm{nm}$). Calibrating CCD readout noise $\hat{\sigma}_{\mathrm{dark}}$ strictly from the first $\le 2.0\;\mathrm{s}$ ($\le 5$ frames) on UV dark columns ($343\text{--}390\;\mathrm{nm}$) sets $c_{\mathrm{VST}} = 4\hat{\sigma}_{\mathrm{dark}}$. Subtracting instantaneous UV dark median yields $J_h(t,\lambda) = \max(\hat{I}^{(s)}_h(t,\lambda) - \operatorname{med}_{\xi \in [343,390]}\hat{I}^{(s)}_h(t,\xi),\, 0)$, variance stabilization, and the multiplicative flameout gate:
+Raw emission spectra suffer multiplicative window fouling $\gamma_{\mathrm{foul},h}(t)$ (up to $10\times$ flux loss in \texttt{Att06}, Fig.~\ref{fig:q3_sobolev}(a)) and Mie reddening across the active incandescent band $435\text{--}1015\;\mathrm{nm}$ ($\Delta\lambda = 0.50\;\mathrm{nm}$, excluding clamped UV dark margins). Calibrating CCD readout noise $\hat{\sigma}_{\mathrm{dark}}$ strictly from the first $\le 2.0\;\mathrm{s}$ ($\le 5$ frames) on UV dark columns ($343\text{--}390\;\mathrm{nm}$) sets the Rocke--Durbin variance-stabilizing scale~\cite{rocke2001} $c_{\mathrm{VST}} = 4\hat{\sigma}_{\mathrm{dark}}$. Subtracting each frame's UV dark median yields $J_h(t,\lambda) = \max(\hat{I}^{(s)}_h(t,\lambda) - \operatorname{med}_{\xi \in [343,390]}\hat{I}^{(s)}_h(t,\xi),\, 0)$, the variance-stabilized spectrum, and the multiplicative flameout gate:
 \begin{equation}
 \psi_{\mathrm{VST}}(J_h) = \operatorname{arcsinh}\!\left(\frac{J_h}{2 c_{\mathrm{VST}}}\right), \qquad
 g_{\mathrm{fire}}(t) = \operatorname{clip}\!\left(\frac{\bar{J}_{[550,950]}(t) - 2.5\hat{\sigma}_{\mathrm{dark}}}{5\hat{\sigma}_{\mathrm{dark}}},\; 0,\; 1\right).
 \label{eq:q3_vst}
 \end{equation}
-For $J \gg c_{\mathrm{VST}}$, $\psi_{\mathrm{VST}}(\gamma_h J) \approx \psi_{\mathrm{VST}}(J) + \ln \gamma_h$ turns multiplicative soot attenuation into an additive offset. From the geometric-mean scale cutoff $\Lambda_c = 62.0\;\mathrm{nm}$ between $\mathrm{Na}/\mathrm{K}$ lines ($\mathrm{FWHM} \approx 1.8\;\mathrm{nm}$) and thermal continuum ($>200\;\mathrm{nm}$), the Sobolev $W_2^2$ filter $\kappa_\lambda = (\Lambda_c / (2\pi\Delta\lambda))^4 \approx 1.52\times 10^5$,
+For $J \gg c_{\mathrm{VST}}$, $\psi_{\mathrm{VST}}(\gamma_{\mathrm{foul},h} J) \approx \psi_{\mathrm{VST}}(J) + \ln \gamma_{\mathrm{foul},h}$ converts multiplicative soot attenuation into an additive offset. Choosing $\Lambda_c = 62.0\;\mathrm{nm}$ near the geometric midpoint ($\approx 60\;\mathrm{nm}$) between Voigt-broadened alkali doublet wings ($\sim 12\text{--}15\;\mathrm{nm}$ full base) and Planck/Mie continuum curvature ($\gtrsim 250\;\mathrm{nm}$), the Sobolev $W_2^2$ filter $\kappa_\lambda = (\Lambda_c / (2\pi\Delta\lambda))^4 \approx 1.52\times 10^5$,
 \begin{equation}
-S_\psi(t,\cdot) = \big(I + \kappa_\lambda D_2^\top D_2\big)^{-1}\psi_{\mathrm{VST}}(J_h(t,\cdot)), \qquad
+S_\psi(t,\cdot) = \big(\mathbf{I} + \kappa_\lambda D_2^\top D_2\big)^{-1}\psi_{\mathrm{VST}}(J_h(t,\cdot)), \qquad
 R_\psi(t,\lambda) = \psi_{\mathrm{VST}}(J_h(t,\lambda)) - S_\psi(t,\lambda),
 \label{eq:q3_sobolev}
 \end{equation}
-solves in $\mathcal{O}(W)$ via banded Cholesky, collapsing fouled \texttt{Att06} onto the normal \texttt{6C} manifold (Fig.~\ref{fig:q3_sobolev}(b)) and rescuing its out-of-sample $\mathrm{CO}_2$ prediction to $R^2_{\mathrm{CO}_2} = 0.8810$ ($R^2_{\mathrm{CO}} = 0.9240$).
+solves in $\mathcal{O}(W)$ via pentadiagonal Cholesky, collapsing fouled \texttt{Att06} onto the normal \texttt{6C} manifold (Fig.~\ref{fig:q3_sobolev}(b)) and rescuing its out-of-sample $\mathrm{CO}_2$ prediction to $R^2_{\mathrm{CO}_2} = 0.8810$ ($R^2_{\mathrm{CO}} = 0.9240$).
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.84\textwidth]{figures/fig_q3_02_sobolev_invariance_att06_rescue.png}
+    \includegraphics[width=0.78\textwidth]{figures/fig_q3_02_sobolev_invariance_att06_rescue.png}
     \caption{Sobolev $W_2^2$ optical invariance and \texttt{Att06} rescue: (a) raw intensity collapse and Mie reddening in fouled \texttt{Att06} vs.\ normal \texttt{6B}/\texttt{6C}; (b) aligned intrinsic line residuals $R_\psi$ after Rocke--Durbin VST and $\Lambda_c = 62\;\mathrm{nm}$ Sobolev stripping; (c) $10/10$ zero-label causal converter routing trajectories $\hat{\pi}_{\mathrm{6C}}(t)$.}
     \label{fig:q3_sobolev}
 \end{figure}
 
-\paragraph{Exact Variable-Step Causal Kernels, Burn Progress, and Zero-Label Routing.}
-Inside each training fold, Rayleigh--Ritz iteration extracts $10$ FPCA modes $\Phi_R$ on $R_\psi$ plus five atomic descriptors ($\mathrm{Na}\;589.3$, $\mathrm{K}_1\;766.5$, $\mathrm{K}_2\;769.9\;\mathrm{nm}$, $\mathrm{K}_1 - \mathrm{K}_2$, and $\|R_\psi\|_{\mathrm{RMS}}$), passed through exact piecewise-linear causal exponential kernels $\mathcal{L}_\tau$ at $\tau \in \{3.5, 14.0, 56.0\}\;\mathrm{s}$ ($\tau_1 = T_m = 3.5\;\mathrm{s}$ matching Q2 mixing \emph{once}) alongside normalized alkali integral $\tilde{\Phi}_{\mathrm{K}}(t)$ (`61D` pure optical state) and optical active-burn progress $\tilde{\tau}_{\mathrm{burn}}(t) = \int_0^t g_{\mathrm{fire}}(s)\,\mathrm{d}s / \bar{T}_{\mathrm{burn}}^{(-k)}$ with $10$ Gaussian bases (`73D` full representation). Projecting cumulative causal residuals onto the training-fold Fisher vector $\mathbf{w}_{\mathrm{gate}} \propto \bar{R}_{\mathrm{6C}} - \bar{R}_{\mathrm{6B}}$ yields zero-label group routing $\hat{\pi}_{\mathrm{6C}}(\mathbf{x}_{0:t}) = \sigma\!\big((\bar{g}_{\mathrm{cum}}(t) - \theta_{\mathrm{gate}})/(1.5\,s_{\mathrm{gate}})\big)$, classifying \textbf{$10/10$ ($100\%$)} unseen heats accurately (Fig.~\ref{fig:q3_sobolev}(c); $\bar{\pi}_{\mathrm{6C}} \in [0.1317, 0.1747]$ for \texttt{6B}, $[0.7772, 0.8334]$ for \texttt{6C}).
+\paragraph{Multi-Scale Causal Feature Space ($61$-D Optical State vs.\ $73$-D Full Prefix) and Zero-Label Routing.}
+Inside each training fold, Rayleigh--Ritz iteration extracts $10$ functional principal components $\boldsymbol{\Phi}_R$ on $R_\psi$ alongside $5$ atomic line descriptors: $\mathrm{Na}$ peak ($589.3\;\mathrm{nm}$), mean $\mathrm{K}$ doublet peak $\bar{K} = \frac{1}{2}(K_1 + K_2)$, doublet asymmetry $K_1 - K_2$, fine-structure norm $\|R_\psi\|_{\mathrm{RMS}}$, and alkali contrast $\mathrm{Na} - \bar{K}$. Passing this $15$-channel vector $\mathbf{q}(u)$ through steady-initialized piecewise-linear causal exponential filters $(\mathcal{L}_\tau \mathbf{q})(t) = e^{-t/\tau}\mathbf{q}(0) + \int_0^t \tau^{-1}e^{-(t-u)/\tau}\mathbf{q}(u)\,\mathrm{d}u$ across the $4\times$ geometric time-scale progression $\tau_m = 3.5 \times 4^{m-1} \in \{3.5, 14.0, 56.0\}\;\mathrm{s}$ (aligning with analyzer mixing $T_m=3.5\;\mathrm{s}$, lance-step transients, and main decarburization) yields $\mathbf{z}_{3.5}, \mathbf{z}_{14.0}, \mathbf{z}_{56.0} \in \mathbb{R}^{15}$ and rate contrast $\Delta\mathbf{z} = \mathbf{z}_{3.5} - \mathbf{z}_{14.0} \in \mathbb{R}^{15}$ ($15 \times 4 = 60$ features). Projecting $R_\psi$ onto the training-fold Fisher discriminant $\mathbf{w}_{\mathrm{gate}} \propto \bar{R}_{\mathrm{6C}} - \bar{R}_{\mathrm{6B}}$ and averaging causally via $\bar{g}_{\mathrm{cum}}(t) = \frac{1}{\max(t,\,0.5)}\int_0^t (R_\psi(u) - \bar{\boldsymbol{\mu}}_{\mathrm{mid}})^\top \mathbf{w}_{\mathrm{gate}}\,\mathrm{d}u$ ($\bar{g}_{\mathrm{cum}}(0) = (R_\psi(0) - \bar{\boldsymbol{\mu}}_{\mathrm{mid}})^\top \mathbf{w}_{\mathrm{gate}}$) produces the scalar zero-label vessel probability $\hat{\pi}_{\mathrm{6C}}(\mathbf{x}_{0:t}) = [1 + \exp(-(\bar{g}_{\mathrm{cum}}(t) - \theta_{\mathrm{gate}})/(1.5\,s_{\mathrm{gate}}))]^{-1}$ ($\hat{\pi}_{\mathrm{6B}} = 1 - \hat{\pi}_{\mathrm{6C}}$), classifying \textbf{$10/10$ ($100\%$)} unseen heats accurately (Fig.~\ref{fig:q3_sobolev}(c); $\bar{\pi}_{\mathrm{6C}} \in [0.1317, 0.1747]$ on \texttt{6B}, $[0.7772, 0.8334]$ on \texttt{6C}) and completing the \textbf{$61$-feature clock-free optical state} ($60 + 1 = 61$, containing zero unnormalized elapsed-time integrals). Appending $12$ cumulative optical progress coordinates---dimensionless active-burn progress $\tilde{p}_{\mathrm{burn}}(t) = \int_0^t g_{\mathrm{fire}}(u)\,\mathrm{d}u / \bar{T}_{\mathrm{burn}}^{(-h_{\mathrm{out}})}$, normalized alkali integral $\tilde{\Phi}_{\mathrm{K}}(t) = \int_0^t g_{\mathrm{fire}}(u)\max(\bar{K}(u),0)\,\mathrm{d}u / \bar{\Phi}_{\mathrm{K}}^{(-h_{\mathrm{out}})}$, and $10$ Gaussian radial basis functions on $\tilde{p}_{\mathrm{burn}}(t)$---yields the \textbf{$73$-feature full causal representation} ($61 + 12 = 73$).
 
-\paragraph{Dual-Channel Conservation, 3-Row Selection, and Same-Timeline Orthogonal Clock Audit.}
-To prevent primary CO variance from corrupting oxygen-limited $\mathrm{CO}_2$, we decouple non-negative dual channels gated by $g_{\mathrm{fire}}(t)$ under equal-heat Riemann-trapezoid $L^2([0,T_h])$ weights:
+\paragraph{Dual-Channel Conservation, Alignment \& Learner Selection, and Orthogonal Clock Audit.}
+To prevent primary CO fluctuations from corrupting air-limited $\mathrm{CO}_2$, we decouple non-negative dual channels gated by $g_{\mathrm{fire}}(t)$ under equal-heat Riemann--trapezoid $L^2([0,t_{\mathrm{pri,end}}])$ weights:
 \begin{equation}
 \begin{aligned}
 \widehat{Q}_{\mathrm{CO}}(t) &= g_{\mathrm{fire}}(t)\,\max\!\big(\hat{f}_{\mathrm{CO}}(\mathbf{x}_t),\, 0\big), \qquad
@@ -115,45 +87,73 @@ To prevent primary CO variance from corrupting oxygen-limited $\mathrm{CO}_2$, w
 \end{aligned}
 \label{eq:q3_dual_channel}
 \end{equation}
-Table~\ref{tab:q3_alignment} (Panel B) justifies nonlinear base learning (\texttt{Q3-G3}): \texttt{FuncRidge} underfits $\mathrm{CO}_2$ saturation ($0.6128$), \texttt{GPR} reaches $0.6751$, and \texttt{ExtraTrees} attains $0.7250$ (paired Wilcoxon $p=0.0244 < 0.025$ vs.\ Ridge for \texttt{H-EB-MoE}), serving uniformly across all fusion stages. Our 9-row orthogonal clock audit (\nolinkurl{q3_sample_size_and_clock_audit.csv}) further resolves two methodological traps on strictly matched time axes: (i) random 10-fold frame CV with a $600$-D Fourier basis creates a neighbor-leakage illusion ($\overline{R}^2_{\mathrm{CO}}=0.8500$, $\rho_{0.5\mathrm{s}}\ge 0.997$) that collapses to $0.3438 / -0.2576$ under LOHO ($\sum N_{\mathrm{eff,CO}}=37.76$); (ii) on the \textbf{same $100\%$ packet- and $\mathrm{O}_2$-free $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ axis}, our clock-free \texttt{61D} pure optical state rescues $48.7\%$-dropped \texttt{Att05} $\mathrm{CO}\;R^2$ from $-0.5463$ (12D row clock) and $0.0453$ (uncompensated \texttt{73D}) to $\mathbf{+0.9374}$, lifting mean $\mathrm{CO}_2\;R^2$ from $0.3013$ (\texttt{Att05} $-3.3744$) to $\mathbf{0.5338}$ (\texttt{Att05} $+0.3278$); and (iii) on the \textbf{same $t_{\mathrm{phys,seg}}$ axis}, \texttt{73D H-EB-MoE} surpasses the 12D repaired clock on $\mathrm{CO}_2$ ($0.7255 > 0.7066$; \texttt{Att05} $0.6026 > 0.2825$), $30\;\mathrm{s}$ standby invariance ($p=0.00293$), and $250\;\mathrm{s}$ emergency flameout safety ($0.0000$ vs.\ $34.70\;\mathrm{m^3/s}$ clock hallucination).
+Evaluated on this causal representation under 10-fold LOHO (Table~\ref{tab:q3_alignment}), Panel~A confirms that Problem~2 integral alignment cuts full-blow $\mathrm{CO}_2$ RMSE from $3.559\;\mathrm{m^3/s}$ ($\tau=0$, $R^2=0.1757$) to $2.069\;\mathrm{m^3/s}$ ($R^2=0.7163$, $p=0.00195$) and lowers $[15,150]\;\mathrm{s}$ \emph{self-target} RMSE---where each delay operator is scored against its own lag-shifted target curve using memoryless $3.5\;\mathrm{s}$ optical features ($\mathbf{z}_{3.5}$), ruling out target-smoothing bias---from $5.922$ ($\tau=0$) and $5.029$ (constant lag) to $4.640\;\mathrm{m^3/s}$ ($p=0.00195$). Panel~B justifies nonlinear base learning: linear \texttt{FuncRidge} ($73$-D) underfits oxygen-limited $\mathrm{CO}_2$ saturation ($0.6128$), Mat\'ern-3/2 \texttt{GPR} (on a $17$-D core invariant subset avoiding Euclidean kernel degeneracy) reaches $0.6751$, and randomized \texttt{ExtraTrees} ($73$-D) attains $0.7250$ ($p=0.0244 < 0.025$ vs.\ Ridge), serving across all fusion stages. Furthermore, our 9-row orthogonal clock audit (Appendix Table~\ref{tab:app_clock_audit}) exposes why random 10-fold frame CV with a $600$-D random Fourier basis creates a neighbor-leakage mirage ($\overline{R}^2_{\mathrm{CO}}=0.8500$ via $\rho_{0.5\mathrm{s}}\ge 0.997$) that collapses to $0.3438 / -0.2576$ under LOHO: Bartlett's integrated-autocorrelation effective sample size $N_{\mathrm{eff}} = N / [1 + 2\sum_{m\ge 1}(1-m/N)\rho_m]$ totals only $\sum N_{\mathrm{eff,CO}}=37.76$ ($\sum N_{\mathrm{eff,CO}_2}=76.74$) across all ten heats. On the \textbf{matched $100\%$ $\mathrm{O}_2$-free $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ axis}, our $61$-D clock-free state rescues $48.7\%$-dropped \texttt{Att05} $\mathrm{CO}\;R^2$ from $-0.5463$ (spectrum-blind $12$-RBF pure-time stopwatch) and $0.0453$ (uncompensated $73$-D) to $\mathbf{+0.9374}$, while on $t_{\mathrm{phys,seg}}$ the $73$-D \texttt{H-EB-MoE} beats the spectrum-blind $12$-RBF repaired-clock baseline on $\mathrm{CO}_2$ ($0.7255 > 0.7066$), $30\;\mathrm{s}$ standby invariance ($p=0.00293$), and $250\;\mathrm{s}$ flameout safety ($0.0000$ vs.\ $34.70\;\mathrm{m^3/s}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Transport-Delay Alignment Ablation and Three-Row Base-Learner Nonlinearity Audit (10-Fold LOHO).}
+\label{tab:q3_alignment}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\multicolumn{7}{@{}l@{}}{\textbf{Panel A: Transport-Delay Alignment Operator Ablation}} \\
+\midrule
+Alignment Operator & Full $\overline{R}^2_{\mathrm{CO}}$ & Full $\overline{R}^2_{\mathrm{CO}_2}$ & Full $\mathrm{RMSE}_{\mathrm{CO}_2}$ & Step $[15,150]\mathrm{s}$ $\mathrm{RMSE}$ & Self-Target Step $\mathrm{RMSE}$ & Wilcoxon $p$ (vs.\ Zero / Const) \\
+\midrule
+No Alignment ($\tau = 0$)          & $0.8054$ & $0.1757$ & $3.559$ & $6.384$ & $5.922$ & -- / -- \\
+Out-of-Fold Constant Lag           & $\mathbf{0.8671}$ & $0.7141$ & $2.076$ & $1.714$ & $5.029$ & $0.00195$ / -- \\
+\textbf{Mass-Conserving Var-Flow Integral} & $0.8646$ & $\mathbf{0.7163}$ & $\mathbf{2.069}$ & $\mathbf{1.411}$ & $\mathbf{4.640}$ & $0.00195$ / $\mathbf{0.00195}$ \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{Panel B: Compact 3-Row Base-Learner Nonlinearity Check ($73$-D Linear/Tree vs.\ $17$-D Kernel Subset)}} \\
+\midrule
+Base-Learner Family & $\overline{R}^2_{\mathrm{CO}}$ & $\min R^2_{\mathrm{CO}}$ & $\overline{\mathrm{RMSE}}_{\mathrm{CO}}$ & $\overline{R}^2_{\mathrm{CO}_2}$ & $\min R^2_{\mathrm{CO}_2}$ & $\overline{\mathrm{RMSE}}_{\mathrm{CO}_2}$ / $\overline{R}^2_{C_{\mathrm{tot}}}$ \\
+\midrule
+Row 1: Weighted Functional Ridge (\texttt{FuncRidge}, $73$-D) & $0.8591$ & $\mathbf{0.6891}$ & $6.427$ & $0.6128$ & $0.1564$ & $2.453$ / $0.8911$ \\
+Row 2: Core-Subspace Mat\'ern-3/2 GPR (\texttt{GPR}, $17$-D) & $0.8452$ & $0.6325$ & $6.706$ & $0.6751$ & $0.2959$ & $2.210$ / $0.8908$ \\
+\textbf{Row 3: Vectorized Extra-Trees (\texttt{ExtraTrees}, $73$-D)} & $\mathbf{0.8680}$ & $0.6076$ & $\mathbf{6.206}$ & $\mathbf{0.7250}$ & $\mathbf{0.3495}$ & $\mathbf{2.040}$ / $\mathbf{0.9059}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \subsection{Empirical Resolution of the ``Important Note'': Single-Heat Matrix and \texttt{H-EB-MoE}}
 \label{subsec:q3_important_note}
 
-To address the competition \emph{Important Note}—why single-attachment models differ and whether heats should be combined \emph{as a whole} or \emph{by groups}—we fit strictly isolated single-heat \texttt{ExtraTrees} models $\{\mathcal{M}_i\}_{i=1}^{10}$ across all $100$ train--test pairs (Fig.~\ref{fig:q3_important_note}(a)). While within-heat fit exceeds $R^2_{\mathrm{CO}} > 0.99$, the $90$ off-diagonal transfers collapse to $\overline{R}^2_{\mathrm{CO}}=-0.9709$, $\overline{R}^2_{\mathrm{CO}_2}=-0.6738$ on raw intensities (\texttt{S0a}) and remain brittle at $\overline{R}^2_{\mathrm{CO}}=0.7643$, $\overline{R}^2_{\mathrm{CO}_2}=0.2882$ ($\min = -1.0076$) even with Sobolev invariance (\texttt{S0b}), driven by three physical heterogeneity sources (\nolinkurl{q3_single_heat_heterogeneity_attribution.csv}): (1) \textbf{hot-metal silicon / ignition timing} ($\Delta t_{\mathrm{ign},h} \in [140.5, 241.5]\;\mathrm{s}$, a $101.0\;\mathrm{s}$ spread); (2) \textbf{window dust attenuation} ($4.47\times$ median optical flux span, $3.66\times 10^6$ in \texttt{Att01} to $16.36\times 10^6$ in \texttt{Att05}); and (3) \textbf{skirt air entrainment} (steady $[150,520]\;\mathrm{s}$ $\overline{\mathrm{PCR}}_h \in [0.1941, 0.3369]$).
+To address the competition \emph{Important Note}---why single-attachment models diverge and whether heats should be combined \emph{as a whole} or \emph{by groups}---we evaluate all $100$ single-heat train--test pairs across both a 3-band unnormalized raw-intensity linear ridge baseline (\texttt{S0a}) and strictly isolated single-heat Sobolev-invariant \texttt{ExtraTrees} models $\{\mathcal{M}_i\}_{i=1}^{10}$ (\texttt{S0b}, Fig.~\ref{fig:q3_important_note}(a)). While within-heat fit exceeds $R^2_{\mathrm{CO}} > 0.99$, the $90$ off-diagonal cross-heat transfers suffer unbounded flux-extrapolation collapse on raw intensities (\texttt{S0a}: $\overline{R}^2_{\mathrm{CO}}=-0.9709$, $\min = -11.5392$; $\overline{R}^2_{\mathrm{CO}_2}=-0.6738$) and remain brittle even under Sobolev invariance (\texttt{S0b}: $\overline{R}^2_{\mathrm{CO}}=0.7643$, $\overline{R}^2_{\mathrm{CO}_2}=0.2882$, $\min = -1.0076$), driven by three physical heterogeneity sources: (1) \textbf{hot-metal silicon / ignition timing} ($\Delta t_{\mathrm{ign},h} \in [140.5, 241.5]\;\mathrm{s}$, a $101.0\;\mathrm{s}$ spread); (2) \textbf{window dust attenuation} ($4.47\times$ median flux span, $3.66\times 10^6$ in \texttt{Att01} to $16.36\times 10^6$ in \texttt{Att05}); and (3) \textbf{skirt air entrainment} (steady $[150,520]\;\mathrm{s}$ $\overline{\mathrm{PCR}}_h \in [0.1941, 0.3369]$).
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.84\textwidth]{figures/fig_q3_03_important_note_matrix_and_moe.png}
-    \caption{Empirical resolution of the \emph{Important Note}: (a) $10\times 10$ single-heat $\mathrm{CO}$ transfer $R^2$ matrix showing diagonal fit vs.\ off-diagonal drop ($0.7643$) and \texttt{6B}/\texttt{6C} block structure; (b) 3-row base-learner nonlinearity check; (c) six-stage unified-\texttt{ExtraTrees} escalation from \texttt{S0} to \texttt{H-EB-MoE} (\texttt{S3}).}
+    \includegraphics[width=0.78\textwidth]{figures/fig_q3_03_important_note_matrix_and_moe.png}
+    \caption{Empirical resolution of the \emph{Important Note}: (a) $10\times 10$ single-heat $\mathrm{CO}$ transfer $R^2$ matrix (\texttt{S0b}) showing diagonal fit vs.\ off-diagonal drop ($0.7643$) and \texttt{6B}/\texttt{6C} block structure; (b) 3-row base-learner nonlinearity check; (c) unified-\texttt{ExtraTrees} escalation across Sobolev-invariant configurations \texttt{S0b}--\texttt{S3}.}
     \label{fig:q3_important_note}
 \end{figure}
 
-Table~\ref{tab:q3_important_note} and Fig.~\ref{fig:q3_important_note}(c) compare \emph{whole} versus \emph{by-group} fusion using the identical \texttt{ExtraTrees} learner throughout. Stacking individual $\{\mathcal{M}_h\}$ (\texttt{S1a}, \texttt{S2a}) is capped by single-heat $N_{\mathrm{eff}}\approx 3.2\text{--}9.2$. Whole-dataset pooling (\texttt{S1b}) attains strong mean $\mathrm{CO}$ ($0.8680$), whereas naive hard group splitting (\texttt{S2b}) suffers small-sample variance on \texttt{6B} ($n_{\mathrm{6B}}=3$, dropping $\min R^2_{\mathrm{CO}_2}$ to $0.2734$). Our \textbf{Hierarchical Empirical-Bayes Soft-Gated MoE (\texttt{H-EB-MoE}, \texttt{S3})} shrinks each group expert $\hat{f}_{\mathrm{group},g}$ toward $\hat{f}_{\mathrm{whole}}$ according to group sample size $n_g$:
+Table~\ref{tab:q3_important_note} and Fig.~\ref{fig:q3_important_note}(c) compare \emph{whole} versus \emph{by-group} fusion across \texttt{S0b}--\texttt{S3} using the identical \texttt{ExtraTrees} learner throughout. Stacking individual models $\{\mathcal{M}_h\}$ (\texttt{S1a} whole, \texttt{S2a} by groups) is limited by single-heat $N_{\mathrm{eff}}\approx 3.2\text{--}9.2$. Whole-dataset pooling (\texttt{S1b}) attains strong mean $\mathrm{CO}$ ($0.8680$), whereas unshrunk group splitting (\texttt{S2b}) suffers small-sample variance on \texttt{6B} ($n_{\mathrm{6B}}=3$ training heats per fold, dropping $\min R^2_{\mathrm{CO}_2}$ to $0.2734$). For each channel $c \in \{\mathrm{CO}, \mathrm{CO}_2\}$, our \textbf{Hierarchical Empirical-Bayes Soft-Gated MoE (\texttt{H-EB-MoE}, \texttt{S3})} shrinks vessel expert $\hat{f}_{\mathrm{group},g,c}$ toward $\hat{f}_{\mathrm{whole},c}$ according to group sample size $n_g$:
 \begin{equation}
-\widehat{y}_{\mathrm{H\text{-}EB\text{-}MoE}}(t) = \sum_{g \in \{\mathrm{6B},\mathrm{6C}\}} \hat{\pi}_g(\mathbf{x}_{0:t})
-\Big[\big(1 - \hat{\lambda}_g\big)\,\hat{f}_{\mathrm{group},g}(\mathbf{x}_t) + \hat{\lambda}_g\,\hat{f}_{\mathrm{whole}}(\mathbf{x}_t)\Big], \qquad
-\hat{\lambda}_g = \frac{\tau_0^2}{n_g + \tau_0^2},
+\widehat{y}_{c}(t) = \sum_{g \in \{\mathrm{6B},\mathrm{6C}\}} \hat{\pi}_g(\mathbf{x}_{0:t})
+\Big[\big(1 - \hat{\gamma}_{g,c}\big)\,\hat{f}_{\mathrm{group},g,c}(\mathbf{x}_t) + \hat{\gamma}_{g,c}\,\hat{f}_{\mathrm{whole},c}(\mathbf{x}_t)\Big], \qquad
+\hat{\gamma}_{g,c} = \frac{\tau_{0,c}^2}{n_g + \tau_{0,c}^2},
 \label{eq:q3_heb_moe}
 \end{equation}
-tuning $\tau_0^2 \in \{0.5, 2.5, 5.0, 8.0, 12.0, 20.0\}$ inside an 8-heat inner-LOHO loop under a worst-group risk criterion ($0.65\,\overline{R}^2 + 0.35\min_g \overline{R}^2_g$) alongside group-stratified conformal $95\%$ bands. \texttt{H-EB-MoE} achieves the highest $\overline{R}^2_{\mathrm{CO}_2} = \mathbf{0.7255}$ while lifting both worst-heat safety floors ($\min R^2_{\mathrm{CO}}: 0.6076 \to \mathbf{0.6159}$; $\min R^2_{\mathrm{CO}_2}: 0.3495 \to \mathbf{0.3652}$, \texttt{Att01} $\mathrm{CO}_2 = 0.4013$), satisfying \texttt{Q3-G4}.
+selecting channel-specific prior ratios $\tau_{0,c}^2 \in \{2.5, 5.0, 8.0, 12.0, 20.0\}$ in an 8-heat inner-LOHO loop by minimizing the Group-DRO MSE risk $\mathrm{MSE}_{\mathrm{pool}} + 0.06\max(\mathrm{MSE}_{\mathrm{6B}}, \mathrm{MSE}_{\mathrm{6C}})$ (yielding shrinkage weights $\hat{\gamma}_{g,c} \in [0.455, 0.870]$ on $n_{\mathrm{6B}}=3$ and $[0.333, 0.800]$ on $n_{\mathrm{6C}}=5$) alongside out-of-fold group-calibrated $95\%$ prediction bands. \texttt{H-EB-MoE} achieves the highest $\overline{R}^2_{\mathrm{CO}_2} = \mathbf{0.7255}$ while lifting both worst-heat safety floors ($\min R^2_{\mathrm{CO}}: 0.6076 \to \mathbf{0.6159}$; $\min R^2_{\mathrm{CO}_2}: 0.3495 \to \mathbf{0.3652}$, \texttt{Att01} $\mathrm{CO}_2 = 0.4013$).
 
 \begin{table}[htbp]
 \centering
-\caption{Six-Stage Unified-\texttt{ExtraTrees} \emph{Important Note} Escalation (\nolinkurl{q3_important_note_fusion_escalation.csv}).}
+\caption{\emph{Important Note} Fusion Escalation Across Raw-Linear Baseline \texttt{S0a} and Unified-\texttt{ExtraTrees} Configurations \texttt{S0b}--\texttt{S3}.}
 \label{tab:q3_important_note}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llccccccc@{}}
 \toprule
-Stage & Fusion Paradigm & $\overline{R}^2_{\mathrm{CO}}$ & $\min R^2_{\mathrm{CO}}$ & $\overline{R}^2_{\mathrm{CO}_2}$ & $\min R^2_{\mathrm{CO}_2}$ & \texttt{Att01} $\mathrm{CO}_2$ & \texttt{Att06} $\mathrm{CO}_2$ & $\overline{R}^2_{C_{\mathrm{tot}}}$ \\
+Config. & Modeling Paradigm & $\overline{R}^2_{\mathrm{CO}}$ & $\min R^2_{\mathrm{CO}}$ & $\overline{R}^2_{\mathrm{CO}_2}$ & $\min R^2_{\mathrm{CO}_2}$ & \texttt{Att01} $\mathrm{CO}_2$ & \texttt{Att06} $\mathrm{CO}_2$ & $\overline{R}^2_{C_{\mathrm{tot}}}$ \\
 \midrule
-\texttt{S0a} & Single-Heat Raw Intensity ($90$ Off-Diag) & $-0.9709$ & $-11.5392$ & $-0.6738$ & $-9.3397$ & $-0.0616$ & $-0.6988$ & $-0.9284$ \\
-\texttt{S0b} & Single-Heat Sobolev Invariant ($\{\mathcal{M}_i\}$) & $0.7643$ & $0.1658$ & $0.2882$ & $-1.0076$ & $0.1235$ & $0.3693$ & $0.7944$ \\
-\texttt{S1a} & $\{\mathcal{M}_h\}$ Stacked as a Whole & $0.8486$ & $\mathbf{0.6475}$ & $0.5438$ & $0.0746$ & $0.3572$ & $0.5079$ & $0.8627$ \\
-\texttt{S2a} & $\{\mathcal{M}_h\}$ Stacked by Groups (\texttt{6B}/\texttt{6C}) & $0.8120$ & $0.5468$ & $0.6049$ & $0.2463$ & $0.2629$ & $0.5668$ & $0.8307$ \\
+\texttt{S0a} & Single-Heat 3-Band Linear Ridge on Raw Intensity ($90$ Pairs) & $-0.9709$ & $-11.5392$ & $-0.6738$ & $-9.3397$ & $-0.0616$ & $-0.6988$ & $-0.9284$ \\
+\texttt{S0b} & Single-Heat Sobolev Invariant \texttt{ExtraTrees} ($\{\mathcal{M}_i\}$) & $0.7643$ & $0.1658$ & $0.2882$ & $-1.0076$ & $0.1235$ & $0.3693$ & $0.7944$ \\
+\texttt{S1a} & $\{\mathcal{M}_h\}$ Simplex-Stacked as a Whole & $0.8486$ & $\mathbf{0.6475}$ & $0.5438$ & $0.0746$ & $0.3572$ & $0.5079$ & $0.8627$ \\
+\texttt{S2a} & $\{\mathcal{M}_h\}$ Simplex-Stacked by Groups (\texttt{6B}/\texttt{6C}) & $0.8120$ & $0.5468$ & $0.6049$ & $0.2463$ & $0.2629$ & $0.5668$ & $0.8307$ \\
 \texttt{S1b} & Pooled Dataset Combined as a Whole & $\mathbf{0.8680}$ & $0.6076$ & $0.7250$ & $0.3495$ & $0.3986$ & $\mathbf{0.8853}$ & $\mathbf{0.9059}$ \\
-\texttt{S2b} & Naive Hard By-Groups (Unshrunk) & $0.8497$ & $0.5882$ & $0.6998$ & $0.2734$ & $0.2734$ & $0.8537$ & $0.8890$ \\
+\texttt{S2b} & Unshrunk Hard By-Groups Split & $0.8497$ & $0.5882$ & $0.6998$ & $0.2734$ & $0.2734$ & $0.8537$ & $0.8890$ \\
 \textbf{\texttt{S3}} & \textbf{Proposed \texttt{H-EB-MoE} (Soft-Gated EB)} & $0.8656$ & $0.6159$ & $\mathbf{0.7255}$ & $\mathbf{0.3652}$ & $\mathbf{0.4013}$ & $0.8810$ & $0.9046$ \\
 \bottomrule
 \end{tabular}%
@@ -163,35 +163,35 @@ Stage & Fusion Paradigm & $\overline{R}^2_{\mathrm{CO}}$ & $\min R^2_{\mathrm{CO
 \subsection{Ten-Heat Out-of-Sample Accuracy, Carbon Closure, and Hard-Regime Diagnostics}
 \label{subsec:q3_loho_results}
 
-Table~\ref{tab:q3_all10_loho} and Fig.~\ref{fig:q3_all10} report the strict 10-fold LOHO results across all ten heats (\texttt{Q3-G2}, \texttt{Q3-G6}):
+Table~\ref{tab:q3_all10_loho}, Fig.~\ref{fig:q3_all10}, and Fig.~\ref{fig:q3_hard_heats} summarize strict 10-fold Nested LOHO performance:
 \begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
-    \item \textbf{Universal Positive Performance and Tight Stratified Bands:} All $10/10$ held-out heats achieve positive $R^2$ for $\mathrm{CO}$ ($0.6159\text{--}0.9561$, mean $\mathbf{0.8656}$, $\overline{\mathrm{RMSE}}=6.338\;\mathrm{m^3/s}$), $\mathrm{CO}_2$ ($0.3652\text{--}0.9007$, mean $\mathbf{0.7255}$, $\overline{\mathrm{RMSE}}=2.047\;\mathrm{m^3/s}$), and $C_{\mathrm{tot}}$ ($0.7269\text{--}0.9780$, mean $\mathbf{0.9046}$). Group-stratified conformal $95\%$ bands cap clean \texttt{6C} upper bounds within $51.8\text{--}62.0\;\mathrm{m^3/s}$ while achieving $\mathbf{97.6\%}$ ($\mathrm{CO}$) and $\mathbf{96.1\%}$ ($\mathrm{CO}_2$) empirical coverage.
-    \item \textbf{Cumulative Emission Closure and Reblow Fidelity:} Integrating predicted flow rates yields $\overline{R}^2_{V_{\mathrm{CO}}} = 0.9348$ and $\overline{R}^2_{V_{\mathrm{CO}_2}} = 0.9698$, closing primary-blow carbon volume $\widehat{V}_{C,\mathrm{tot}}$ within $\mathrm{MAPE} = \mathbf{7.03\%}$ ($\mathrm{CO}$ $11.76\%$, $\mathrm{CO}_2$ $7.47\%$). Including post-turndown reblows in \texttt{Att05} and \texttt{Att07} further lifts full-sequence accuracy (\texttt{Att05}: $0.9204 / 0.7410$; \texttt{Att07}: $0.9649 / 0.9411$; 10-heat mean $0.8676 / 0.7448$).
-    \item \textbf{Hard-Regime Spotlight and Endpoint Lead Warning:} In Fig.~\ref{fig:q3_hard_heats}, fouled \texttt{Att06} reaches $R^2_{\mathrm{CO}}=0.9240$ and $R^2_{\mathrm{CO}_2}=0.8810$; $48.73\%$-dropped \texttt{Att05} attains $R^2_{\mathrm{CO}}=0.9085$ ($0.9374$ with clock-free \texttt{61D} on $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$, vs.\ $0.0453$ uncompensated); and \texttt{Att07} tracks primary + reblow within $+2.91\%$ carbon volume error. Across the $34.00\text{--}39.50\;\mathrm{s}$ blind window (mean lead $\mathbf{36.73\;\mathrm{s}}$), \texttt{H-EB-MoE} captures the pre-turndown $\mathrm{CO}$ drop on \textbf{$10/10$} heats ($\Delta Q_{\mathrm{CO}} \in [-10.61, -2.07]\;\mathrm{m^3/s}$, mean $-6.23\;\mathrm{m^3/s}$).
+    \item \textbf{Universal Positive Accuracy and Out-of-Fold Calibrated Bands:} All $10/10$ held-out heats achieve positive $R^2$ on $\mathrm{CO}$ ($0.6159\text{--}0.9561$, mean $\mathbf{0.8656}$, $\overline{\mathrm{RMSE}}=6.338\;\mathrm{m^3/s}$), $\mathrm{CO}_2$ ($0.3652\text{--}0.9007$, mean $\mathbf{0.7255}$, $\overline{\mathrm{RMSE}}=2.047\;\mathrm{m^3/s}$), and $C_{\mathrm{tot}}$ ($0.7269\text{--}0.9780$, mean $\mathbf{0.9046}$). Out-of-fold group-calibrated $95\%$ prediction bands bound clean \texttt{6C} upper envelopes within $51.8\text{--}62.0\;\mathrm{m^3/s}$ while achieving $\mathbf{97.6\%}$ ($\mathrm{CO}$) and $\mathbf{96.1\%}$ ($\mathrm{CO}_2$) empirical coverage.
+    \item \textbf{Cumulative Carbon Closure and Reblow Tracking:} Integrating predicted flows yields $\overline{R}^2_{V_{\mathrm{CO}}} = 0.9348$ and $\overline{R}^2_{V_{\mathrm{CO}_2}} = 0.9698$, closing primary-blow carbon volume $\widehat{V}_{C,\mathrm{tot}}$ within $\mathrm{MAPE} = \mathbf{7.03\%}$ ($\mathrm{CO}$ $11.76\%$, $\mathrm{CO}_2$ $7.47\%$). Appending $g_{\mathrm{fire}}$-gated residual-gas reblow segments in \texttt{Att05} and \texttt{Att07} yields full-sequence $R^2$ of $0.9204 / 0.7410$ (\texttt{Att05}) and $0.9649 / 0.9411$ (\texttt{Att07}; 10-heat mean $0.8676 / 0.7448$).
+    \item \textbf{Endpoint Lead Detection:} Across the $34.00\text{--}39.50\;\mathrm{s}$ pre-turndown analyzer blind window (mean lead $\mathbf{36.73\;\mathrm{s}}$), pure-spectral \texttt{H-EB-MoE} captures the decarburization drop on \textbf{$10/10$} heats ($\Delta Q_{\mathrm{CO}}$ spanning $-10.61$ to $-2.07\;\mathrm{m^3/s}$, mean $-6.23\;\mathrm{m^3/s}$).
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Strict 10-Fold Nested LOHO Performance, Carbon Volume Closure, and Endpoint Lead Detection (\nolinkurl{q3_all10_loho_performance.csv}).}
+\caption{Strict 10-Fold Nested LOHO Pure-Spectral Performance ($0\%$ Probe Duty), Carbon Closure, and Endpoint Lead Detection.}
 \label{tab:q3_all10_loho}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccccccccc@{}}
+\begin{tabular}{@{}lcccccccccc@{}}
 \toprule
-Heat Tag & Grp$\to$Pred & $\bar{\pi}_{\mathrm{6C}}$ & $R^2_{\mathrm{CO}}$ & $\mathrm{RMSE}_{\mathrm{CO}}$ & $R^2_{\mathrm{CO}_2}$ & $\mathrm{RMSE}_{\mathrm{CO}_2}$ & $R^2_{C_{\mathrm{tot}}}$ & $V_{C_{\mathrm{tot}}}$ Err\% & FullSeg $\mathrm{CO}/\mathrm{CO}_2$ & Cov95 $\mathrm{CO}/\mathrm{CO}_2$ & Lead (s) & $\Delta_{\mathrm{end}}\mathrm{CO}$ \\
+Heat (Attachment \& ID) & $\bar{\pi}_{\mathrm{6C}}$ & $R^2_{\mathrm{CO}}$ (RMSE) & $R^2_{\mathrm{CO}_2}$ (RMSE) & $R^2_{C_{\mathrm{tot}}}$ & $V_{C_{\mathrm{tot}}}$ Err\% & FullSeg $\mathrm{CO}/\mathrm{CO}_2$ & Cov95 $\mathrm{CO}/\mathrm{CO}_2$ & Lead (s) & $\Delta_{\mathrm{end}}\mathrm{CO}$ \\
 \midrule
-\texttt{Att01\_6B03205} & 6B$\to$6B & $0.1317$ & $0.6159$ & $12.631$ & $0.4013$ & $3.569$ & $0.7269$ & $-8.35$  & $0.6159/0.4013$ & $1.000/0.975$ & $35.50$ & $-4.19$ \\
-\texttt{Att02\_6B03206} & 6B$\to$6B & $0.1747$ & $0.8573$ & $7.463$  & $0.7144$ & $2.826$ & $0.9295$ & $+8.19$  & $0.8573/0.7144$ & $1.000/1.000$ & $36.50$ & $-8.09$ \\
-\texttt{Att03\_6B03270} & 6B$\to$6B & $0.1548$ & $0.8212$ & $9.147$  & $0.8380$ & $2.131$ & $0.8615$ & $-12.78$ & $0.8212/0.8380$ & $0.870/0.921$ & $34.50$ & $-10.61$ \\
-\texttt{Att04\_6B03271} & 6B$\to$6B & $0.1484$ & $0.8371$ & $7.756$  & $0.7666$ & $2.242$ & $0.8892$ & $+12.39$ & $0.8371/0.7666$ & $1.000/1.000$ & $34.00$ & $-9.51$ \\
-\texttt{Att05\_6C02057} & 6C$\to$6C & $0.7772$ & $0.9085$ & $4.254$  & $0.6026$ & $1.975$ & $0.9340$ & $+2.33$  & $0.9204/0.7410$ & $1.000/0.996$ & $37.85$ & $-6.54$ \\
-\texttt{Att06\_6C02058} & 6C$\to$6C & $0.8290$ & $0.9240$ & $4.688$  & $0.8810$ & $1.321$ & $0.9486$ & $-5.92$  & $0.9240/0.8810$ & $1.000/1.000$ & $36.00$ & $-5.36$ \\
-\texttt{Att07\_6C02059} & 6C$\to$6C & $0.8141$ & $0.9561$ & $3.483$  & $0.8865$ & $1.422$ & $0.9780$ & $+2.91$  & $0.9649/0.9411$ & $1.000/0.970$ & $37.50$ & $-4.13$ \\
-\texttt{Att08\_6C02060} & 6C$\to$6C & $0.8334$ & $0.9189$ & $4.619$  & $0.9007$ & $1.091$ & $0.9404$ & $-6.17$  & $0.9189/0.9007$ & $0.942/1.000$ & $37.50$ & $-6.85$ \\
-\texttt{Att09\_6C02107} & 6C$\to$6C & $0.8086$ & $0.9026$ & $4.930$  & $0.3652$ & $2.703$ & $0.9255$ & $-3.77$  & $0.9026/0.3652$ & $0.973/0.747$ & $38.50$ & $-2.07$ \\
-\texttt{Att10\_6C02108} & 6C$\to$6C & $0.7994$ & $0.9142$ & $4.407$  & $0.8987$ & $1.190$ & $0.9122$ & $+7.49$  & $0.9142/0.8987$ & $0.971/1.000$ & $39.50$ & $-4.99$ \\
+Att01 (\texttt{6B03205}) & $0.1317$ & $0.6159$ ($12.63$) & $0.4013$ ($3.57$) & $0.7269$ & $-8.35$  & $0.6159/0.4013$ & $1.000/0.975$ & $35.50$ & $-4.19$ \\
+Att02 (\texttt{6B03206}) & $0.1747$ & $0.8573$ ($7.46$)  & $0.7144$ ($2.83$) & $0.9295$ & $+8.19$  & $0.8573/0.7144$ & $1.000/1.000$ & $36.50$ & $-8.09$ \\
+Att03 (\texttt{6B03270}) & $0.1548$ & $0.8212$ ($9.15$)  & $0.8380$ ($2.13$) & $0.8615$ & $-12.78$ & $0.8212/0.8380$ & $0.870/0.921$ & $34.50$ & $-10.61$ \\
+Att04 (\texttt{6B03271}) & $0.1484$ & $0.8371$ ($7.76$)  & $0.7666$ ($2.24$) & $0.8892$ & $+12.39$ & $0.8371/0.7666$ & $1.000/1.000$ & $34.00$ & $-9.51$ \\
+Att05 (\texttt{6C02057}) & $0.7772$ & $0.9085$ ($4.25$)  & $0.6026$ ($1.98$) & $0.9340$ & $+2.33$  & $0.9204/0.7410$ & $1.000/0.996$ & $37.85$ & $-6.54$ \\
+Att06 (\texttt{6C02058}) & $0.8290$ & $0.9240$ ($4.69$)  & $0.8810$ ($1.32$) & $0.9486$ & $-5.92$  & $0.9240/0.8810$ & $1.000/1.000$ & $36.00$ & $-5.36$ \\
+Att07 (\texttt{6C02059}) & $0.8141$ & $0.9561$ ($3.48$)  & $0.8865$ ($1.42$) & $0.9780$ & $+2.91$  & $0.9649/0.9411$ & $1.000/0.970$ & $37.50$ & $-4.13$ \\
+Att08 (\texttt{6C02060}) & $0.8334$ & $0.9189$ ($4.62$)  & $0.9007$ ($1.09$) & $0.9404$ & $-6.17$  & $0.9189/0.9007$ & $0.942/1.000$ & $37.50$ & $-6.85$ \\
+Att09 (\texttt{6C02107}) & $0.8086$ & $0.9026$ ($4.93$)  & $0.3652$ ($2.70$) & $0.9255$ & $-3.77$  & $0.9026/0.3652$ & $0.973/0.747$ & $38.50$ & $-2.07$ \\
+Att10 (\texttt{6C02108}) & $0.7994$ & $0.9142$ ($4.41$)  & $0.8987$ ($1.19$) & $0.9122$ & $+7.49$  & $0.9142/0.8987$ & $0.971/1.000$ & $39.50$ & $-4.99$ \\
 \midrule
-\textbf{Mean / MAPE} & \textbf{10/10} & -- & $\mathbf{0.8656}$ & $\mathbf{6.338}$ & $\mathbf{0.7255}$ & $\mathbf{2.047}$ & $\mathbf{0.9046}$ & $\mathbf{7.03\%}$ & $\mathbf{0.8676/0.7448}$ & $\mathbf{0.976/0.961}$ & $\mathbf{36.73}$ & $\mathbf{-6.23}$ \\
+\textbf{Mean / MAPE} & \textbf{10/10} & $\mathbf{0.8656}$ ($\mathbf{6.34}$) & $\mathbf{0.7255}$ ($\mathbf{2.05}$) & $\mathbf{0.9046}$ & $\mathbf{7.03\%}$ & $\mathbf{0.8676/0.7448}$ & $\mathbf{0.976/0.961}$ & $\mathbf{36.73}$ & $\mathbf{-6.23}$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -200,34 +200,34 @@ Heat Tag & Grp$\to$Pred & $\bar{\pi}_{\mathrm{6C}}$ & $R^2_{\mathrm{CO}}$ & $\ma
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.72\textwidth]{figures/fig_q3_04_all10_realtime_predictions.png}
-    \caption{All-10-heat out-of-sample real-time \texttt{H-EB-MoE} predictions versus Q2-aligned off-gas curves with group-stratified $95\%$ prediction bands and right-censored endpoint lead windows (shaded, mean $36.73\;\mathrm{s}$).}
+    \caption{All-10-heat out-of-sample real-time \texttt{H-EB-MoE} predictions versus delay-aligned off-gas curves with group-stratified $95\%$ prediction bands and right-censored endpoint lead windows (shaded, mean $36.73\;\mathrm{s}$).}
     \label{fig:q3_all10}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.84\textwidth]{figures/fig_q3_05_hard_heats_and_reblow_diagnostics.png}
+    \includegraphics[width=0.78\textwidth]{figures/fig_q3_05_hard_heats_and_reblow_diagnostics.png}
     \caption{Hard industrial regimes: (a) \texttt{Att06} resilience under $10\times$ dust fouling ($R^2_{\mathrm{CO}_2}=0.8810$); (b) \texttt{Att05} exact $\Delta t_{\mathrm{phys}}$ kernel ($R^2_{\mathrm{CO}}=0.9085$) vs.\ uncompensated $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ under $48.7\%$ drops; (c) \texttt{Att07} dual-segment tracking across turndown break (\texttt{//}) and reblow ($R^2_{\mathrm{CO}}=0.9649$, volume error $+2.91\%$).}
     \label{fig:q3_hard_heats}
 \end{figure}
 
-\subsection{Delayed-Arrival Causal Probe Scheduling and Automated Gate Audit}
+\subsection{Delayed-Arrival Causal Probe Scheduling for Lifespan Extension}
 \label{subsec:q3_probe}
 
-To translate dual-modal complementarity into BOF probe-lifespan extension (\texttt{Q3-G7}), our \emph{delayed-arrival causal micro-pulse scheduler} opens a $10\;\mathrm{s}$ Raman sampling pulse every $P_{\mathrm{probe}}$ seconds after ignition ($t \ge 210\;\mathrm{s}$) without knowing $T_{\mathrm{end}}$. Each pulse $[t_p, t_p + 10\;\mathrm{s}]$ enters the bias filter \emph{only after} completion ($t > t_p + 10\;\mathrm{s}$), paired via training-fold lag $\bar{\tau}_{\mathrm{train}}$ (zero test $Q_{\mathrm{O}_2}$). A slope-aware 1D Kalman update ($R_t = R_0 + (4.0\,|\partial_t \widehat{Q}(t_{\mathrm{emit}})|)^2$) with causal exponential smoothing ($\tau_{\mathrm{smooth}}=6.0\;\mathrm{s}$) eliminates step cliffs while preserving exact flameout zeroing.
+To translate dual-modal complementarity into practical BOF probe-lifespan extension, our \emph{delayed-arrival causal micro-pulse scheduler} opens a $10\;\mathrm{s}$ Raman sampling pulse every $P_{\mathrm{probe}}$ seconds once steady main-blow decarburization is established ($t \ge 210\;\mathrm{s}$, past silicon-ignition transients) without knowing endpoint $t_{\mathrm{pri,end}}$. Each pulse $[t_p, t_p + 10\;\mathrm{s}]$ enters the bias filter \emph{only after} completion ($t > t_p + 10\;\mathrm{s}$): sampling at midpoint $t_{p,\mathrm{mid}} = t_p + 5\;\mathrm{s}$ and pairing back to $t_{\mathrm{emit},p} = t_{p,\mathrm{mid}} - \tau_{\mathrm{nom}}^{(-h_{\mathrm{out}})}$ via the out-of-fold steady-state lag at reference flow $4.50\;\mathrm{m^3/s}$ (zero test $Q_{\mathrm{O}_2}$) yields residual $r_p = y_{\mathrm{probe}}(t_{p,\mathrm{mid}}) - \widehat{Q}(t_{\mathrm{emit},p})$. Because cross-heat lag uncertainty ($\sigma_\tau \approx 4.0\;\mathrm{s}$) inflates pairing variance by $(\sigma_\tau |\partial_t \widehat{Q}|)^2$ on steep ramps, a 1D Kalman update $\hat{b}_p = \hat{b}_{p-1} + \frac{P_{p|p-1}}{P_{p|p-1}+R_p}(r_p - \hat{b}_{p-1})$ ($P_0=(25.0, 6.0)$, per-pulse drift $(4.0, 1.0)$, $R_p = R_0 + (4.0\,|\partial_t \widehat{Q}(t_{\mathrm{emit},p})|)^2$ with $R_0=(9.0, 2.5)$ for $\mathrm{CO}, \mathrm{CO}_2$), smoothed causally ($\tau_{\mathrm{smooth}}=6.0\;\mathrm{s}$) and modulated by an active-flow ramp $w_{\mathrm{act}}(t) = g_{\mathrm{fire}}(t)\operatorname{clip}((\widehat{Q}_{C,\mathrm{tot}}(t)-8)/15,\,0,\,1)$, anchors extensive molar scale smoothly while preserving exact pre-ignition and flameout zeros.
 
-Table~\ref{tab:q3_pareto} and Fig.~\ref{fig:q3_probe} trace the accuracy--lifespan Pareto frontier: moving from $0\%$ duty ($\overline{R}^2_{\mathrm{CO}}=0.8656$, $\overline{R}^2_{\mathrm{CO}_2}=0.7255$) to a $10\;\mathrm{s}$ pulse every $150\;\mathrm{s}$ ($\mathbf{5.51\%}$ duty) cuts probe wear by $\mathbf{94.49\%}$ (\textbf{$18.16\times$} lifespan, $\approx 18.2\times$) while lifting $\overline{R}^2_{\mathrm{CO}}$ to $\mathbf{0.8995}$ (\texttt{Att01}: $0.6159 \to 0.7245$) and $\overline{R}^2_{\mathrm{CO}_2}$ to $\mathbf{0.7946}$. All seven automated Problem~3 gates (\texttt{Q3-G1}--\texttt{Q3-G7}, compiled in Appendix Table~\ref{tab:consolidated_gates}) pass $7/7$.
+Table~\ref{tab:q3_pareto} and Fig.~\ref{fig:q3_probe} trace the accuracy--lifespan Pareto frontier: moving from $0\%$ duty ($\overline{R}^2_{\mathrm{CO}}=0.8656$, $\overline{R}^2_{\mathrm{CO}_2}=0.7255$) to a $10\;\mathrm{s}$ pulse every $150\;\mathrm{s}$ starting at $t \ge 210\;\mathrm{s}$ ($\approx 4$ pulses/heat, $\mathbf{5.51\%}$ whole-blow duty) cuts active dust-exposure wear by $\mathbf{94.49\%}$---a \textbf{$18.16\times$ ($\approx 18.2\times$) theoretical dust-erosion exposure life multiplier}---while lifting $\overline{R}^2_{\mathrm{CO}}$ to $\mathbf{0.8995}$ (\texttt{Att01}: $0.6159 \to 0.7245$) and $\overline{R}^2_{\mathrm{CO}_2}$ to $\mathbf{0.7946}$.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.82\textwidth]{figures/fig_q3_06_probe_lifespan_pareto.png}
+    \includegraphics[width=0.77\textwidth]{figures/fig_q3_06_probe_lifespan_pareto.png}
     \caption{Intelligent steelmaking probe upgrade: (a) probe duty-cycle vs.\ service-life Pareto frontier ($18.2\times$ lifespan at $5.51\%$ duty with $\overline{R}^2_{\mathrm{CO}}=0.8995$); (b) smooth delayed-arrival ($t > t_{\mathrm{probe}}$, $\tau_{\mathrm{smooth}}=6.0\;\mathrm{s}$) micro-pulse bias calibration rescuing \texttt{Att01} ($0.6159 \to 0.7245$).}
     \label{fig:q3_probe}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{Delayed-Arrival Causal Probe Duty Cycle vs.\ Service-Life Pareto Frontier (\nolinkurl{q3_probe_lifespan_pareto.csv}).}
+\caption{Delayed-Arrival Causal Probe Duty Cycle vs.\ Service-Life Pareto Frontier.}
 \label{tab:q3_pareto}
 \footnotesize
 \resizebox{\textwidth}{!}{%

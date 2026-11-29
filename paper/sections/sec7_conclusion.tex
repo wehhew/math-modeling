@@ -1,67 +1,64 @@
 % !Mode:: "TeX:UTF-8"
-%% Section 7: Cross-Problem Sensitivity, Strengths and Limitations, Industrial Recommendations, and Conclusions
+%% Section 7: Sensitivity Analysis, Metallurgical Discussion, and Conclusions
 
-\section{Sensitivity Analysis, Discussion, and Conclusions}
+\section{Sensitivity Analysis, Metallurgical Discussion, and Conclusions}
 \label{sec:conclusions}
 
-\subsection{Cross-Problem Sensitivity and Robustness Analysis}
+\subsection{Parameter Perturbation and Cross-Stage Error-Propagation Analysis}
 \label{subsec:sensitivity}
 
-Targeted perturbation and ablation studies across Layer-0 and Problems~1--3 verify that neither numerical hyperparameters nor timing uncertainties invalidate our physical conclusions.
+Rather than viewing Stages~1--3 in isolation, we evaluate how key regularization and structural priors trade off bias, variance, and physical identifiability across the coupled chain.
 
-\paragraph{Layer-0 Priors, Clock, and Calibration.}
-Closed-form routing thresholds $\eta_{\mathrm{crit}}=4.05$ and $Q_{\mathrm{burst,crit}}=9.60\;\mathrm{m^3/s}$ maintain $10/10$ identical heat assignments across $[3.20, 5.30]$ and $[8.20, 11.50]\;\mathrm{m^3/s}$. Across $10$ seeds (\texttt{2026}--\texttt{2035}) in 5-fold LOHO $47\%$-drop evaluation on Group~6C (\nolinkurl{l0_att05_10seed_loho.csv}), isotonic PAVA clock reconstruction achieves $\mathrm{RMSE}=8.52\;\mathrm{s}$ ($\mathrm{SD}=3.71\;\mathrm{s}$; per-heat $2.37\text{--}13.00\;\mathrm{s}$) with $\min \Delta t_{\mathrm{phys}}=0.5000\;\mathrm{s}$, while 1-parameter NIST calibration bounds three-line bias $\le 0.0252\;\mathrm{nm}$ with $0.582 / 0.752\;\mathrm{nm}$ safe margins.
+\paragraph{Subspace Rank $K$ Across Calm vs.\ Surge Heats.}
+Sweeping truncation rank $K \in \{3, 5, 10, 15, 20, 30\}$ across all ten heats (Appendix Table~\ref{tab:app_q1_rank}) exposes a sharp physical knee between continuum variance and narrow alkali doublet fidelity. Although $K=3$ already captures $99.44\%\text{--}99.91\%$ of total spectral energy, severe under-truncation clips Na/K resonance peaks ($\mathrm{RMSE}_{\mathrm{peak}} = 290.3\text{--}2997.3$ counts at $K=3$, remaining $168.1\text{--}760.0$ at $K=5$). Across $K \in [10, 30]$ ($99.955\%\text{--}99.991\%$ variance), clean continuum reconstruction plateaus tightly (e.g., \texttt{Att01} global RMSE drifts by $<3.0$ counts from $66.8 \to 63.8$), whereas violent slag-surge heat \texttt{Att06} requires $K \ge 15$ to resolve multi-temperature Voigt wings ($\mathrm{RMSE}_{\mathrm{peak}}$ drops from $178.8$ at $K=10$ to $115.9$ at $K=15$ and $108.3$ at $K=20$), justifying the $[12, 20]$ operating band selected by whitened Gavish--Donoho thresholding.
 
-\paragraph{Problem 1 Rank, Censoring, and Non-Low-Rank / Real-Holdout Stability.}
-Column whitening compresses ScreeNOT rank from $K=30\text{--}124$ to $K=12\text{--}19$ (dark/bright noise ratios $1.008\text{--}1.024$ / $1.004\text{--}1.162$), eliminates $10.0$-count floor hits ($\min I \in [161.07, 334.74]$), and restores Regime-2 crests $\ge 65535.0$ with off-grid overshoot $\le 43.96$ counts. It retains $\mathrm{SNR}=48.54\;\mathrm{dB}$ ($-94.9\%$ overshoot) on the rank-$65$ Planck benchmark and $109.65$-count pixel RMSE ($15.13$-count native half-step overshoot) across 10-heat raw-ADC real-data holdout CV.
+\paragraph{Variational Weight $\tilde{\lambda}$, Iso-Delay Collinearity Ridge, and Downstream Lag Propagation.}
+Perturbing \texttt{MPN} TV weight $\tilde{\lambda} \in \{0.0125, 0.025, 0.050\}$ ($0.5\times, 1.0\times, 2.0\times\,\tilde{\lambda}^*$) achieves $30/30$ convergence across all ten primary blows: halving to $0.0125$ admits $5\text{--}12$ residual $12\;\mathrm{s}$ beat spikes in five heats, while doubling to $0.050$ shifts clean-anchor RMSE by only $+0.05\text{--}0.14\;\mathrm{m}^3$ and lance step timing by $\le 0.49\;\mathrm{s}$ on eight heats ($0.85\;\mathrm{s}$ on \texttt{Att01} and $1.97\;\mathrm{s}$ on \texttt{Att08}). In Stage~B FOPDT identification, $(\tau_{\mathrm{inst}}, V_{\mathrm{eff}}, T_m)$ exhibit structural collinearity along an iso-delay ridge, yet total effective transport lag is nearly invariant: sweeping $T_m \in \{2.0, 3.5, 5.0\}\;\mathrm{s}$ shifts $\tau_{\mathrm{dead}}(2.4)$ by $<0.11\;\mathrm{s}$ and half-rise lag $\tau_{50}(4.8)$ by only $0.245\;\mathrm{s}$ ($39.13\text{--}39.37\;\mathrm{s}$), while varying $Q_{\mathrm{base}} \in [0.60, 1.15]\;\mathrm{m}^3/\mathrm{s}$ shifts $\tau_{\mathrm{dead}}(4.8)$ within a $0.68\;\mathrm{s}$ band ($36.52\text{--}37.19\;\mathrm{s}$). Propagating this $<0.7\;\mathrm{s}$ parameter uncertainty into Problem~3 has negligible impact on full-blow $R^2$ ($\le 0.0025$), whereas neglecting flow-dependent velocity entirely (constant vs.\ variable-flow integral lag in Table~\ref{tab:q3_alignment}A) inflates $[15,150]\;\mathrm{s}$ step-window $\mathrm{CO}_2$ RMSE by $21.5\%$ ($1.411 \to 1.714\;\mathrm{m}^3/\mathrm{s}$).
 
-\paragraph{Problem 2 Regularization, Mixing Constant, and Base-Draft Stability.}
-Sweeping $\tilde{\lambda} \in \{0.0125, 0.025, 0.050\}$ across all $10$ primary heats yields $30/30$ Newton convergence ($\mathrm{KKT} \le 4.16\times 10^{-9}$), with $\tilde{\lambda}^*=0.025$ sitting at the Pareto knee ($0$ mid-blow $[150,500]\;\mathrm{s}$ spikes on $11/12$ segments, clean-anchor $\mathrm{RMSE} \le 1.548\;\mathrm{m}^3$). In Stage~B FOPDT, perturbing $T_m \in \{2.0, 3.5, 5.0\}\;\mathrm{s}$ shifts $\tau_{\mathrm{dead}}(2.4)$ by $<0.11\;\mathrm{s}$ and half-rise lag $\tau_{50}(4.8)$ by only $0.245\;\mathrm{s}$ ($39.13\text{--}39.37\;\mathrm{s}$); varying $Q_{\mathrm{base}} \in [0.60, 1.15]\;\mathrm{m}^3/\mathrm{s}$ shifts $\tau_{\mathrm{dead}}(4.8)$ by $<0.68\;\mathrm{s}$ ($36.52\text{--}37.19\;\mathrm{s}$), whereas $Q_{\mathrm{base}}=0$ exceeds the ignition ceiling ($52.76\;\mathrm{s}$). Across $9$ LOHO folds, $\mathrm{CV}(V_{\mathrm{eff}})=5.72\%$.
-
-\paragraph{Problem 3 Causal Adapter, Sobolev Cutoff, and Clock-Free Optical Stability.}
-Table~\ref{tab:sec7_q3_sensitivity} confirms tight stability across causal streaming ($\Delta\overline{R}^2_{\mathrm{CO}} = +0.0138$, $\Delta\overline{R}^2_{\mathrm{CO}_2} = -0.0115$), Sobolev cutoffs $\Lambda_c \in \{45, 62, 85\}\;\mathrm{nm}$ ($\overline{R}^2_{\mathrm{CO}} \in [0.8642, 0.8670]$, $\overline{R}^2_{\mathrm{CO}_2} \in [0.7255, 0.7351]$), and clock-free \texttt{61D} pure optical sensing (preserving \texttt{Att05} $\mathrm{CO}\;R^2 = 0.9374$ under $100\%$ $\mathrm{O}_2$-free $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ vs.\ $0.0453$ uncompensated \texttt{73D}), complementing the probe lifespan Pareto in Table~\ref{tab:q3_pareto}.
+\paragraph{Sobolev Scale $\Lambda_c$, Streaming Causality, and Packet-Drop Resilience.}
+Table~\ref{tab:sec7_q3_sensitivity} verifies that varying the Sobolev scale-separation cutoff across $\Lambda_c \in \{45, 62, 85\}\;\mathrm{nm}$ alters 10-heat $\overline{R}^2_{\mathrm{CO}}$ by $\le 0.0028$ ($0.8642\text{--}0.8670$) and $\overline{R}^2_{\mathrm{CO}_2}$ by $\le 0.0096$ ($0.7255\text{--}0.7351$). Crucially, comparing rows 5--7 isolates why naive models fail under $48.7\%$ packet loss: uncompensated cumulative integrals ($0.5\,i$) compress apparent burn progress by half on \texttt{Att05} ($\mathrm{CO}\;R^2 = 0.0453$), whereas switching to the $61$-feature clock-free optical state preserves $R^2 = 0.9374$ on raw row steps without touching $V_{\mathrm{O}_2}$.
 
 \begin{table}[htbp]
 \centering
-\caption{Problem 3 Causal Streaming, Sobolev Cutoff $\Lambda_c$, and Clock-Free Optical Sensitivity (\nolinkurl{q3_causal_adapter_and_sensitivity.csv}).}
+\caption{Problem~3 Sensitivity to Streaming Causality, Sobolev Cutoff $\Lambda_c$, and Packet-Drop Clock Assumptions.}
 \label{tab:sec7_q3_sensitivity}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llcccc@{}}
 \toprule
-\textbf{Audit Variant} & \textbf{Time Axis} & $\overline{R}^2_{\mathrm{CO}}$ & $\overline{R}^2_{\mathrm{CO}_2}$ & \texttt{Att06} $\mathrm{CO}_2\;R^2$ & \texttt{Att05} $\mathrm{CO}\;R^2$ \\
+\textbf{Model Variant} & \textbf{Timeline} & $\overline{R}^2_{\mathrm{CO}}$ & $\overline{R}^2_{\mathrm{CO}_2}$ & \texttt{Att06} $\mathrm{CO}_2\;R^2$ & \texttt{Att05} $\mathrm{CO}\;R^2$ \\
 \midrule
-Primary \texttt{73D H-EB-MoE} ($\Lambda_c=62\;\mathrm{nm}$) & $t_{\mathrm{phys,seg}}$ & $0.8656$ & $0.7255$ & $0.8810$ & $0.9085$ \\
-Strictly Causal Streaming Q1 Adapter ($\le t_i$ ZOH + ungrouped shift) & $t_{\mathrm{phys,seg}}$ & $\mathbf{0.8794}$ & $0.7140$ & $0.8705$ & $0.9227$ \\
+Primary $73$-Feature \texttt{H-EB-MoE} ($\Lambda_c=62\;\mathrm{nm}$) & $t_{\mathrm{phys,seg}}$ & $0.8656$ & $0.7255$ & $0.8810$ & $0.9085$ \\
+Frame-by-Frame Causal Streaming Filter ($\le t_i$ ZOH + ungrouped shift) & $t_{\mathrm{phys,seg}}$ & $\mathbf{0.8794}$ & $0.7140$ & $0.8705$ & $0.9227$ \\
 Sobolev Cutoff Perturbation ($\Lambda_c=45\;\mathrm{nm}$) & $t_{\mathrm{phys,seg}}$ & $0.8670$ & $\mathbf{0.7351}$ & $0.8628$ & $0.9112$ \\
 Sobolev Cutoff Perturbation ($\Lambda_c=85\;\mathrm{nm}$) & $t_{\mathrm{phys,seg}}$ & $0.8642$ & $0.7326$ & $\mathbf{0.8925}$ & $0.9271$ \\
-Clock-Free \texttt{61D} Pure Optical State (Zero Burn-Integral) & $t_{\mathrm{phys,seg}}$ & $0.7146$ & $0.5303$ & $0.5777$ & $\mathbf{0.9552}$ \\
-Clock-Free \texttt{61D} Pure Optical State ($100\%$ $\mathrm{O}_2$/Packet-Free) & $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ & $0.7029$ & $0.5338$ & $0.5596$ & $0.9374$ \\
-Uncompensated \texttt{73D} With Burn-Integral ($0.5\,i$ on $48.7\%$ Drops) & $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ & $0.7512$ & $0.5248$ & $0.7767$ & $0.0453$ \\
+Clock-Free $61$-Feature Optical State (Zero Burn-Integral) & $t_{\mathrm{phys,seg}}$ & $0.7146$ & $0.5303$ & $0.5777$ & $\mathbf{0.9552}$ \\
+Clock-Free $61$-Feature Optical State ($100\%$ $\mathrm{O}_2$/Packet-Free) & $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ & $0.7029$ & $0.5338$ & $0.5596$ & $0.9374$ \\
+Uncompensated $73$-Feature Model ($0.5\,i$ Integral on $48.7\%$ Drops) & $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ & $0.7512$ & $0.5248$ & $0.7767$ & $0.0453$ \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\subsection{Strengths, Limitations, and Industrial Recommendations}
+\subsection{Metallurgical Error Attribution, Limitations, and Shop-Floor Deployment}
 \label{subsec:strengths_weaknesses}
 
-\textbf{Strengths:}
-(1) \emph{First-Principles Physical Interpretability}—anchoring every stage in oxygen monotonicity, NIST line invariance, flow--volume calculus duality, mass-conserving plug-flow transport ($V_{\mathrm{eff}}=86.35\;\mathrm{m}^3$), and Sobolev $W_2^2$ optical invariants rather than opaque black boxes~\cite{wu2026,hu2025};
-(2) \emph{Unified Sensor Artifact Immunity}—rejecting broadband spark flashes while restoring clipped $\mathrm{Na}/\mathrm{K}$ crests ($\ge 65535$) and rescuing $10\times$-fouled \texttt{Att06} ($\mathrm{CO}_2\;R^2=0.8810$) without test-time vessel labels; and
-(3) \emph{Zero-Leakage Verification}—enforcing strict 9/10-fold Nested LOHO, triple Q1 benchmarks (including rank-$65$ Planck and 10-heat raw-ADC holdout CV), matched-axis clock audits, and $25/25$ automated gates.
+\paragraph{Physical Root-Cause Diagnosis of Outlier Heats (\texttt{Att09} and \texttt{Att01}).}
+Inspecting the two lowest single-channel scores in Table~\ref{tab:q3_all10_loho} reveals fundamental BOF sensor physics rather than statistical overfitting:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Downstream Hood Post-Combustion Blindness (Att09, \texttt{6C02107}):} On \texttt{Att09}, pure-spectral $\mathrm{CO}_2$ drops to $R^2_{\mathrm{CO}_2} = 0.3652$ ($74.7\%$ interval coverage), yet $\mathrm{CO}$ achieves $R^2_{\mathrm{CO}} = 0.9026$ and total carbon achieves \textbf{$R^2_{C_{\mathrm{tot}}} = 0.9255$ ($-3.77\%$ volume error)}. Because the spectrometer views the \emph{furnace mouth}, it accurately measures bath decarburization ($C_{\mathrm{tot}}$), whereas \texttt{Att09} experiences elevated, unmonitored air-curtain suction ($\overline{\mathrm{PCR}}=0.3115$, highest lag-aligned target $V_{\mathrm{CO}_2}=11072.9\;\mathrm{m}^3$ and $10989.3\;\mathrm{m}^3$ primary-blow total) that converts $\mathrm{CO} + \frac{1}{2}\mathrm{O}_2 \to \mathrm{CO}_2$ \emph{inside the upper hood downstream of the optical line of sight}.
+    \item \textbf{Extensive Scale Drift Rescued by Micro-Pulses (Att01, \texttt{6B03205}):} \texttt{Att01} exhibits both the lowest median optical flux across all heats ($3.66\times 10^6$) and the lowest post-combustion ratio ($\overline{\mathrm{PCR}}=0.1941$ vs.\ $0.260\text{--}0.271$ across \texttt{Att02}--\texttt{Att04}). While Rocke--Durbin VST cancels multiplicative attenuation, the resulting intensive state cannot observe \texttt{Att01}'s suppressed skirt draft at $0\%$ probe duty ($R^2_{\mathrm{CO}}=0.6159$); admitting a delayed $10\;\mathrm{s}$ Raman pulse every $150\;\mathrm{s}$ ($5.51\%$ duty) immediately anchors this extensive offset ($R^2_{\mathrm{CO}} \to 0.7245$).
+\end{enumerate}
 
-\textbf{Limitations:}
-(1) \emph{Clock Drift Without Hardware Timestamps}—when native packet timestamps are discarded, PAVA recovery carries $8.52\;\mathrm{s}$ LOHO RMSE, and uncompensated cumulative integrals degrade under $48.73\%$ drops unless switched to the clock-free \texttt{61D} state;
-(2) \emph{Unmeasured Skirt Air Ingress}—fixing $Q_{\mathrm{base}}=0.85\;\mathrm{m}^3/\mathrm{s}$ leaves unmonitored draft variations on outlier heats (\texttt{Att01} $\mathrm{CO}_2\;R^2=0.4013$, \texttt{Att09} $0.3652$); and
-(3) \emph{Finite Cohort Size}—with $N=10$ heats ($n_{6\mathrm{B}}=3$ per fold), standalone group models remain variance-limited without Empirical-Bayes shrinkage.
-
-\textbf{Industrial BOF Recommendations:}
-(1) \emph{Retain Hardware Millisecond Timestamps} ($\Delta t_{\mathrm{hw}}$) and PLC blow-interlock bits (\nolinkurl{segment_id}) in spectrometer daemons to run \nolinkurl{dt_phys} kernels without oxygen-clock recovery;
-(2) \emph{Deploy Pure-Spectral Endpoint Guidance} ($0\%$ probe duty) to exploit $287.7\times$ high-frequency bandwidth ($>0.0455\;\mathrm{Hz}$) and detect carbon drop $36.73\;\mathrm{s}$ ahead of the elbow analyzer; and
-(3) \emph{Adopt $5.51\%$ Intermittent Raman Scheduling} ($10\;\mathrm{s}$ pulses every $150\;\mathrm{s}$ with $\mathrm{N}_2$ dust purging), extending probe life by $18.2\times$ while locking extensive scale bias ($\mathrm{CO}\;R^2=0.8995$, $\mathrm{CO}_2\;R^2=0.7946$).
+\paragraph{Model Strengths, Honest Boundaries, and BOF Deployment Protocol.}
+By embedding conservation laws directly into each operator---whitened censored subspace projection, pentadiagonal log-barrier calculus, volume-domain plug-flow inversion, and Empirical-Bayes vessel shrinkage---our framework avoids the small-cohort overfitting ($N_{\mathrm{eff}} \approx 38$) that breaks deep sequence models under strict cross-heat testing. Its primary physical boundaries are (i) unmeasured dynamic skirt-gap suction pressure ($\Delta P_{\mathrm{skirt}}$) governing secondary hood $\mathrm{PCR}$, (ii) $8.52\;\mathrm{s}$ PAVA clock uncertainty when raw acquisition timestamps are discarded, and (iii) finite group size ($n_{\mathrm{6B}}=3$ per fold). For industrial steelmaking deployment, we recommend three concrete shop-floor upgrades:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Hardware Timestamping and Skirt-Pressure Tap:} Log native millisecond spectrometer frame timestamps $\Delta t_{\mathrm{hw}}$, discrete PLC lance-interlock bits, and hood skirt differential pressure $\Delta P_{\mathrm{skirt}}$ to eliminate packet-drop clock drift and observe downstream post-combustion air ingress directly.
+    \item \textbf{Zero-Probe Optical Endpoint Warning:} During the final $40\;\mathrm{s}$ of blowing---where elbow Raman readings are physically right-censored by duct transit---switch closed-loop turndown guidance to pure-spectral \texttt{H-EB-MoE} to exploit its $287.7\times$ high-frequency bandwidth and $36.73\;\mathrm{s}$ lead time.
+    \item \textbf{Intermittent $5.51\%$ Raman Purge-and-Pulse Cycle:} Operate the elbow probe in $10\;\mathrm{s}$ sampling pulses every $150\;\mathrm{s}$ with high-pressure $\mathrm{N}_2$ back-purging between pulses, achieving an $18.2\times$ theoretical dust-erosion exposure life multiplier while locking heat-specific extensive molar scale.
+\end{enumerate}
 
 \subsection{Conclusions}
 \label{subsec:overall_conclusions}
 
-We have established a physically consistent, zero-leakage four-stage framework for BOF dual-modal fusion. Built on \textbf{Layer-0} (\texttt{L0-C1}--\texttt{L0-C5}), \textbf{WLR-PCHIP-FBS} v2.2 reconstructs $C^{1,2}$ 3D spectral surfaces across $10/10$ heats (\texttt{C1}--\texttt{C7}, $109.65$-count real-holdout RMSE), \textbf{N4} and invertible volume-domain \textbf{FOPDT} identify $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})=21.42+86.35/(0.85+Q_{\mathrm{O}_2})\;\mathrm{s}$ (\texttt{Q2-G1}--\texttt{Q2-G6}, $9/9$ LOHO wins), and \textbf{H-EB-MoE} achieves strictly causal real-time off-gas sensing ($\overline{R}^2_{\mathrm{CO}}=0.8656$, $\overline{R}^2_{\mathrm{CO}_2}=0.7255$, $\overline{R}^2_{C_{\mathrm{tot}}}=0.9046$, volume $\mathrm{MAPE}=7.03\%$, $36.73\;\mathrm{s}$ endpoint lead, and $18.2\times$ probe lifespan extension; \texttt{Q3-G1}--\texttt{Q3-G7}), turning noisy converter logs into a low-maintenance digital twin for endpoint control.
+This study resolved the coupled inverse, transport, and causal fusion challenges of dual-modal BOF steelmaking monitoring from first principles. Mapping raw logs onto calibrated physical coordinates enabled non-overshooting 3D spectral restoration above 16-bit saturation (\texttt{WLR-PCHIP-FBS}), exact totalizer beat elimination and invertible plug-flow delay identification (\texttt{MPN} + volume-domain \texttt{FOPDT}), and leak-free real-time off-gas soft sensing (\texttt{H-EB-MoE}). Proving that furnace-mouth radiation supplies instantaneous, high-bandwidth intensive reaction dynamics while sparse Raman pulses supply conserved extensive molar scale establishes a rigorous, low-maintenance paradigm for intelligent converter endpoint control.

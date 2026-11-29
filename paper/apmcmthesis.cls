@@ -103,10 +103,11 @@
 
 % Float captions
 \RequirePackage{caption}
+\captionsetup{aboveskip=4pt,belowskip=1pt}
 % List environments
 \RequirePackage{enumitem}
-% Underlining
-\RequirePackage{ulem}
+% Underlining (preserve italic \emph)
+\RequirePackage[normalem]{ulem}
 % Dimension calculations
 \RequirePackage{calc}
 
@@ -123,12 +124,18 @@
 
 % Paragraph indentation and compact float spacing
 \setlength\parindent{1.5em}
-\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\floatsep}{6pt plus 2pt minus 2pt}
-\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{6.5pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{5.5pt plus 2pt minus 2pt}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{5.5pt plus 1.5pt minus 1.5pt}%
+  \setlength{\belowdisplayskip}{5.5pt plus 1.5pt minus 1.5pt}%
+  \setlength{\abovedisplayshortskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{4pt plus 1.5pt minus 1.5pt}%
+}
 
 % Running headers and footers
-\newcommand{\team}{Team B\tzmcm@tokens@baominghao}
+\newcommand{\team}{Team \#\,\tzmcm@tokens@baominghao\ (Problem \tzmcm@tokens@tihao)}
 \RequirePackage{fancyhdr}
 \pagestyle{fancy}
 \setlength{\headheight}{15pt}
@@ -300,11 +307,11 @@ canceled qualification awards.)
 % Section numbering and formatting
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
-\renewcommand\thesubsection{\arabic{section}\thinspace.\thinspace\arabic{subsection}}
-\renewcommand\thesubsubsection{\thesubsection\thinspace.\thinspace\arabic{subsubsection}}
+\renewcommand\thesubsection{\arabic{section}.\arabic{subsection}}
+\renewcommand\thesubsubsection{\thesubsection.\arabic{subsubsection}}
 
 \titleformat{\section}
-{\centering\normalfont\Large\bfseries}{\Roman{section}.}{.5em}{}
+{\centering\normalfont\Large\bfseries}{\thesection.}{.5em}{}
 \titleformat{\subsection}
 {\normalfont\large\bfseries}{\thesubsection}{.5em}{}
 \titleformat{\subsubsection}
