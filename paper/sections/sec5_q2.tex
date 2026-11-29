@@ -1,27 +1,21 @@
-\section{Model for Problem 2: Mass-Conserving Flow Curves, Duct Travel Lag, and Oxygen--Gas Reactions}
+\section[Problem 2: MPN and Integral FOPDT]{Model for Problem 2: Mass-Conserving Flow Curves, Duct Travel Lag, and Oxygen--Gas Reactions}
 \label{sec:q2_model}
 
-Four linked tasks make up Problem~2 across our ten heats. Step glitches in cumulative oxygen and frozen flatlines in Raman gas have to come out first; next we turn the cleaned points into six smooth curves in the official units ($\mathrm{m^3/s}$, $\mathrm{m^3}$) whose rates and totals integrate to one another—lance flow $\tilde{Q}_{\mathrm{O}_2}(t)$, blown oxygen $\tilde{V}_{\mathrm{O}_2}(t)$, gas rates $\tilde{Q}_{\mathrm{CO}_2}(t), \tilde{Q}_{\mathrm{CO}}(t)$, and cumulative gas $\tilde{V}_{\mathrm{CO}_2}(t), \tilde{V}_{\mathrm{CO}}(t)$. From there we test whether blowing harder shortens gas travel time ($\mathrm{d}\tau / \mathrm{d}Q_{\mathrm{O}_2} < 0$), build a lookup table of duct lag against oxygen flow, and shift off-gas back to furnace-mouth $V_{\mathrm{O}_2}$ so Problem~3 gets leak-free target alignment.
+Problem~2 cleans stepped oxygen and stuck Raman gas rows across all ten heats, reconstructs six smooth curves ($\tilde{Q}_{\mathrm{O}_2}, \tilde{V}_{\mathrm{O}_2}, \tilde{Q}_{\mathrm{CO}_2}, \tilde{Q}_{\mathrm{CO}}, \tilde{V}_{\mathrm{CO}_2}, \tilde{V}_{\mathrm{CO}}$ in $\mathrm{m^3/s}$ and $\mathrm{m^3}$) whose flows and volumes integrate to each other, tests $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2} < 0$, tabulates duct lag vs.\ $Q_{\mathrm{O}_2}$, and aligns off-gas back to mouth $V_{\mathrm{O}_2}$ for Problem~3.
 
-\subsection[Turning Stepped Oxygen Counts into Conservation-Exact Smooth Curves]{Turning Stepped Oxygen Counts into Con\-ser\-va\-tion-Exact Smooth Curves}
+\subsection[MPN Volume Solver]{Turning Stepped Oxygen Counts into Con\-ser\-va\-tion-Exact Smooth Curves}
 \label{subsec:q2_n4}
 
-\subsubsection{Why Raw Oxygen Differences Ring Every 12 Seconds—and How We Screen Outliers}
-Only cumulative blown oxygen is logged in the spreadsheets; there is no separate lance flowmeter column. Within each segment $s \in \{0,1\}$, oxygen flow rate is simply the time derivative of net blown volume:
+\paragraph{12-Second PLC Clock Beats and Outlier Screening.}
+No separate lance flowmeter is logged; inside each part $s \in \{0,1\}$, oxygen flow is the derivative of net blown volume:
 \begin{equation}
     Q_{\mathrm{O}_2}(t) \equiv \frac{\mathrm{d}\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}(t)}{\mathrm{d}t_{\mathrm{phys}}} \ge 0 \quad (\mathrm{m^3/s}).
     \label{eq:q2_o2_def}
 \end{equation}
-Try taking plain differences $\nabla_t V_{\mathrm{obs}}$ on the raw column, though, and fake spikes jump out every $\approx 12\;\mathrm{s}$ (gray trace in Fig.~\ref{fig:q2_n4_beat}a, c). The culprit is a clock beat: the PLC counter updates every $T_{\mathrm{PLC}} = 11.5/12\;\mathrm{s} \approx 0.958\;\mathrm{s}$ while rows are written every $\Delta t_{\mathrm{nom}} = 0.50\;\mathrm{s}$. Roughly half of all rows repeat the previous number (zero-order hold, ZOH), and once every $\approx 11.5\text{--}12\;\mathrm{s}$ two PLC ticks land inside a single $0.5\;\mathrm{s}$ row—creating $40\text{--}135$ phony mid-blow spikes per heat up to $13.11\text{--}14.86\;\mathrm{m^3/s}$ (and $232.51\;\mathrm{m^3}$ clean-anchor RMSE on \texttt{Att05}).
+Taking plain differences $\nabla_t V_{\mathrm{obs}}$ creates $40\text{--}135$ fake spikes per blow up to $13.11\text{--}14.86\;\mathrm{m^3/s}$ ($232.51\;\mathrm{m^3}$ RMSE on \texttt{Att05}, Figure~\ref{fig:q2_n4_beat}a, c) because the PLC updates every $T_{\mathrm{PLC}} = 11.5/12\;\mathrm{s} \approx 0.958\;\mathrm{s}$ ($12$ ticks per $23$ rows, leaving $\sim 50\%$ ZOH flats and double-stepping every $\sim 12\;\mathrm{s}$). Across all $12$ segments ($10$ main + $2$ reblows in \texttt{Att05}/\texttt{Att07}): (1) \emph{Oxygen anchors:} $\Delta V_k < -10^{-6}\;\mathrm{m^3}$ ($0$ found) and $>14.0\;\mathrm{m^3/s}$ double-ticks ($0\text{--}11$/seg) are dropped; $\le 3$-row ZOH flats ($239\text{--}779$/blow) leave $\mathcal{U}$ with a $\le 8.0\;\mathrm{s}$ midpoint guard ($\max 6.04\;\mathrm{s}$ on \texttt{Att05}), pinning $k\in\{0,n-1\}$ and $\ge 4$-row shutoffs while giving \texttt{Att02}'s $442$ drop rows $w_{\mathrm{soft},k}=0.05$. (2) \emph{Raman gas:} $<0$ drift clips to $0$, interior stuck flats ($y_k>0.05$, up to $89$ $\mathrm{CO}_2$ / $46$ $\mathrm{CO}$ rows in \texttt{Att10}) keep only endpoints, $11$-row Hampel checks $1$-row spikes ($0$ false hits), uniform clean runs (\texttt{Att03}/\texttt{Att08} main, \texttt{Att07} reblow) use $\eta_{\mathrm{gas}}=1.0$ Whittaker ($w_k=100$ on $y_k\le 0.05$, bleed $\le 0.0500$), and non-negative $C^1$ \texttt{PCHIP} yields $\tilde{Q}_{\mathrm{CO}_2}, \tilde{Q}_{\mathrm{CO}}$ and quartic integrals $\tilde{V}_{\mathrm{CO}_2,\mathrm{seg}}, \tilde{V}_{\mathrm{CO},\mathrm{seg}}$.
 
-Before running any solver, we screen all $12$ blow segments ($10$ main blows plus the $2$ reblows in \texttt{Att05} and \texttt{Att07}):
-\begin{enumerate}
-    \item \textbf{Picking Reliable Oxygen Anchors:} Negative steps ($\Delta V_k < -10^{-6}\;\mathrm{m^3}$) are checked by PAVA ($0$ found), and double-tick jumps above $14.0\;\mathrm{m^3/s}$ ($0\text{--}11$ per segment) get dropped. Short ZOH flats ($\le 3$ rows, $< 2.0\;\mathrm{s}$; $239\text{--}779$ rows per main blow) are taken out of the active anchor set $\mathcal{U}$, with a midpoint guard keeping every unanchored span $\le 8.0\;\mathrm{s}$ (max $6.04\;\mathrm{s}$ on \texttt{Att05}). First and last rows ($k=0, n-1$) plus true valve-shut flats ($\ge 4$ rows, $\ge 2.0\;\mathrm{s}$) stay pinned, while the $442$ micro-drop rows in \texttt{Att02} get a light weight $w_{\mathrm{soft},k} = 0.05$.
-    \item \textbf{Cleaning Stuck Raman Gas Runs:} Any drift below $0.0$ is clipped to zero, interior stuck-register flats ($y_k > 0.05\;\mathrm{m^3/s}$) are cut out while keeping their endpoints (up to $89$ $\mathrm{CO}_2$ and $46$ $\mathrm{CO}$ rows in \texttt{Att10}), and 1-row glitches are checked with an $11$-row ($5.5\;\mathrm{s}$) slope-aware Hampel test ($|e_k| > \allowbreak \max(6.0\times 1.4826\,\mathrm{MAD}(e),\allowbreak\, 3.5\;\mathrm{m^3/s})$ with sign flip; $0$ false hits). Uniform clean segments ($\max\Delta t \le 0.65\;\mathrm{s}$: \texttt{Att03}/\texttt{Att08} main, \texttt{Att07} reblow) get mild Whittaker smoothing ($\eta_{\mathrm{gas}} = 1.0$, pre-ignition weight $w_k = 100$ on $y_k \le 0.05\;\mathrm{m^3/s}$ so baseline bleed stays $\le 0.0500\;\mathrm{m^3/s}$); heats with excised freeze gaps skip grid smoothing so sharp peaks are not flattened. Passing non-negative $C^1$ \texttt{PCHIP} curves through the clean points gives $\tilde{Q}_{\mathrm{CO}_2}(t)$, $\tilde{Q}_{\mathrm{CO}}(t) \ge 0$ together with their exact quartic integrals $\tilde{V}_{\mathrm{CO}_2,\mathrm{seg}}(t)$, $\tilde{V}_{\mathrm{CO},\mathrm{seg}}(t)$.
-\end{enumerate}
-
-\subsubsection{Solving in Cumulative Volume Space by Monotone Pentadiagonal Newton (\texttt{MPN}) Steps}
-If you smooth $\nabla_t V_{\mathrm{obs}}$ directly, integrated flow no longer adds up to total blown oxygen. We turn the problem around in our \textbf{Monotone Pentadiagonal Log-Barrier Newton (\texttt{MPN})} solver and optimize cumulative volumes $\mathbf{v} = (v_0, \dots, v_{n-1})^\top$ (in $1\;\mathrm{m^3}$ and $1\;\mathrm{s}$ units) on segment times $t_{\mathrm{rel},k} = t_{\mathrm{phys},k} - t_{\mathrm{phys},0}$, intervals $\Delta t_i = t_{\mathrm{rel},i+1} - t_{\mathrm{rel},i}$, mean steps $\overline{\Delta t}_i = (\Delta t_i + \Delta t_{i+1})/(2\,\Delta t_{\mathrm{nom}})$, and strictly positive flows $q_i(\mathbf{v}) = (v_{i+1} - v_i)/\Delta t_i > 0$. With Pseudo-Huber step penalty $\phi_\delta(x) = \sqrt{x^2 + \delta^2} - \delta$ ($\delta = 0.05\;\mathrm{m^3/s}$) and log-barrier weight $\mu_{\mathrm{bar}} > 0$, we minimize
+\paragraph{Monotone Pentadiagonal Log-Barrier Newton (\texttt{MPN}) Volume Solver.}
+Smoothing $\nabla_t V_{\mathrm{obs}}$ directly breaks total oxygen balance! Instead, \textbf{\texttt{MPN}} optimizes cumulative volumes $\mathbf{v} = (v_0, \dots, v_{n-1})^\top$ on $t_{\mathrm{rel},k} = t_{\mathrm{phys},k} - t_{\mathrm{phys},0}$, $\Delta t_i = t_{\mathrm{rel},i+1} - t_{\mathrm{rel},i}$, $\overline{\Delta t}_i = (\Delta t_i + \Delta t_{i+1})/(2\,\Delta t_{\mathrm{nom}})$, and $q_i(\mathbf{v}) = (v_{i+1} - v_i)/\Delta t_i > 0$. With $\phi_\delta(x) = \sqrt{x^2 + \delta^2} - \delta$ ($\delta = 0.05\;\mathrm{m^3/s}$) and barrier $\mu_{\mathrm{bar}} > 0$:
 \begin{equation}
 \begin{aligned}
     \min_{\mathbf{v}:\,q_i(\mathbf{v}) > 0}\; f_{\mu_{\mathrm{bar}}}(\mathbf{v}) &= \sum_{k=0}^{n-1} \omega_k \big(v_k - V_{\mathrm{clean},k}\big)^2 + \tilde{\lambda} \sum_{i=0}^{n-3} \overline{\Delta t}_i \,\phi_\delta\!\left(\frac{q_{i+1} - q_i}{\overline{\Delta t}_i}\right) \\
@@ -41,17 +35,45 @@ Cooling $\mu_{\mathrm{bar}}$ across $\{10^{-2}, 10^{-4}, 10^{-6}, 10^{-8}, 10^{-
 \end{equation}
 and backtracks inside the $0.995$ positivity wall. Passing a $C^1$ \texttt{PCHIP} curve $\tilde{Q}_{\mathrm{O}_2}(t) > 0$ through midpoint flows $\bar{q}_i$ (rescaled to $\Delta V_{\mathrm{obs}}$) and integrating its piecewise cubics analytically to quartics $\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}(t) = \int_0^t \tilde{Q}_{\mathrm{O}_2}(u)\,\mathrm{d}u$ guarantees $\mathrm{d}\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}/\mathrm{d}t \equiv \tilde{Q}_{\mathrm{O}_2}(t)$ identically on the $0.25\;\mathrm{s}$ grid.
 
-\subsubsection{Tuning $\tilde{\lambda}^*$ Without Off-Gas Leakage and Reconstructing All Six Curves}
-How strong should $\tilde{\lambda}$ be? Rather than peeking at real Raman data, we simulate the exact $T_{\mathrm{PLC}} = 11.5/12\;\mathrm{s}$ latch with sharp lance steps at $72.0$ and $540.0\;\mathrm{s}$ (Fig.~\ref{fig:q2_n4_beat}a--b). Asking for zero mid-blow beat spikes, $\mathrm{RMSE}_{\mathrm{clean}} \le 0.685\;\mathrm{m^3}$ (one PLC quantization tick), and step shift $|\Delta t_{\mathrm{step}}| \le 1.0\;\mathrm{s}$ pins down $\tilde{\lambda}^* = 0.025$ (Fig.~\ref{fig:q2_n4_beat}b), where \texttt{MPN} converges in $49$ steps ($\mathrm{KKT} = 3.98\times 10^{-9}$), removes all $42$ synthetic beat spikes, drops flow RMSE from $0.9727$ to $0.0738\;\mathrm{m^3/s}$, and tracks the $72.0\;\mathrm{s}$ step within $-0.46\;\mathrm{s}$.
+\paragraph{Synthetic $\tilde{\lambda}^*$ Calibration and All-12-Segment Audit.}
+Simulating the exact $T_{\mathrm{PLC}} = 11.5/12\;\mathrm{s}$ latch with steps at $72.0$ and $540.0\;\mathrm{s}$ (Figure~\ref{fig:q2_n4_beat}a--b; $0$ Raman data used) sets $\tilde{\lambda}^* = 0.025$ inside the $1$-tick floor ($\le 0.685\;\mathrm{m^3}$, $|\Delta t_{\mathrm{step}}| \le 1.0\;\mathrm{s}$: $49$ iters, $\mathrm{KKT} = 3.98\times 10^{-9}$, $42 \to 0$ beat spikes, flow RMSE $0.9727 \to 0.0738\;\mathrm{m^3/s}$, step lag $-0.46\;\mathrm{s}$).
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.76\textwidth]{figures/q2_n4_synthetic_and_beat_elimination.pdf}
-    \caption{\textbf{Removing $12\;\mathrm{s}$ PLC aliasing beats in cumulative volume space via \texttt{MPN}.} \textbf{a}, Synthetic $T_{\mathrm{PLC}}=11.5/12\;\mathrm{s}$ benchmark with sharp lance steps at $72\;\mathrm{s}$ and $540\;\mathrm{s}$: raw differences $\nabla_t V_{\mathrm{obs}}$ (gray) ring with $42$ double-tick spikes, whereas \texttt{MPN} (blue) recovers the true step profile cleanly. \textbf{b}, Constrained Pareto sweep picking $\tilde{\lambda}^*=0.025$ inside the 1-tick quantization floor ($\le 0.685\;\mathrm{m^3}$). \textbf{c}, Industrial Heat~\texttt{6B03205} (\texttt{Att01}): all mid-blow $\approx 12\;\mathrm{s}$ aliasing spikes disappear while preserving the rapid startup step. \textbf{d}, Heat~\texttt{6C02058} (\texttt{Att06}): smooth flow recovery across the $22\;\mathrm{s}$ logger-stall repair window without artificial overshoot.}
+    \caption{\textbf{\texttt{MPN} $12\;\mathrm{s}$ beat removal} (Table~\ref{tab:q2_mpn_all12}). \textbf{a}, Synthetic latch ($42 \to 0$ spikes); \textbf{b}, $\tilde{\lambda}^*=0.025$ Pareto; \textbf{c}, \texttt{Att01} beat removal; \textbf{d}, \texttt{Att06} $22\;\mathrm{s}$ stall recovery.}
     \label{fig:q2_n4_beat}
 \end{figure}
 
-Applied to all $12$ real segments, \texttt{MPN} converges in $6\text{--}75$ iterations ($\max \mathrm{KKT} = 2.90 \times 10^{-9} < 10^{-8}$) with clean-anchor $\mathrm{RMSE}$ of $0.157\text{--}1.548\;\mathrm{m^3}$ ($0.308\text{--}2.752\;\mathrm{m^3}$ across all rows). Steady $[150, 500]\;\mathrm{s}$ beat spikes drop to $0$ on $11/12$ segments ($3$ minor ripples sit in \texttt{Att02}'s soft-weighted drop zone, while short $>6.5\;\mathrm{m^3/s}$ excursions in \texttt{Att04}/\texttt{Att08}/\texttt{Att09} come from $<150\;\mathrm{s}$ startup ramps, $>500\;\mathrm{s}$ tail trims, or a genuine $9$-row lance step in \texttt{Att04}; Fig.~\ref{fig:q2_n4_beat}c--d). Total oxygen error stays $\le 5.19 \times 10^{-15}$, $0.25\;\mathrm{s}$ numerical integration matches the analytical quartic within $\le 3.42 \times 10^{-5}$, and main-blow gas trapezoid error stays $\le 1.80 \times 10^{-4}$ ($2.74 \times 10^{-3}$ on \texttt{Att05}'s $23$-row reblow). Figure~\ref{fig:q2_all10_six}a--f compares the six reconstructed curves across all ten main blows by vessel; Fig.~\ref{fig:q2_att05_six}g--l displays dual-segment \texttt{Att05} across a broken axis (\texttt{//}) so cumulative volumes step cleanly into the reblow without making up an arbitrary turndown pause.
+\begin{table}[htbp]
+\centering
+\caption{All-12-segment \texttt{MPN} convergence, volume RMSE ($\mathrm{m^3}$), mid-blow beat spikes, and flow bounds ($\mathrm{m^3/s}$).}
+\label{tab:q2_mpn_all12}
+\footnotesize
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+Segment ($s\in\{0,1\}$) & Vessel & Iter. & KKT Residual & Naive Spikes & \texttt{MPN} Spikes & Clean RMSE & All-Row RMSE & $\tilde{Q}_{\min} / \tilde{Q}_{\mathrm{med}} / \tilde{Q}_{\max}$ & End $|\Delta V|$ \\
+\midrule
+Att01 (\texttt{6B03205}, $s=0$) & 6B & 73 & $2.43\times 10^{-9}$  & 67  & \textbf{0} & 1.465 & 2.245 & 2.273 / 4.763 / 6.451 & $3.6\times 10^{-12}$ \\
+Att02 (\texttt{6B03206}, $s=0$) & 6B & 55 & $1.07\times 10^{-10}$ & 116 & 3          & 1.255 & 2.752 & 2.272 / 4.974 / 7.492 & $1.8\times 10^{-12}$ \\
+Att03 (\texttt{6B03270}, $s=0$) & 6B & 40 & $1.02\times 10^{-10}$ & 63  & \textbf{0} & 1.535 & 2.344 & 2.282 / 4.788 / 7.330 & $1.7\times 10^{-11}$ \\
+Att04 (\texttt{6B03271}, $s=0$) & 6B & 33 & $1.00\times 10^{-10}$ & 82  & \textbf{0} & 1.548 & 2.308 & 2.332 / 4.826 / 7.888 & $2.7\times 10^{-12}$ \\
+Att05 (\texttt{6C02057}, $s=0$) & 6C & 40 & $1.00\times 10^{-10}$ & 40  & \textbf{0} & 0.948 & 1.596 & 2.273 / 4.949 / 6.186 & $5.9\times 10^{-12}$ \\
+Att05 (\texttt{6C02057}, $s=1$) & 6C & 6  & $1.00\times 10^{-10}$ & 0   & \textbf{0} & 0.157 & 0.308 & 2.685 / 2.776 / 2.876 & $2.3\times 10^{-13}$ \\
+Att06 (\texttt{6C02058}, $s=0$) & 6C & 47 & $1.00\times 10^{-10}$ & 74  & \textbf{0} & 1.498 & 2.293 & 2.281 / 4.967 / 6.565 & $3.6\times 10^{-12}$ \\
+Att07 (\texttt{6C02059}, $s=0$) & 6C & 49 & $1.00\times 10^{-10}$ & 135 & \textbf{0} & 1.407 & 2.263 & 2.215 / 4.871 / 7.212 & $4.5\times 10^{-12}$ \\
+Att07 (\texttt{6C02059}, $s=1$) & 6C & 10 & $1.00\times 10^{-10}$ & 4   & \textbf{0} & 0.380 & 1.238 & 1.896 / 2.716 / 3.566 & $4.5\times 10^{-13}$ \\
+Att08 (\texttt{6C02060}, $s=0$) & 6C & 42 & $1.00\times 10^{-10}$ & 83  & \textbf{0} & 1.518 & 2.332 & 2.133 / 4.900 / 7.298 & $2.7\times 10^{-12}$ \\
+Att09 (\texttt{6C02107}, $s=0$) & 6C & 75 & $2.90\times 10^{-9}$  & 79  & \textbf{0} & 1.412 & 2.286 & 2.224 / 4.825 / 6.994 & $4.5\times 10^{-12}$ \\
+Att10 (\texttt{6C02108}, $s=0$) & 6C & 52 & $1.00\times 10^{-10}$ & 98  & \textbf{0} & 1.438 & 2.261 & 2.008 / 4.847 / 7.544 & $3.6\times 10^{-12}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:q2_mpn_all12} confirms $12/12$ convergence ($\max\mathrm{KKT}=2.90\times 10^{-9}$, endpoint relative error $\le 5.19\times 10^{-15}$, $0.25\;\mathrm{s}$ quartic agreement $\le 3.42\times 10^{-5}$, main gas trapezoid error $\le 1.80\times 10^{-4}$ and $2.74\times 10^{-3}$ on \texttt{Att05} $s=1$; short $>6.5\;\mathrm{m^3/s}$ peaks in \texttt{Att04}/\texttt{Att08}/\texttt{Att09} reflect $<150\;\mathrm{s}$ ramps, $>500\;\mathrm{s}$ trims, or \texttt{Att04}'s $9$-row step). Figure~\ref{fig:q2_all10_six}a--f and Figure~\ref{fig:q2_att05_six}g--l plot the six curves across all runs and dual-segment \texttt{Att05}.
 
 \begin{figure}[htbp]
     \centering
@@ -67,13 +89,13 @@ Applied to all $12$ real segments, \texttt{MPN} converges in $6\text{--}75$ iter
         \caption{Dual-segment \texttt{Att05} (\textbf{g}--\textbf{l}).}
         \label{fig:q2_att05_six}
     \end{subfigure}
-    \caption{\textbf{Conservation-exact six-curve process profiles across all ten heats and dual-segment \texttt{Att05}.} \textbf{a}--\textbf{f}, Ensemble mean and min--max bands on the $0.25\;\mathrm{s}$ calculus grid comparing Converter~6B ($n=4$, blue) and Converter~6C ($n=6$, vermilion) for lance flow $\tilde{Q}_{\mathrm{O}_2}$, blown oxygen $\tilde{V}_{\mathrm{O}_2}$, off-gas rates $\tilde{Q}_{\mathrm{CO}_2}, \tilde{Q}_{\mathrm{CO}}$, and cumulative gas totals $\tilde{V}_{\mathrm{CO}_2}, \tilde{V}_{\mathrm{CO}}$. \textbf{g}--\textbf{l}, Individual profile of $48.73\%$-decimated Heat~\texttt{6C02057} (\texttt{Att05}) showing both its $0\text{--}716.20\;\mathrm{s}$ main blow and $0\text{--}32.77\;\mathrm{s}$ reblow across a broken time axis (\texttt{//}), where cumulative totals $\tilde{V}_{\mathrm{O}_2}, \tilde{V}_{\mathrm{CO}_2}, \tilde{V}_{\mathrm{CO}}$ carry continuously across turndown.}
+    \caption{\textbf{Six-curve profiles on the $0.25\;\mathrm{s}$ grid.} \textbf{a}--\textbf{f}, 6B ($n=4$) vs.\ 6C ($n=6$) mean and min--max bands for $\tilde{Q}_{\mathrm{O}_2}, \tilde{V}_{\mathrm{O}_2}, \tilde{Q}_{\mathrm{CO}_2}, \tilde{Q}_{\mathrm{CO}}, \tilde{V}_{\mathrm{CO}_2}, \tilde{V}_{\mathrm{CO}}$. \textbf{g}--\textbf{l}, Dual-blow \texttt{Att05} across broken axis (\texttt{//}).}
 \end{figure}
 
-\subsection[Finding How Duct Travel Lag Depends on Oxygen Flow Rate]{Finding How Duct Travel Lag Depends on Oxygen Flow Rate}
+\subsection[Variable-Flow Duct Lag]{Finding How Duct Travel Lag Depends on Oxygen Flow Rate}
 \label{subsec:q2_delay}
 
-\subsubsection{Stage A: Testing $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2} < 0$ Directly on Lance-Change Episodes}
+\paragraph{Stage A: Testing $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2} < 0$ on Lance-Change Episodes.}
 Correlating whole-blow curves in raw level form pulls the lag peak falsely toward $0\;\mathrm{s}$ because both signals rise and fall over the same 12-minute arch; correlating a level against a derivative adds a $90^\circ$ phase error instead. To test whether higher flow really speeds up gas transit before assuming any formula, Stage~A isolates real lance-move windows ($|\mathrm{d}\tilde{Q}_{\mathrm{O}_2}/\mathrm{d}t| \ge 0.055\;\mathrm{m^3/s^2}$, burn progress $\in [0.02, 0.72]$, leaving out \texttt{Att02}'s drop zone across the $9$ regular-rate heats) and groups moves $\le 10.0\;\mathrm{s}$ apart into \emph{excitation episodes} on two matched-order acceleration pairs ($8$-frame, $\sigma = 4.0\;\mathrm{s}$ Gaussian filter):
 \begin{itemize}
     \item \textbf{Pair 1 (Pure Raw Volume Differences, Zero \texttt{MPN}):} $\partial_t[\Delta_{2w} V_{\mathrm{clean}}/(2w)]$ paired with $\partial_t[\Delta_{2w} V_{\mathrm{gas,raw}}/(2w)]$ at $w = 4.0\;\mathrm{s}$ ($1292$ frames forming $32$ low-$Q$ and $21$ high-$Q$ episodes).
@@ -81,7 +103,7 @@ Correlating whole-blow curves in raw level form pulls the lag peak falsely towar
 \end{itemize}
 Splitting episodes at median oxygen flow confirms $\Delta\hat{\tau} = \hat{\tau}_{\mathrm{high}} - \hat{\tau}_{\mathrm{low}} < 0$ under both $1000$-episode permutation and $2000$-draw $9$-heat cluster bootstrap tests (Fig.~\ref{fig:q2_delay}a): Pair~1 lag falls from $48.5\;\mathrm{s}$ down to $33.5\;\mathrm{s}$ ($\Delta\hat{\tau} = -15.0\;\mathrm{s}$, episode $p = 0.0120$, cluster $p = 0.0215$, $95\%$ cluster CI $[-19.5, -1.0]\;\mathrm{s}$), and Pair~2 falls from $46.5\;\mathrm{s}$ to $32.0\;\mathrm{s}$ ($\Delta\hat{\tau} = -14.5\;\mathrm{s}$, episode $p = 0.0440$, cluster $p = 0.0485$; $95\%$ CI $[-20.0, +1.5]\;\mathrm{s}$). Notice why 6C drives the Stage~A high-flow bin ($52.5 \to 32.0\;\mathrm{s}$): all four 6B main startup steps take place at $Q_{\mathrm{O}_2} \in [4.24, 4.32] < 4.80\;\mathrm{m^3/s}$, leaving 6B's $\ge 4.80\;\mathrm{m^3/s}$ bin empty of big steps—yet when we test our Stage~B integral FOPDT law out of sample on 6B, it still beats constant-FOPDT and constant-lag on \textbf{all $4/4$ 6B heats} ($\bar{r}=0.4934 > 0.3584 > 0.3243$).
 
-\subsubsection{Stage B: Volume-Domain Integral FOPDT Without Step Cliffs}
+\paragraph{Stage B: Volume-Domain Integral FOPDT Without Step Cliffs.}
 What goes wrong if you plug $Q_{\mathrm{O}_2}(t)$ straight into an algebraic formula $\tau_0 + k/Q_{\mathrm{O}_2}(t)$? Look at the $t \approx 72\;\mathrm{s}$ lance step in Fig.~\ref{fig:q2_delay}c: $Q_{\mathrm{O}_2}(t)$ doubles inside a few seconds, so $\tau_0 + k/Q_{\mathrm{O}_2}(t)$ drops vertically by $5.94\;\mathrm{s}$—as though gas packets already halfway up the hood suddenly jumped ahead! Physically, gas leaving the mouth at $t_{\mathrm{mouth}}$ sweeps through the variable-speed hood, enters a constant-speed pumped sample tube ($\tau_{\mathrm{inst}}$), and mixes inside the Raman cell ($t_{\mathrm{analyzer}}$). Letting $\alpha_{\mathrm{exp}}$ denote thermal expansion relative to cold lance $\mathrm{O}_2$, we define $\mathrm{O}_2$-equivalent hood volume $V_{\mathrm{eff}} \equiv V_{\mathrm{geom}}/\alpha_{\mathrm{exp}}$ and skirt air draft $Q_{\mathrm{base}}$. A gas packet clears the hood at $t_{\mathrm{hood}}$ once cumulative sweep $V_{\mathrm{cum}}(t) = \int_0^t (Q_{\mathrm{base}} + \tilde{Q}_{\mathrm{O}_2}(u))\,\mathrm{d}u$ advances by $V_{\mathrm{eff}}$, reaching the analyzer at $t_{\mathrm{analyzer}} = t_{\mathrm{hood}} + \tau_{\mathrm{inst}}$:
 \begin{equation}
     V_{\mathrm{cum}}(t_{\mathrm{hood}}) - V_{\mathrm{cum}}(t_{\mathrm{mouth}}) = V_{\mathrm{eff}}, \qquad \tau_{\mathrm{dead,fwd}}(t_{\mathrm{mouth}}) = \tau_{\mathrm{inst}} + (t_{\mathrm{hood}} - t_{\mathrm{mouth}}).
@@ -102,24 +124,50 @@ and applying a $20\text{--}150\;\mathrm{s}$ zero-phase Butterworth bandpass scor
 \end{equation}
 with half-rise time $\tau_{50}(Q_{\mathrm{O}_2}) = \tau_{\mathrm{dead}}(Q_{\mathrm{O}_2}) + (\ln 2)\,T_m = \tau_{\mathrm{dead}}(Q_{\mathrm{O}_2}) + 2.43\;\mathrm{s}$ and $63.2\%$ time $\tau_{63} = \tau_{\mathrm{dead}} + 3.50\;\mathrm{s}$.
 
-\subsubsection{Agreement Across Gas Channels and 9-Fold LOHO Results}
-When fitted on each gas trace separately, $C_{\mathrm{tot}}$ ($36.70\;\mathrm{s}$), $\mathrm{CO}$ ($35.67\;\mathrm{s}$), and $\mathrm{CO}_2$ ($35.97\;\mathrm{s}$) land within $1.03\;\mathrm{s}$ of one another at nominal main-blow flow $Q_{\mathrm{O}_2} = 4.8\;\mathrm{m^3/s}$ (Fig.~\ref{fig:q2_delay}b). Why use $C_{\mathrm{tot}} = Q_{\mathrm{CO}_2} + Q_{\mathrm{CO}}$ as the primary reference? Secondary combustion in the upper hood ($\mathrm{CO} + \tfrac{1}{2}\mathrm{O}_2 \to \mathrm{CO}_2$) makes short ($< 30\;\mathrm{s}$) swings in $\mathrm{CO}$ and $\mathrm{CO}_2$ move in opposite directions on $9/10$ heats (median correlation $-0.470$); adding them together cancels hood conversion noise cleanly. Tested by 9-fold LOHO across the $9$ regular-rate heats (\texttt{Att01}--\texttt{Att04}, \texttt{Att06}--\texttt{Att10}), fitted $V_{\mathrm{eff}}$ barely budges ($\mathrm{CV} = 5.72\%$) and integral FOPDT wins \textbf{all $9/9$ held-out folds} (Fig.~\ref{fig:q2_delay}d)—plus external \texttt{Att05} ($r=0.5333$ vs.\ $0.4437$ constant-FOPDT):
+\paragraph{Gas-Channel Agreement and 9-Fold LOHO Results.}
+Fitted separately at $Q_{\mathrm{O}_2} = 4.8\;\mathrm{m^3/s}$, $C_{\mathrm{tot}}$ ($36.70\;\mathrm{s}$), $\mathrm{CO}$ ($35.67\;\mathrm{s}$), and $\mathrm{CO}_2$ ($35.97\;\mathrm{s}$) agree within $1.03\;\mathrm{s}$ (Figure~\ref{fig:q2_delay}b); summing $C_{\mathrm{tot}} = Q_{\mathrm{CO}_2} + Q_{\mathrm{CO}}$ cancels upper-hood $\mathrm{CO} + \tfrac{1}{2}\mathrm{O}_2 \to \mathrm{CO}_2$ anti-phase swings (median $r=-0.470$ on $9/10$ heats). Across $9$-fold LOHO (Table~\ref{tab:q2_loho_folds}, Figure~\ref{fig:q2_delay}d; $V_{\mathrm{eff}}$ $\mathrm{CV}=5.72\%$), integral FOPDT wins \textbf{all $9/9$ folds} plus external \texttt{Att05} ($0.5333 > 0.4437$, Wilcoxon $p=0.00195$, permutation $p=0.0020$):
 \begin{equation}
-    \bar{r}_{\mathrm{FOPDT}} = 0.4824 > \bar{r}_{\mathrm{Const\text{-}FOPDT}} = 0.3469 > \bar{r}_{\mathrm{Const}} = 0.3170 > \bar{r}_{\mathrm{Zero}} = -0.2100,
+    \bar{r}_{\mathrm{FOPDT}} = 0.4824 > \bar{r}_{\mathrm{Const\text{-}FOPDT}} = 0.3469 > \bar{r}_{\mathrm{Const}} = 0.3170 > \bar{r}_{\mathrm{Zero}} = -0.2100.
     \label{eq:q2_loho_hierarchy}
 \end{equation}
-backed by paired Wilcoxon $p = 0.00195 < 0.002$ and $500\times$ circular-shift permutation $p = 0.0020$. Across \texttt{Att03}'s $10\;\mathrm{s}$ step window, the unphysical $5.94\;\mathrm{s}$ cliff of algebraic $k/Q$ ($7.41\;\mathrm{s}$ 10-heat max) shrinks to a smooth $0.29\;\mathrm{s}$ ramp (Fig.~\ref{fig:q2_delay}c). Table~\ref{tab:q2_discrete_delay} tabulates the resulting travel lags from $2.35$ to $6.00\;\mathrm{m^3/s}$.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.76\textwidth]{figures/q2_variable_flow_delay_diagnostics.pdf}
-    \caption{\textbf{Model-free proof and integral FOPDT calibration of flow-dependent duct lag.} \textbf{a}, Stage~A natural-episode cross-correlation on raw volume differences and smooth flow accelerations: high-flow blowing shortens peak arrival lag by $14.5\text{--}15.0\;\mathrm{s}$ ($p=0.0120$). \textbf{b}, Stage~B steady-state dead-time curves $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$ for $C_{\mathrm{tot}}$, $\mathrm{CO}$, and $\mathrm{CO}_2$ showing the tight 9-fold LOHO band, the $49.5\;\mathrm{s}$ first-carbon startup ceiling that rules out $Q_{\mathrm{base}}=0$, and the $>5.85\;\mathrm{m^3/s}$ extrapolation zone. \textbf{c}, Backward lag across the $t \approx 72\;\mathrm{s}$ lance step on Heat~\texttt{6B03270} (\texttt{Att03}): volume-domain integral inversion eliminates the $5.94\;\mathrm{s}$ teleportation cliff of algebraic $\tau_0+k/Q_{\mathrm{O}_2}(t)$ ($0.29\;\mathrm{s}$ smooth transition). \textbf{d}, Out-of-sample 9-fold LOHO bandpass correlation where integral FOPDT beats constant-lag baselines on $9/9$ heats ($p=0.0020$).}
+    \caption{\textbf{Flow-dependent duct lag proof and FOPDT validation} (Tables~\ref{tab:q2_loho_folds}--\ref{tab:q2_discrete_delay}). \textbf{a}, Stage~A lag drop ($-14.5\text{ to }-15.0\;\mathrm{s}$, $p=0.0120$); \textbf{b}, $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$ curves \& $49.5\;\mathrm{s}$ ceiling; \textbf{c}, \texttt{Att03} step ($5.94\;\mathrm{s}$ cliff $\to 0.29\;\mathrm{s}$); \textbf{d}, $9/9$ LOHO win.}
     \label{fig:q2_delay}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Lookup table of flue-gas transport delay vs.\ oxygen lance flow rate} from Stage~B integral \texttt{FOPDT} ($Q_{\mathrm{O}_2} \in [2.35, 5.80]\;\mathrm{m^3/s}$ observed; $6.00\;\mathrm{m^3/s}$ extrapolated; algebraic \textbf{Inst.\ $k/Q$} $= 19.75 + 78.54/Q_{\mathrm{O}_2}$ shown for comparison; $\tau_{\mathrm{dead,CO}_2} > \tau_{\mathrm{dead,CO}}$ at low flow reflects upper-hood secondary combustion).}
+\caption{Out-of-fold Stage-B integral \texttt{FOPDT} parameters and bandpass correlation $r$ across all $9$ LOHO folds plus external \texttt{Att05}.}
+\label{tab:q2_loho_folds}
+\footnotesize
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+Held-Out Heat & Vessel & $\tau_{\mathrm{inst}}^{(-h)}$ (s) & $V_{\mathrm{eff}}^{(-h)}$ ($\mathrm{m^3}$) & $r_{\mathrm{Zero}}$ & $r_{\mathrm{Const}}$ & $r_{\mathrm{Const\text{-}FOPDT}}$ & $\mathbf{r_{\mathrm{Int\text{-}FOPDT}}}$ & $10\;\mathrm{s}$ Jump $k/Q$ (s) & $10\;\mathrm{s}$ Jump Int.\ (s) \\
+\midrule
+Att01 (\texttt{6B03205}) & 6B & 23.94 & 77.78 & $-0.1672$ & 0.2115 & 0.2497 & \textbf{0.3211} & 3.71 & \textbf{0.11} \\
+Att02 (\texttt{6B03206}) & 6B & 21.09 & 87.40 & $-0.3203$ & 0.3812 & 0.4028 & \textbf{0.4321} & 6.32 & \textbf{0.52} \\
+Att03 (\texttt{6B03270}) & 6B & 21.32 & 86.95 & $-0.4087$ & 0.4549 & 0.4969 & \textbf{0.6958} & 6.59 & \textbf{0.29} \\
+Att04 (\texttt{6B03271}) & 6B & 21.33 & 87.05 & $-0.1973$ & 0.2498 & 0.2843 & \textbf{0.5246} & 4.02 & \textbf{0.10} \\
+Att06 (\texttt{6C02058}) & 6C & 20.18 & 90.21 & $-0.0904$ & 0.1814 & 0.2132 & \textbf{0.2808} & 13.01 & \textbf{0.34} \\
+Att07 (\texttt{6C02059}) & 6C & 21.00 & 87.09 & $-0.0271$ & 0.1124 & 0.1270 & \textbf{0.1608} & 8.85 & \textbf{0.22} \\
+Att08 (\texttt{6C02060}) & 6C & 20.67 & 88.37 & $+0.0636$ & 0.4004 & 0.4271 & \textbf{0.5188} & 9.15 & \textbf{0.20} \\
+Att09 (\texttt{6C02107}) & 6C & 22.44 & 83.63 & $-0.4374$ & 0.6229 & 0.6546 & \textbf{0.7691} & 9.12 & \textbf{0.23} \\
+Att10 (\texttt{6C02108}) & 6C & 24.65 & 76.17 & $-0.3050$ & 0.2384 & 0.2665 & \textbf{0.6389} & 8.84 & \textbf{0.38} \\
+\midrule
+Att05 (\texttt{6C02057}, ext.) & 6C & 21.42 & 86.35 & $-0.2105$ & 0.4307 & 0.4437 & \textbf{0.5333} & 6.68 & \textbf{0.52} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Discrete lookup table of duct lag vs.\ $Q_{\mathrm{O}_2}$ ($[2.35, 5.80]\;\mathrm{m^3/s}$ observed, $6.00$ extrapolated; Inst.\ $k/Q = 19.75 + 78.54/Q_{\mathrm{O}_2}$).}
 \label{tab:q2_discrete_delay}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -145,7 +193,7 @@ $Q_{\mathrm{O}_2}$ ($\mathrm{m^3/s}$) & \textbf{Regime} & $\tau_{\mathrm{dead},C
 }
 \end{table}
 
-\subsection{What Oxygen--Gas Curves Show Once Duct Lag Is Removed}
+\subsection[Lag-Aligned Stoichiometry]{What Oxygen--Gas Curves Show Once Duct Lag Is Removed}
 \label{subsec:q2_stoich}
 
 Mapping each mouth timestamp forward to when its gas reaches the analyzer, $t_{\mathrm{analyzer}} = t_{\mathrm{mouth}} + \tau_{\mathrm{dead,fwd}}(t_{\mathrm{mouth}})$ (Eq.~\ref{eq:q2_fopdt_fwd}), lines up $\tilde{V}_{\mathrm{CO}_2}, \tilde{V}_{\mathrm{CO}}, \tilde{Q}_{\mathrm{CO}_2}, \tilde{Q}_{\mathrm{CO}}$ directly against blown oxygen $V_{\mathrm{O}_2}$ and brings three textbook BOF reaction stages into sharp focus (Fig.~\ref{fig:q2_stoich}a--d):

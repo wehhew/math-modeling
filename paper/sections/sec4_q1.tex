@@ -1,9 +1,9 @@
-\section{Model for Problem 1: Cleaning Camera Glitches and Building Smooth 3D Surfaces}
+\section[Problem 1: 3D Spectral Cleaning]{Model for Problem 1: Cleaning Camera Glitches and Building Smooth 3D Surfaces}
 \label{sec:q1_model}
 
 In the $2047$-pixel flame tables, random pixel noise is about five times bigger in the bright red/NIR band ($84\text{--}179$ counts) than in dark UV ($35\text{--}38$ counts), while broken columns, cosmic hits, dust drops, and $65535$ clipping sit mixed together (Figure~\ref{fig:q1_anatomy}a--d). On each part $s \in \{0, 1\}$, \textbf{\texttt{WLR-PCHIP-FBS}} cleans $Y \in \mathbb{R}^{T_s \times 2047}$ on native $(t_{\mathrm{phys,seg}}(i), \lambda_{\mathrm{cal}})$ first—catching UV edge faults below $343.0\;\mathrm{nm}$—before reading off $\hat{I}^{(s)}(t, \lambda)$ on all $2047$ pixels or $\Lambda_{\mathrm{com}}$ ($1360$ ch., $\Delta\lambda=0.50\;\mathrm{nm}$).
 
-\subsection{Finding Four Camera Glitches Without Cutting Real Na/K Peaks}
+\subsection[Four-Defect Masks]{Finding Four Camera Glitches Without Cutting Real Na/K Peaks}
 \label{subsec:q1_taxonomy}
 
 Plain 2D median or B-spline filters shave down narrow $\mathrm{Na}/\mathrm{K}$ lines, mistake slag-wave valleys for blackouts, and delete real $65535$ $\mathrm{Na}/\mathrm{K}$ tops along with sparks! Checking each glitch separately avoids all three mistakes (Figure~\ref{fig:q1_four_anomalies}a--d):
@@ -58,7 +58,7 @@ where $\mathcal{C}_{\mathrm{cliff}}(t_i)$ flags $>8000$-count shelves ($\ge 20$ 
 
 \begin{table}[htbp]
 \centering
-\caption{Per-heat wave dispersion $q_{\mathrm{surge},h}$, blackout bar $\alpha_h$, decoupled defect counts, and whitened rank $K$.}
+\caption{Per-heat wave spread $q_{\mathrm{surge},h}$, blackout bar $\alpha_h$, defect counts, rank $K$, and post-clean $383.3\;\mathrm{nm}$ residual ($383\sigma$, in dark $\sigma$).}
 \label{tab:q1_defect_census}
 \footnotesize
 \renewcommand{\arraystretch}{1.01}
@@ -82,7 +82,7 @@ Att10 (\texttt{6C02108}) & 0.3734 & 0.3800 & 12 & 111 & 4  & 92.13 & 593 & 113 &
 }
 \end{table}
 
-\subsection{Noise-Whitened Subspace, Censored Peak Push-Up, and \texorpdfstring{$C^{1,2}$}{C1,2} Surfaces}
+\subsection[Whitened SVD and C1,2 Surface]{Noise-Whitened Subspace, Censored Peak Push-Up, and \texorpdfstring{$C^{1,2}$}{C1,2} Surfaces}
 \label{subsec:q1_subspace}
 
 \paragraph{Column Noise Scaling and Gavish--Donoho Rank.}
@@ -121,7 +121,7 @@ Eight rank-$K$ passes fill $\mathcal{M}_{\mathrm{col}}, \mathcal{M}_{\mathrm{spi
     \mathbf{W} = \operatorname{diag}\!\left(\left[1 + \left(\frac{g_i}{\kappa}\right)^2\right]^{-1}\right),
     \label{eq:nonuniform_whittaker}
 \end{equation}
-with $\eta_k = 0.25\,\operatorname{clip}(1.5/\mathrm{SNR}_k^2,\, 0.10,\, 2.5)\;\mathrm{s}^4$, $g_i = \max(|\Delta E_{\mathrm{main}}/\Delta t_l|, |\Delta E_{\mathrm{main}}/\Delta t_r|)$, $\kappa = \max(1.5\,P_{85}(g),\, 1000)$. Up to $10$ Woodbury steps ($\epsilon = 10^{-3}$) push $\mathcal{V}_r = \{j \in \mathcal{S}_r :\allowbreak \mu_j + \mathbf{c}_r^\top \boldsymbol{\Psi}_{:,j} < 65536\}$ above $65535$:
+with $\eta_k = 0.25\,\operatorname{clip}(1.5/\mathrm{SNR}_k^2,\allowbreak 0.10,\allowbreak 2.5)\;\mathrm{s}^4$, $g_i = \max(|\Delta E_{\mathrm{main}}/\Delta t_l|,\allowbreak |\Delta E_{\mathrm{main}}/\Delta t_r|)$, and threshold $\kappa = \max(1.5\,P_{85}(g),\allowbreak 1000)$. Up to $10$ Woodbury steps ($\epsilon = 10^{-3}$) push any $\mathcal{V}_r = \{j \in \mathcal{S}_r :\allowbreak \mu_j + \mathbf{c}_r^\top \boldsymbol{\Psi}_{:,j} < 65536\}$ above $65535$:
 \begin{equation}
     \mathbf{c}_r \leftarrow \mathbf{c}_r + \boldsymbol{\Psi}_{:, \mathcal{V}_r}\!\left(\boldsymbol{\Psi}_{:, \mathcal{V}_r}^\top \boldsymbol{\Psi}_{:, \mathcal{V}_r} + \epsilon \mathbf{I}_{|\mathcal{V}_r|}\right)^{-1}\!\left(65536.0\,\mathbf{1}_{|\mathcal{V}_r|} - \hat{\mathbf{I}}_{r, \mathcal{V}_r}\right),
     \label{eq:active_set}
@@ -132,7 +132,7 @@ with $\eta_k = 0.25\,\operatorname{clip}(1.5/\mathrm{SNR}_k^2,\, 0.10,\, 2.5)\;\
 \end{equation}
 with $C^1$ time \texttt{PCHIP} $c_k^{(s)}(t)$ and $C^2$ wavelength splines $\mu^{(s)}(\lambda), \psi_k(\lambda)$ (reblows $s=1$ project onto main-blow $\boldsymbol{\Psi}$; Problem~3 uses unsmoothed $\hat{I}^{(s)}$, while 3D plots apply $\tau_{\mathrm{disp}} = 4.5\;\mathrm{s}$).
 
-\subsection{Three-Tier Benchmarks and Ten-Heat 3D Surfaces}
+\subsection[Three-Tier Benchmarks]{Three-Tier Benchmarks and Ten-Heat 3D Surfaces}
 \label{subsec:q1_validation}
 
 \paragraph{Tier 1: Injecting Known Faults onto Real Converter Frames (Fig.~\ref{fig:q1_blind_benchmark}a).}

@@ -1,6 +1,6 @@
 \section{Introduction}
 
-\subsection{Watching a Converter Blow from Outside the Shell}
+\subsection[ Converter Blow Sensing]{Watching a Converter Blow from Outside the Shell}
 
 One Basic Oxygen Furnace (BOF) blow turns liquid pig iron into crude steel in $10$ to $15$ minutes~\cite{ghalati2023}. Oxygen blown at supersonic speed oxidizes silicon, manganese, phosphorus, and carbon into slag and hood gas. Put a sensor stick into that $1600$--$1650\,^{\circ}\mathrm{C}$ bath for more than a few seconds and flying slag melts the tip right off (Figure~\ref{fig:framework}a)! Stopping oxygen $30\;\mathrm{s}$ early leaves excess carbon in the steel; blowing $30\;\mathrm{s}$ late burns good iron into slag. Because nothing survives inside the pot, workers watch two outside sensors that record one row every $0.5\;\mathrm{s}$ across Attachments~1--10 (Table~\ref{tab:vessel_specs}, where \texttt{Att01} uses the fixed \texttt{6B03205} sheet restoring $\mathrm{CO}_{\max}=59.04\;\mathrm{m^3/s}$).
 
@@ -32,7 +32,7 @@ Att10 (\texttt{6C02108}) & 6C & 739.3 & 34.50 & 21.4 & 19057.1 & 155.55 & 122.5 
 }
 \end{table}
 
-\subsection{Earlier Steelmaking Models and Three Open Gaps}
+\subsection[Prior Soft Sensors]{Earlier Steelmaking Models and Three Open Gaps}
 
 Earlier converter papers tested SVR, ELM, flame ratios, and deep recurrent nets; Ghalati et al.~\cite{ghalati2023} note that small heat counts, vessel drift, and mismatched sensor clocks regularly break lab models in real plants (Table~\ref{tab:lit_review}).
 
@@ -63,7 +63,7 @@ Wu et al.~\cite{wu2026} & 2048-ch spectrum & Optuna-AE + 3-stage GWO-BiLSTM & Co
 
 Rows 1--2 of Table~\ref{tab:lit_review}~\cite{shao2014,gao2019,liu2021,han2014,zhang2019,qi2021} only guess one end-of-blow number rather than a $0.5\;\mathrm{s}$ gas curve, and neighbor lookups~\cite{qi2021} memorize answers when $N=10$. RGB networks~\cite{liu2025} miss narrow $\mathrm{K}$ lines, $8$-channel ANN~\cite{zhao2023} shuffles frames, and deep sequence models~\cite{liu2020,zeng2026,hu2025,zhou2023,wu2026} leave three gaps open on our data: (1) plain smoothers ring across dust blackouts and cannot tell $65535$ slag sparks apart from clipped $\mathrm{Na}/\mathrm{K}$ peaks; (2) shifting gas by one fixed $\delta t$~\cite{hu2025} violates $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2}<0$, breaks volume math at lance steps, and ignores post-shutoff pipe gas; and (3) random row splits~\cite{zhao2023} leak baseline light across adjacent $0.5\;\mathrm{s}$ frames instead of holding out whole heats ($\le t$).
 
-\subsection{How Our Four Steps Fit Together}
+\subsection[Four-Step Pipeline]{How Our Four Steps Fit Together}
 
 Figure~\ref{fig:framework}b to \ref{fig:framework}e shows how the raw Excel files pass through four steps in order without ever looking at future frames or test-run furnace names. Step~0 (Section~\ref{sec:foundation}, Figure~\ref{fig:framework}b) splits off tail blows on \texttt{Att05}/\texttt{Att07}, fixes clocks via PAVA ($\Delta t\ge 0.5\;\mathrm{s}$) only when label-free checks fire, aligns 6B/6C onto $1360$ pixels $\Lambda_{\mathrm{com}}$ via $b_h$, and masks stuck gas rows. Step~1 (Section~\ref{sec:q1_model}, Figure~\ref{fig:framework}c) runs \texttt{WLR-PCHIP-FBS} on all $2047$ pixels to strip four glitch types, whiten noise ($K\in[12,19]$~\cite{gavish2014}), push clipped $\mathrm{Na}/\mathrm{K}$ tops above $65535$, and link $C^{1,2}$ surfaces without bounce. Step~2 (Section~\ref{sec:q2_model}, Figure~\ref{fig:framework}d) removes $12\;\mathrm{s}$ PLC spikes in volume space (\texttt{MPN}), verifies $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2}<0$, and inverts $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$. Finally, in Step~3 (Section~\ref{sec:q3}, Figure~\ref{fig:framework}e), \texttt{H-EB-MoE} removes window dirt and dust slant on past frames ($\le t$), tells 6B from 6C without labels, blends furnace trees with a $9$-run shared tree, and tests opening the Raman cover for just $10\;\mathrm{s}$ every $150\;\mathrm{s}$.
 

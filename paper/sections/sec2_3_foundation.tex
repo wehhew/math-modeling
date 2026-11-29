@@ -1,9 +1,9 @@
-\section{Checking the Raw Spreadsheets and Fixing Coordinates}
+\section[Stage 0: Coordinate Audit]{Checking the Raw Spreadsheets and Fixing Coordinates}
 \label{sec:foundation}
 
 Plug the raw Excel sheets straight into a curve fit and logging glitches spoil the output right away! All ten runs are first mapped onto checked coordinates $(t_{\mathrm{phys,seg}}, \lambda_{\mathrm{cal}}, s)$ while keeping raw camera and gas columns untouched next to our fault masks (Figure~\ref{fig:framework}b, Table~\ref{tab:l0_all10}).
 
-\subsection{What Sits Inside the Ten Files and Five Plant Glitches}
+\subsection[Ten-File Audit and Five Glitches]{What Sits Inside the Ten Files and Five Plant Glitches}
 \label{subsec:data_anatomy}
 
 \paragraph{Basic File Check and the $6\times$ Oxygen Ratio.}
@@ -52,7 +52,7 @@ Att10 (\texttt{6C02108}) & 6C & 1461 (1461 / 0)   & 730.0 & 730.00 & 760.39 & 4.
 }
 \end{table}
 
-\subsection{Fixing Broken Clocks Without Leaking Oxygen Data}
+\subsection[Label-Free PAVA Clock]{Fixing Broken Clocks Without Leaking Oxygen Data}
 \label{subsec:pava_clock}
 
 On \texttt{Att05}, counting rows at $0.5\;\mathrm{s}$ each makes off-gas oxygen look half as large as on the other nine runs ($\eta_{\mathrm{nom}}=3.05 < \eta_{\mathrm{crit}}=4.05$ vs.\ $\ge 5.46$ elsewhere, invariant on $[3.20,5.30]$), and \texttt{Att06} shows a fake $11.76\;\mathrm{m^3/s}$ $20$-row jump across its $22\;\mathrm{s}$ freeze ($> Q_{\mathrm{burst,crit}}=9.60$ vs.\ $\le 8.08\;\mathrm{m^3/s}$, invariant on $[8.20,11.50]$; Figure~\ref{fig:l0_traps_pava}a--b). All $8$ regular runs therefore stay on $t_{\mathrm{phys,seg}}(k) = 0.5\,k\;\mathrm{s}$ (zero $\mathrm{O}_2$ dependency), while \texttt{Att06} rows $155$--$198$ use its clean $[210,330]$ pace ($t_{\mathrm{pri,end}}=687.76\;\mathrm{s}$). What happens if we scale $V_{\mathrm{O}_2}$ straight to time on \texttt{Att05}? Flat PLC rows create $\Delta t_i < 0.5\;\mathrm{s}$ on $40.9\%$ of steps! Using clean 6C runs $\mathcal{H}_{\mathrm{6C}}^{\mathrm{clean}}$, steps $\Delta V_j$, and midpoints $\bar{V}_j$ in $50\;\mathrm{m}^3$ bins, \textbf{PAVA} enforces $\Delta t_i \ge 0.5\;\mathrm{s}$:
@@ -65,7 +65,7 @@ e_{\mathrm{raw},i} = \sum_{j=0}^{i-1} \Delta V_j \, s_{\mathrm{6C}}(\bar{V}_j) -
 \min_{0 = e_0 \le e_1 \le \dots \le e_{n-1}} \sum_{i=0}^{n-1} \big(e_i - e_{\mathrm{raw},i}\big)^2 \quad\Longrightarrow\quad t_{\mathrm{phys,seg}}(i) = 0.5\,i + e_i.
 \label{eq:pava_proj}
 \end{equation}
-Across $50$ runs ($5$-fold LOHO $\times 10$ seeds at $47\%$ drops, Figure~\ref{fig:l0_traps_pava}c; \texttt{Att05} reblow uses \texttt{Att07} pace $1/2.776\;\mathrm{s/m^3}$), PAVA gets $\mathrm{RMSE}=8.52\;\mathrm{s}$ ($\mathrm{SD}=3.71\;\mathrm{s}$), $50/50$ $\min\Delta t = 0.500\;\mathrm{s}$, and $K_{\mathrm{gas}} = 5.6769$. Track~2 $t_{\mathrm{plc,diag}}$ (fit on zero-drop \texttt{Att01} and \texttt{Att09}) marks $>15\%$ squeezed $20$-row windows in \texttt{Att02} and \texttt{Att06} for Problem~2 soft weights.
+Across $50$ runs ($5$-fold LOHO $\times 10$ seeds at $47\%$ drops, Figure~\ref{fig:l0_traps_pava}c; \texttt{Att05} reblow uses \texttt{Att07} pace $1/2.776\;\mathrm{s/m^3}$), PAVA gets $\mathrm{RMSE}=8.52\;\mathrm{s}$ ($\mathrm{SD}=3.71\;\mathrm{s}$), $50/50$ $\min\Delta t = 0.500\;\mathrm{s}$, and $K_{\mathrm{gas}} = 5.6769$. Track~2 $t_{\mathrm{plc,diag}}$ (from zero-drop \texttt{Att01} and \texttt{Att09}) marks $>15\%$ squeezed $20$-row windows in \texttt{Att02} and \texttt{Att06} for Problem~2 soft weights.
 
 \begin{figure}[htbp]
     \centering
@@ -74,7 +74,7 @@ Across $50$ runs ($5$-fold LOHO $\times 10$ seeds at $47\%$ drops, Figure~\ref{f
     \label{fig:l0_traps_pava}
 \end{figure}
 
-\subsection{Lining Up Wavelengths and Masking Stuck Gas Rows}
+\subsection[NIST Shift and Common Grid]{Lining Up Wavelengths and Masking Stuck Gas Rows}
 \label{subsec:nist_calib}
 
 Fitting both slope and offset across Na\,I ($589.294\;\mathrm{nm}$) and close K\,I ($766.490, 769.896\;\mathrm{nm}$, $3.406\;\mathrm{nm}$ apart) bends the UV end ($341.5\;\mathrm{nm}$) by $-0.551\;\mathrm{nm}$! Using one shift $\lambda_{\mathrm{cal}} = \lambda_{\mathrm{raw}} + b_h$ on each run's $85$th-percentile unclipped $[0.45\,T_{\mathrm{pri}}, T_{\mathrm{pri}}]$ curve ($\varepsilon_\ell \equiv \hat{\lambda}_{\mathrm{raw},\ell} - \lambda_{\mathrm{NIST},\ell}$ for $\mathcal{L}=\{\mathrm{Na}_{589}, \mathrm{K1}_{766}, \mathrm{K2}_{770}\}$):
@@ -98,7 +98,7 @@ leaving $\ge 0.582\;\mathrm{nm}$ UV room above col $3$ and $\ge 0.752\;\mathrm{n
 
 \begin{table}[htbp]
 \centering
-\caption{Label-free clock trigger metrics, 10-seed LOHO PAVA errors, and NIST common-grid bounds across all $10$ heats.}
+\caption{Label-free clock triggers ($N_{\mathrm{lost},20}$ = $20$-row implied lost frames), $10$-seed LOHO PAVA errors (s), and NIST $\Lambda_{\mathrm{com}}$ bounds.}
 \label{tab:pava_nist_audit}
 \footnotesize
 \renewcommand{\arraystretch}{1.01}
@@ -122,21 +122,42 @@ Att10 (\texttt{6C02108}) & 5.7356 & 7.929  & 13.0 & 11.36 / 0.11  & 18.71 & 0.00
 }
 \end{table}
 
-\section{Model Assumptions and Nomenclature}
+\section[Assumptions and Symbols]{Model Assumptions and Nomenclature}
 \label{sec:assumptions_nomenclature}
 
-\subsection{Five Practical Assumptions}
+\begin{table}[htbp]
+\centering
+\caption{Automated Stage-0 verification gates (\texttt{L0-C1}--\texttt{L0-C5}) audited across all $10$ industrial heats.}
+\label{tab:l0_gates}
+\footnotesize
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccl@{}}
+\toprule
+Gate ID & Physical / Statistical Requirement & Gate Threshold & 6B Observed & 6C Observed & Status \\
+\midrule
+\texttt{L0-C1} & SHA-256 file check \& \texttt{Att01} erratum $\mathrm{CO}_{\max}$ & $10/10$, $>50\;\mathrm{m^3/s}$ & $4/4$, $59.04\;\mathrm{m^3/s}$ & $6/6$, $64.95\;\mathrm{m^3/s}$ & \textbf{PASS} \\
+\texttt{L0-C2} & Post-turndown reblow cut vs.\ $44$ drop jumps & $0$ false cuts & $0/4$ cuts ($0$ false) & \texttt{r751, r1434} ($0$ false) & \textbf{PASS} \\
+\texttt{L0-C3} & Hardware clock floor $\min\Delta t$ \& $50$-run LOHO & $\ge 0.500\;\mathrm{s}$, $<10\;\mathrm{s}$ & $0.5000\;\mathrm{s}$ ($4/4$) & $0.5000\;\mathrm{s}$, $8.52\pm 3.71\;\mathrm{s}$ & \textbf{PASS} \\
+\texttt{L0-C4} & NIST 3-line $|\text{bias}|$, max residual \& margins & $\le 0.05$, $<0.20\;\mathrm{nm}$ & $\le 0.0103$, $0.1255\;\mathrm{nm}$ & $\le 0.0252$, $0.1805\;\mathrm{nm}$ & \textbf{PASS} \\
+\texttt{L0-C5} & Zero local path, deterministic seed \& runtime & $0$ hits, $\text{seed}=2026$ & $0$ hits ($4$ heats) & $0$ hits ($0.733\;\mathrm{s}$ total) & \textbf{PASS} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection[Five Assumptions]{Five Practical Assumptions}
 \label{subsec:assumptions}
 
 \begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
     \item Clean flame light $I(t,\lambda)$ uses a low-rank heat-plus-$\mathrm{Na}/\mathrm{K}$ basis; pixel shot noise grows with brightness, while dead columns, cosmic hits, dust drops, and sparks hit small spots of $(t,\lambda)$.
     \item Main blows on Furnace~6C follow a common median pace $s_{\mathrm{6C}}(V)$, and recorded rows never arrive faster than one $0.5\;\mathrm{s}$ tick ($\Delta t_{\mathrm{phys}} \ge 0.5\;\mathrm{s}$).
-    \item Blown oxygen and off-gas volumes equal the time integrals of non-negative flows, $Q_{\mathrm{O}_2}(t) = \mathrm{d}\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}/\mathrm{d}t_{\mathrm{phys}} \ge 0$ inside each blow part.
-    \item Gas pushes through pipe volume $V_{\mathrm{eff}}$ at speed $Q_{\mathrm{base}}+Q_{\mathrm{O}_2}(t)$, travels down sample line $\tau_{\mathrm{inst}}$, and mixes in $T_m$, so higher oxygen speed always shortens wait ($\mathrm{d}\tau_{\mathrm{dead}}/\mathrm{d}Q_{\mathrm{O}_2} < 0$).
+    \item Blown oxygen and off-gas volumes equal the time integrals of non-negative flows, $Q_{\mathrm{O}_2}(t) = \allowbreak\mathrm{d}\tilde{V}_{\mathrm{O}_2,\mathrm{seg}}/\allowbreak\mathrm{d}t_{\mathrm{phys}} \ge 0$ inside each blow part.
+    \item Gas sweeps pipe volume $V_{\mathrm{eff}}$ at speed $Q_{\mathrm{base}}+Q_{\mathrm{O}_2}(t)$, travels down tube $\tau_{\mathrm{inst}}$, and mixes in $T_m$, so higher $\mathrm{O}_2$ speed shortens wait ($\mathrm{d}\tau_{\mathrm{dead}}/\mathrm{d}Q_{\mathrm{O}_2} < 0$).
     \item Prediction at second $t$ uses only frames $\le t$ (plus finished Raman checks $\le t$), and all bases, gates, and tree weights are fit on training runs alone.
 \end{enumerate}
 
-\subsection{Nomenclature}
+\subsection[Symbol Bounds]{Nomenclature}
 \label{subsec:nomenclature}
 
 Table~\ref{tab:nomenclature} lists our main symbols and units across all four steps.

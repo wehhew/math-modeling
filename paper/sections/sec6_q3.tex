@@ -1,12 +1,12 @@
 % !Mode:: "TeX:UTF-8"
 %% Section 6: Problem 3 — Dual-Modal Causal Alignment and Real-Time Off-Gas Prediction
 
-\section{Problem 3: Predicting Off-Gas Live from Flame Light Without Peeking Ahead}
+\section[Problem 3: Causal H-EB-MoE Fusion]{Problem 3: Predicting Off-Gas Live from Flame Light Without Peeking Ahead}
 \label{sec:q3}
 
 All the upstream pieces are now on the table: verified coordinates from Section~\ref{sec:foundation}, unsmoothed 3D flame surfaces $\hat{I}^{(s)}(t,\lambda)$ from Problem~1, and out-of-fold duct travel delays from Problem~2. Can we now read elbow gas flows $Q_{\mathrm{CO}}(t)$ and $Q_{\mathrm{CO}_2}(t)$ live from converter-mouth light alone on a brand-new heat? Below we build \textbf{\texttt{H-EB-MoE}} (a hierarchical empirical-Bayes mixture of tree experts), test why single-heat models break across heats (the competition's \emph{Important Note}), show what each sensor sees that the other misses, and check how much probe life is saved by opening the Raman shutter only in short pulses.
 
-\subsection{Only Looking at Past Frames: Four Leak-Prevention Rules}
+\subsection[Past-Only Leak Rules]{Only Looking at Past Frames: Four Leak-Prevention Rules}
 \label{subsec:q3_causality}
 
 \paragraph{Past-Only Inputs ($\mathcal{F}_t$) and Zero Test-Heat Raman Data.}
@@ -33,7 +33,7 @@ t_{\mathrm{analyzer}} = t_{\mathrm{mouth}} + \tau_{\mathrm{inst}}^{(-h_{\mathrm{
 \end{equation}
 Mouth frames near the end of a blow whose gas reaches the elbow after logging stops ($t_{\mathrm{analyzer}} > t_{\mathrm{pri,end}}$, spanning $34.19\text{--}39.21\;\mathrm{s}$ continuous or $34.00\text{--}39.50\;\mathrm{s}$ on $0.5\;\mathrm{s}$ ticks, mean $36.73\;\mathrm{s}$) have no ground-truth gas label and are right-censored along with stuck Raman rows (shaded tail bands in Fig.~\ref{fig:q3_all10}).
 
-\subsection{Why Neither Sensor Can Replace the Other Alone}
+\subsection[Dual-Sensor Roles]{Why Neither Sensor Can Replace the Other Alone}
 \label{subsec:q3_complementarity}
 
 Comparing the two streams side by side shows why each covers what the other misses~\cite{wu2026,hu2025} (Fig.~\ref{fig:q3_complementarity}a--c):
@@ -49,7 +49,7 @@ Comparing the two streams side by side shows why each covers what the other miss
     \label{fig:q3_complementarity}
 \end{figure}
 
-\subsection{Washing Out Soot Dimming, Routing Vessels Without Labels, and Picking the Learner}
+\subsection[Sobolev Filter and Routing]{Washing Out Soot Dimming, Routing Vessels Without Labels, and Picking the Learner}
 \label{subsec:q3_sobolev}
 
 \paragraph{Turning Multiplicative Soot Loss into an Additive Baseline via Rocke--Durbin + Sobolev $W_2^2$.}
@@ -117,7 +117,7 @@ Row 2: Core-Subspace Mat\'ern-3/2 GPR (\texttt{GPR}, $17$-D) & $0.8452$ & $0.632
 }
 \end{table}
 
-\subsection{Answering the ``Important Note'': Whole-Pool vs.\ Vessel-Group Shrinkage}
+\subsection[Whole-Pool vs.\ Group Shrinkage]{Answering the ``Important Note'': Whole-Pool vs.\ Vessel-Group Shrinkage}
 \label{subsec:q3_important_note}
 
 Why did the competition authors add an explicit \emph{Important Note} warning that models trained on individual heats diverge, and asking whether heats should be combined \emph{as a whole} or \emph{by groups}? We ran all $10\times 10 = 100$ train--test heat pairs to see the failure firsthand—first with a 3-band raw-count ridge regression (\texttt{S0a}), and then with per-heat Sobolev-cleaned \texttt{ExtraTrees} models $\{\mathcal{M}_i\}_{i=1}^{10}$ (\texttt{S0b}, mapped out in Fig.~\ref{fig:q3_important_note}a). Every heat fits itself past $R^2_{\mathrm{CO}} > 0.99$ along the diagonal. Step off the diagonal onto the $90$ cross-heat pairs, however, and raw-count models blow up completely (\texttt{S0a}: $\overline{R}^2_{\mathrm{CO}}=-0.9709$, worst pair $-11.5392$; $\overline{R}^2_{\mathrm{CO}_2}=-0.6738$). Even with Sobolev features, single-heat trees remain brittle on $\mathrm{CO}_2$ (\texttt{S0b}: $\overline{R}^2_{\mathrm{CO}}=0.7643$, $\overline{R}^2_{\mathrm{CO}_2}=0.2882$, worst pair $-1.0076$). Three shop-floor differences drive that mismatch: hot-metal silicon content shifts carbon light-off across a $101.0\;\mathrm{s}$ span ($\Delta t_{\mathrm{ign},h} \in [140.5, 241.5]\;\mathrm{s}$), sight-glass soot varies $4.47\times$ even among non-fouled heats ($3.66\times 10^6$ in \texttt{Att01} vs.\ $16.36\times 10^6$ in \texttt{Att05}), and skirt air draft moves mid-blow $[150,520]\;\mathrm{s}$ $\overline{\mathrm{PCR}}_h$ from $0.1941$ to $0.3369$.
