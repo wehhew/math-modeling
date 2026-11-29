@@ -43,74 +43,7 @@ We close these gaps through a unified four-stage mathematical architecture (Figu
 
 \begin{figure}[htbp]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-    node distance=0.48cm and 1.95cm,
-    box/.style={
-        rectangle, rounded corners=4pt, draw=black!75, line width=0.9pt,
-        fill=#1, text width=3.95cm, minimum height=2.25cm,
-        align=left, font=\footnotesize, inner sep=6pt
-    },
-    iface/.style={
-        rectangle, rounded corners=2pt, draw=black!60, dashed, line width=0.7pt,
-        fill=gray!7, text width=3.95cm, align=center, font=\scriptsize, inner sep=4pt
-    },
-    arrow/.style={-{Stealth[length=2.5mm,width=1.8mm]}, line width=0.95pt, draw=black!80},
-    dasharrow/.style={-{Stealth[length=2.2mm,width=1.6mm]}, dashed, line width=0.8pt, draw=black!65}
-]
-    \node[box=blue!6] (L0) {
-        \textbf{Physical Preprocessing}\\[3pt]
-        $\bullet$ Primary / reblow split ($s\in\{0,1\}$)\\
-        $\bullet$ Label-free PAVA clock ($\Delta t\ge 0.5\;\mathrm{s}$)\\
-        $\bullet$ 1-param NIST Na/K calibration\\
-        $\bullet$ Interior grid $\Lambda_{\mathrm{com}}$ ($1360$ ch)\\
-        $\bullet$ Frozen Raman register mask
-    };
-
-    \node[box=teal!7, right=of L0] (Q1) {
-        \textbf{Problem 1: WLR-PCHIP-FBS}\\[3pt]
-        $\bullet$ 4-regime optical defect decoupling\\
-        $\bullet$ Column-whitened GD subspace\\
-        $\bullet$ Active-set Na/K crest $\ge 65535$\\
-        $\bullet$ Non-uniform tail edge smoothing\\
-        $\bullet$ Piecewise $C^{1,2}$ 3D surface $\hat{I}^{(s)}$
-    };
-
-    \node[box=orange!7, right=of Q1] (Q2) {
-        \textbf{Problem 2: MPN + Integral FOPDT}\\[3pt]
-        $\bullet$ Monotone pentadiagonal Newton $V_{\mathrm{O}_2}$\\
-        $\bullet$ Exact flow--volume calculus duality\\
-        $\bullet$ Episode \& cluster $\partial\tau/\partial Q_{\mathrm{O}_2}<0$\\
-        $\bullet$ Invertible plug-flow integral FOPDT\\
-        $\bullet$ 3-regime $\mathrm{O}_2$--gas stoichiometry
-    };
-
-    \node[box=violet!7, right=of Q2] (Q3) {
-        \textbf{Problem 3: H-EB-MoE}\\[3pt]
-        $\bullet$ Strict causal prefix filtration $\mathcal{F}_t$\\
-        $\bullet$ Rocke--Durbin VST + Sobolev $W_2^2$\\
-        $\bullet$ Zero-label routing \& EB shrinkage\\
-        $\bullet$ Dual-channel flameout-safe flows\\
-        $\bullet$ Delayed-causal probe scheduler
-    };
-
-    \node[iface, below=0.42cm of L0] (I0) {\textbf{Coordinate Invariants}\\Monotone $t_{\mathrm{phys,seg}}$; sub-pixel $\lambda_{\mathrm{cal}}$};
-    \node[iface, below=0.42cm of Q1] (I1) {\textbf{Optical Interface}\\Pulsation-preserving $\hat{I}^{(s)}(t,\lambda)$ on $\Lambda_{\mathrm{com}}$};
-    \node[iface, below=0.42cm of Q2] (I2) {\textbf{Causal Transport Contract}\\Out-of-fold $\tau_{\mathrm{dead,fwd}}(t)$ \& tail $\Delta_{\mathrm{censor}}$};
-    \node[iface, below=0.42cm of Q3] (I3) {\textbf{Closed-Loop Deliverables}\\Real-time $\widehat{Q}_{\mathrm{CO}},\widehat{Q}_{\mathrm{CO}_2}$ \& probe Pareto};
-
-    \draw[arrow] (L0.east) -- node[midway, above, font=\scriptsize] {$\lambda_{\mathrm{cal}},\,\Lambda_{\mathrm{com}}$} (Q1.west);
-    \draw[arrow] (L0.north) -- ([yshift=0.95cm]L0.north) -- node[pos=0.25, above, font=\scriptsize] {$t_{\mathrm{phys,seg}}$, flatline mask} ([yshift=0.95cm,xshift=-0.4cm]Q2.north) -- ([xshift=-0.4cm]Q2.north);
-    \draw[arrow] (Q1.north) -- ([yshift=0.48cm]Q1.north) -- node[pos=0.76, above, font=\scriptsize] {Unsmoothed $\hat{I}^{(s)}(u,\lambda)_{u\le t}$} ([yshift=0.48cm]Q3.north) -- (Q3.north);
-    \draw[arrow] (Q2.east) -- node[midway, above, font=\scriptsize] {Fold $\tau_{\mathrm{dead}}(Q_{\mathrm{O}_2})$} (Q3.west);
-
-    \draw[dasharrow] (L0) -- (I0);
-    \draw[dasharrow] (Q1) -- (I1);
-    \draw[dasharrow] (Q2) -- (I2);
-    \draw[dasharrow] (Q3) -- (I3);
-    \draw[dasharrow] (I2.east) -- (I3.west);
-\end{tikzpicture}%
-}
-\caption{Four-stage closed-loop mathematical modeling architecture linking physical coordinate preprocessing, Problem~1 (\texttt{WLR-PCHIP-FBS}), Problem~2 (\texttt{MPN} + volume-domain integral \texttt{FOPDT}), and Problem~3 (\texttt{H-EB-MoE}).}
+\includegraphics[width=0.96\textwidth]{figures/fig_framework.pdf}
+\caption{Physical BOF dual-modal sensing schematic (\textbf{a}) and four-stage closed-loop mathematical architecture (\textbf{b}--\textbf{e}) linking coordinate invariants, Problem~1 (\texttt{WLR-PCHIP-FBS}), Problem~2 (\texttt{MPN} + volume-domain integral \texttt{FOPDT}), and Problem~3 (\texttt{H-EB-MoE}).}
 \label{fig:framework}
 \end{figure}

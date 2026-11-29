@@ -67,16 +67,16 @@ with upper-bulk scale $s_{\mathrm{bulk}}$ regressed over $k \in [30, 90]$ and $K
 
 \begin{figure}[htbp]
     \centering
-    \begin{subfigure}[t]{0.495\textwidth}
+    \begin{subfigure}[t]{0.532\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figures/q1_four_anomaly_slices.png}
-        \caption{Active-blow repairs across blackout, bad-pixel, spike, and rejected spark-flash slices.}
+        \includegraphics[width=\textwidth]{figures/q1_four_anomaly_slices.pdf}
+        \caption{Active-blow repairs across blackout, bad-pixel, spike, and rejected spark-flash slices (\textbf{a}--\textbf{d}).}
         \label{fig:q1_four_anomalies}
     \end{subfigure}\hfill
-    \begin{subfigure}[t]{0.485\textwidth}
+    \begin{subfigure}[t]{0.452\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figures/q1_whitening_scree.png}
-        \caption{Singular-value collapse on Att02 (\texttt{6B03206}, $K=99 \to 15$ after whitening).}
+        \includegraphics[width=\textwidth]{figures/q1_whitening_scree.pdf}
+        \caption{Singular-value collapse on Att02 (\texttt{6B03206}, $K=99 \to 15$ after whitening, \textbf{e}).}
         \label{fig:q1_whitening_scree}
     \end{subfigure}
     \caption{Problem~1 defect-decoupling slices and column-whitened Gavish--Donoho bulk rank selection.}
@@ -157,8 +157,8 @@ To rule out low-rank inverse-crime bias, we synthesize a strictly full-rank grou
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.68\textwidth]{figures/q1_blind_benchmark.png}
-    \caption{Dual-benchmark log-scale comparison: (top) semi-synthetic benchmark with shared-mask ablation; (bottom) rank-65 physical radiative-transfer benchmark.}
+    \includegraphics[width=0.78\textwidth]{figures/q1_blind_benchmark.pdf}
+    \caption{Three-tier log-scale benchmark comparison: (\textbf{a}) Tier-1 semi-synthetic benchmark with shared-mask ablation; (\textbf{b}) Tier-2 rank-65 physical radiative-transfer benchmark; (\textbf{c}) Tier-3 10-heat blind impulse holdout; (\textbf{d}) continuous off-grid midpoint ringing at $t_{i+1/2}$.}
     \label{fig:q1_blind_benchmark}
 \end{figure}
 
@@ -217,14 +217,14 @@ Table~\ref{tab:q1_all10_acceptance} summarizes the ten reconstructed heats: ever
     \centering
     \begin{subfigure}[t]{0.655\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figures/q1_all10_surfaces.png}
-        \caption{All ten converter heats (\texttt{Att01}--\texttt{Att10}, $\log_{10}(1 + I)$).}
+        \includegraphics[width=\textwidth]{figures/q1_all10_surfaces.pdf}
+        \caption{All ten converter heats (\texttt{Att01}--\texttt{Att10}, $\log_{10}(1 + \hat{I})$, \textbf{a}--\textbf{j}).}
         \label{fig:q1_all10_surfaces}
     \end{subfigure}\hfill
     \begin{subfigure}[t]{0.325\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figures/Att05_6C02057_surface.png}
-        \caption{\texttt{Att05} main/reblow split ($30\;\mathrm{s}$ gap).}
+        \includegraphics[width=\textwidth]{figures/Att05_6C02057_surface.pdf}
+        \caption{\texttt{Att05} main/reblow split ($30\;\mathrm{s}$ gap, \textbf{k}).}
         \label{fig:att05_surface}
     \end{subfigure}
     \caption{Piecewise $C^{1,2}$ 3D spectral surfaces reconstructed by \texttt{WLR-PCHIP-FBS} across all ten heats and zoomed dual-segment Att05 (\texttt{6C02057}) on the PAVA physical clock.}

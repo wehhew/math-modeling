@@ -46,8 +46,8 @@ On a calibrated synthetic totalizer benchmark ($T_{\mathrm{PLC}} = 11.5/12\;\mat
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.66\textwidth]{figures/q2_n4_synthetic_and_beat_elimination.png}
-    \caption{Exact-Hessian \texttt{MPN} variational inversion: (a) beat removal on calibrated PLC benchmark; (b) constrained Pareto selection of $\tilde{\lambda}^* = 0.025$; (c) $\approx 12\;\mathrm{s}$ beat elimination on Att01 (\texttt{6B03205}); (d) smooth flow across Att06 (\texttt{6C02058})'s freeze burst.}
+    \includegraphics[width=0.74\textwidth]{figures/q2_n4_synthetic_and_beat_elimination.pdf}
+    \caption{Exact-Hessian \texttt{MPN} variational inversion: (\textbf{a}) beat removal on calibrated PLC benchmark; (\textbf{b}) constrained Pareto selection of $\tilde{\lambda}^* = 0.025$; (\textbf{c}) $\approx 12\;\mathrm{s}$ beat elimination on Att01 (\texttt{6B03205}); (\textbf{d}) smooth flow across Att06 (\texttt{6C02058})'s freeze burst.}
     \label{fig:q2_n4_beat}
 \end{figure}
 
@@ -57,14 +57,14 @@ Across all $12$ industrial segments, \texttt{MPN} achieves $12/12$ strict conver
     \centering
     \begin{subfigure}[t]{0.488\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figures/q2_all10_six_curves_overview.png}
-        \caption{All ten primary blows (blue: 6B; orange--red: 6C).}
+        \includegraphics[width=\textwidth]{figures/q2_all10_six_curves_overview.pdf}
+        \caption{10-heat ensemble (mean $\pm$ min--max band; blue: 6B, vermilion: 6C, \textbf{a}--\textbf{f}).}
         \label{fig:q2_all10_six}
     \end{subfigure}\hfill
     \begin{subfigure}[t]{0.488\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figures/Att05_6C02057_six_curves_official.png}
-        \caption{Att05 (\texttt{6C02057}) with broken-axis (\texttt{//}) reblow.}
+        \includegraphics[width=\textwidth]{figures/Att05_6C02057_six_curves_official.pdf}
+        \caption{Att05 (\texttt{6C02057}) with broken-axis (\texttt{//}) reblow (\textbf{g}--\textbf{l}).}
         \label{fig:q2_att05_six}
     \end{subfigure}
     \caption{Continuous six-curve reconstruction in official units across all ten converter heats and dual-segment Att05 (\texttt{6C02057}, $0\text{--}716.20\;\mathrm{s}$ primary blow and $0\text{--}32.77\;\mathrm{s}$ reblow).}
@@ -112,8 +112,8 @@ with one-sided paired Wilcoxon $p = 0.00195 < 0.002$ and $500\times$ circular-sh
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.66\textwidth]{figures/q2_variable_flow_delay_diagnostics.png}
-    \caption{Two-stage transport delay identification and validation: (a) Stage~A natural-episode test proving $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2} < 0$; (b) Stage~B steady-state delay curves for $C_{\mathrm{tot}}$, $\mathrm{CO}$, and $\mathrm{CO}_2$ with 9-fold LOHO band, $49.5\;\mathrm{s}$ startup ceiling, and $>5.85\;\mathrm{m^3/s}$ extrapolation zone; (c) continuous step response on \texttt{Att03} vs.\ algebraic $k/Q$ cliff; (d) 9-fold LOHO bandpass correlation across all four models.}
+    \includegraphics[width=0.74\textwidth]{figures/q2_variable_flow_delay_diagnostics.pdf}
+    \caption{Two-stage transport delay identification and validation: (\textbf{a}) Stage~A natural-episode test proving $\mathrm{d}\tau/\mathrm{d}Q_{\mathrm{O}_2} < 0$; (\textbf{b}) Stage~B steady-state delay curves for $C_{\mathrm{tot}}$, $\mathrm{CO}$, and $\mathrm{CO}_2$ with 9-fold LOHO band, $49.5\;\mathrm{s}$ startup ceiling, and $>5.85\;\mathrm{m^3/s}$ extrapolation zone; (\textbf{c}) continuous step response on \texttt{Att03} vs.\ algebraic $k/Q$ cliff; (\textbf{d}) 9-fold LOHO bandpass correlation across all four models.}
     \label{fig:q2_delay}
 \end{figure}
 
@@ -183,7 +183,7 @@ Normalized active decarburization factor $\tilde{\eta}_C$ ($C_{\mathrm{tot,al}}>
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.66\textwidth]{figures/q2_oxygen_fluegas_relationships.png}
-    \caption{Quantitative relationships between $V_{\mathrm{O}_2}$ and four flue-gas quantities: (a)--(b) cumulative $V_{\mathrm{CO}}$ and $V_{\mathrm{CO}_2}$ across desiliconization ($[0,250]\;\mathrm{m^3}$) and linear decarburization ($[500,2600]\;\mathrm{m^3}$, $R^2 > 0.99$), with \texttt{Att05} aligning onto 6C; (c)--(d) instantaneous $Q_{\mathrm{CO}}$ and $Q_{\mathrm{CO}_2}$ before and after lag alignment (\texttt{Att03}, \texttt{Att09}).}
+    \includegraphics[width=0.74\textwidth]{figures/q2_oxygen_fluegas_relationships.pdf}
+    \caption{Quantitative relationships between $V_{\mathrm{O}_2}$ and four flue-gas quantities: (\textbf{a})--(\textbf{b}) cumulative $V_{\mathrm{CO}}$ and $V_{\mathrm{CO}_2}$ across desiliconization ($[0,250]\;\mathrm{m^3}$) and linear decarburization ($[500,2600]\;\mathrm{m^3}$, $R^2 > 0.93\text{--}0.99$), with \texttt{Att05} aligning onto 6C; (\textbf{c})--(\textbf{d}) instantaneous $Q_{\mathrm{CO}}$ and $Q_{\mathrm{CO}_2}$ before and after lag alignment (\texttt{Att03}, \texttt{Att09}).}
     \label{fig:q2_stoich}
 \end{figure}

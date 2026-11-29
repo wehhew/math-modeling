@@ -44,8 +44,8 @@ Flame spectroscopy and elbow Raman off-gas analysis form a physically dual pair 
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.78\textwidth]{figures/fig_q3_01_dual_modal_complementarity.png}
-    \caption{Three-dimensional dual-modal complementarity: (a) variable-flow integral alignment removing the $36\text{--}48\;\mathrm{s}$ transit delay across the $72\;\mathrm{s}$ lance step on \texttt{Att08}; (b) Welch PSD showing $81.29\%$ vs.\ $0.283\%$ high-frequency power above $f_c = 0.0455\;\mathrm{Hz}$ ($287.7\times$ ratio); (c) 10-fold LOHO alignment ablation and $[15, 150]\;\mathrm{s}$ self-target step RMSE (each delay operator scored against its own lag-aligned target on memoryless $3.5\;\mathrm{s}$ optical features; $p = 0.00195$).}
+    \includegraphics[width=0.85\textwidth]{figures/fig_q3_01_dual_modal_complementarity.pdf}
+    \caption{Three-dimensional dual-modal complementarity: (\textbf{a}) variable-flow integral alignment removing the $36\text{--}48\;\mathrm{s}$ transit delay across the $72\;\mathrm{s}$ lance step on \texttt{Att08}; (\textbf{b}) Welch PSD showing $81.29\%$ vs.\ $0.283\%$ high-frequency power above $f_c = 0.0455\;\mathrm{Hz}$ ($287.7\times$ ratio); (\textbf{c}) 10-fold LOHO alignment ablation and $[15, 150]\;\mathrm{s}$ self-target step RMSE (each delay operator scored against its own lag-aligned target on memoryless $3.5\;\mathrm{s}$ optical features; $p = 0.00195$).}
     \label{fig:q3_complementarity}
 \end{figure}
 
@@ -69,8 +69,8 @@ solves in $\mathcal{O}(W)$ via pentadiagonal Cholesky, collapsing fouled \texttt
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.78\textwidth]{figures/fig_q3_02_sobolev_invariance_att06_rescue.png}
-    \caption{Sobolev $W_2^2$ optical invariance and \texttt{Att06} rescue: (a) raw intensity collapse and Mie reddening in fouled \texttt{Att06} vs.\ normal \texttt{6B}/\texttt{6C}; (b) aligned intrinsic line residuals $R_\psi$ after Rocke--Durbin VST and $\Lambda_c = 62\;\mathrm{nm}$ Sobolev stripping; (c) $10/10$ zero-label causal converter routing trajectories $\hat{\pi}_{\mathrm{6C}}(t)$.}
+    \includegraphics[width=0.85\textwidth]{figures/fig_q3_02_sobolev_invariance_att06_rescue.pdf}
+    \caption{Sobolev $W_2^2$ optical invariance and \texttt{Att06} rescue: (\textbf{a}) raw intensity collapse and Mie reddening in fouled \texttt{Att06} vs.\ normal \texttt{6B}/\texttt{6C}; (\textbf{b}) aligned intrinsic line residuals $R_\psi$ after Rocke--Durbin VST and $\Lambda_c = 62\;\mathrm{nm}$ Sobolev stripping; (\textbf{c}) $10/10$ zero-label causal converter routing trajectories $\hat{\pi}_{\mathrm{6C}}(t)$.}
     \label{fig:q3_sobolev}
 \end{figure}
 
@@ -124,8 +124,8 @@ To address the competition \emph{Important Note}---why single-attachment models 
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.78\textwidth]{figures/fig_q3_03_important_note_matrix_and_moe.png}
-    \caption{Empirical resolution of the \emph{Important Note}: (a) $10\times 10$ single-heat $\mathrm{CO}$ transfer $R^2$ matrix (\texttt{S0b}) showing diagonal fit vs.\ off-diagonal drop ($0.7643$) and \texttt{6B}/\texttt{6C} block structure; (b) 3-row base-learner nonlinearity check; (c) unified-\texttt{ExtraTrees} escalation across Sobolev-invariant configurations \texttt{S0b}--\texttt{S3}.}
+    \includegraphics[width=0.85\textwidth]{figures/fig_q3_03_important_note_matrix_and_moe.pdf}
+    \caption{Empirical resolution of the \emph{Important Note}: (\textbf{a}) $10\times 10$ single-heat $\mathrm{CO}$ transfer $R^2$ matrix (\texttt{S0b}) showing diagonal fit vs.\ off-diagonal drop ($0.7643$) and \texttt{6B}/\texttt{6C} block structure; (\textbf{b}) 3-row base-learner nonlinearity check; (\textbf{c}) unified-\texttt{ExtraTrees} escalation across Sobolev-invariant configurations \texttt{S0b}--\texttt{S3}.}
     \label{fig:q3_important_note}
 \end{figure}
 
@@ -199,15 +199,15 @@ Att10 (\texttt{6C02108}) & $0.7994$ & $0.9142$ ($4.41$)  & $0.8987$ ($1.19$) & $
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.72\textwidth]{figures/fig_q3_04_all10_realtime_predictions.png}
-    \caption{All-10-heat out-of-sample real-time \texttt{H-EB-MoE} predictions versus delay-aligned off-gas curves with group-stratified $95\%$ prediction bands and right-censored endpoint lead windows (shaded, mean $36.73\;\mathrm{s}$).}
+    \includegraphics[width=0.76\textwidth]{figures/fig_q3_04_all10_realtime_predictions.pdf}
+    \caption{All-10-heat out-of-sample real-time \texttt{H-EB-MoE} predictions versus delay-aligned off-gas curves with group-stratified $95\%$ prediction bands and right-censored endpoint lead windows (shaded, mean $36.73\;\mathrm{s}$, \textbf{a}--\textbf{j}).}
     \label{fig:q3_all10}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.78\textwidth]{figures/fig_q3_05_hard_heats_and_reblow_diagnostics.png}
-    \caption{Hard industrial regimes: (a) \texttt{Att06} resilience under $10\times$ dust fouling ($R^2_{\mathrm{CO}_2}=0.8810$); (b) \texttt{Att05} exact $\Delta t_{\mathrm{phys}}$ kernel ($R^2_{\mathrm{CO}}=0.9085$) vs.\ uncompensated $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ under $48.7\%$ drops; (c) \texttt{Att07} dual-segment tracking across turndown break (\texttt{//}) and reblow ($R^2_{\mathrm{CO}}=0.9649$, volume error $+2.91\%$).}
+    \includegraphics[width=0.85\textwidth]{figures/fig_q3_05_hard_heats_and_reblow_diagnostics.pdf}
+    \caption{Hard industrial regimes: (\textbf{a}) \texttt{Att06} resilience under $10\times$ dust fouling ($R^2_{\mathrm{CO}_2}=0.8810$); (\textbf{b}) \texttt{Att05} exact $\Delta t_{\mathrm{phys}}$ kernel ($R^2_{\mathrm{CO}}=0.9085$) and $61$-D $\mathrm{O}_2$-free optical state ($+0.9374$) vs.\ pure-clock baseline ($-0.5463$) under $48.7\%$ drops; (\textbf{c}) \texttt{Att07} dual-segment tracking across turndown break (\texttt{//}) and reblow ($R^2_{\mathrm{CO}}=0.9649$, volume error $+2.91\%$).}
     \label{fig:q3_hard_heats}
 \end{figure}
 
@@ -220,8 +220,8 @@ Table~\ref{tab:q3_pareto} and Fig.~\ref{fig:q3_probe} trace the accuracy--lifesp
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.77\textwidth]{figures/fig_q3_06_probe_lifespan_pareto.png}
-    \caption{Intelligent steelmaking probe upgrade: (a) probe duty-cycle vs.\ service-life Pareto frontier ($18.2\times$ lifespan at $5.51\%$ duty with $\overline{R}^2_{\mathrm{CO}}=0.8995$); (b) smooth delayed-arrival ($t > t_{\mathrm{probe}}$, $\tau_{\mathrm{smooth}}=6.0\;\mathrm{s}$) micro-pulse bias calibration rescuing \texttt{Att01} ($0.6159 \to 0.7245$).}
+    \includegraphics[width=0.84\textwidth]{figures/fig_q3_06_probe_lifespan_pareto.pdf}
+    \caption{Intelligent steelmaking probe upgrade: (\textbf{a}) probe duty-cycle vs.\ service-life Pareto frontier ($18.2\times$ lifespan at $5.51\%$ duty with $\overline{R}^2_{\mathrm{CO}}=0.8995$); (\textbf{b}) smooth delayed-arrival ($t > t_{\mathrm{probe}}$, $\tau_{\mathrm{smooth}}=6.0\;\mathrm{s}$) micro-pulse bias calibration rescuing \texttt{Att01} ($0.6159 \to 0.7245$).}
     \label{fig:q3_probe}
 \end{figure}
 
