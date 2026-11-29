@@ -1,0 +1,64 @@
+% !Mode:: "TeX:UTF-8"
+%% Section 7: Sensitivity Analysis, Metallurgical Discussion, and Conclusions
+
+\section[Sensitivity Checks and Conclusions]{Sensitivity Checks, Plant Discussion, and Conclusions}
+\label{sec:conclusions}
+
+\subsection[Knob Sensitivity]{How Sensitive Are Predictions to Upstream Knob Settings?}
+\label{subsec:sensitivity}
+
+Because Problem~1 feeds Problem~2 and both feed Problem~3, a fragile tuning knob early on could easily spoil live gas estimates downstream. We perturbed each stage's main setting in turn to check what holds steady and what actually matters.
+
+\paragraph{How Many Spectral Modes $K$ Are Needed on Calm vs.\ Surging Heats?}
+Sweeping $K \in \{3, 5, 10, 15, 20, 30\}$ across all ten files (Appendix Table~\ref{tab:app_q1_rank}) shows why total variance percent can fool you. Three modes ($K=3$) already capture $99.44\%\text{--}99.91\%$ of overall energy, yet they chop down narrow $\mathrm{Na}/\mathrm{K}$ lines badly ($\mathrm{RMSE}_{\mathrm{peak}} = \allowbreak 290.3\text{--}2997.3$ counts at $K=3$, still $168.1\text{--}760.0$ at $K=5$). Once $K$ enters $[10, 30]$ ($99.955\%\text{--}99.991\%$ variance), broad continuum error barely budges (on \texttt{Att01}, global RMSE moves by $<3.0$ counts from $66.8$ to $63.8$). On surging \texttt{Att06}, shifting Voigt wings need $K \ge 15$ before peak error settles down ($178.8$ counts at $K=10 \to \allowbreak 115.9$ at $K=15 \to \allowbreak 108.3$ at $K=20$), matching the $[12, 20]$ band picked automatically by our whitened Gavish--Donoho rule.
+
+\paragraph{Moving $\tilde{\lambda}$, Checking FOPDT Trade-Offs, and Passing Jitter Forward.}
+Across all ten main blows, running \texttt{MPN} at half, nominal, and double penalty $\tilde{\lambda} \in \{0.0125, 0.025, 0.050\}$ converges on all $30/30$ runs. Cut $\tilde{\lambda}$ in half to $0.0125$ and $5\text{--}12$ small $12\;\mathrm{s}$ beat ripples creep back into five heats; double it to $0.050$ and clean-anchor RMSE rises by only $+0.05\text{--}0.14\;\mathrm{m}^3$ while step timing moves $\le 0.49\;\mathrm{s}$ on eight heats ($0.85\;\mathrm{s}$ on \texttt{Att01}, $1.97\;\mathrm{s}$ on \texttt{Att08}). What about collinearity among $(\tau_{\mathrm{inst}}, V_{\mathrm{eff}}, T_m)$ in Stage~B? Individual parameters trade off along an iso-delay ridge, yet total travel lag stays remarkably flat: moving $T_m \in \{2.0, 3.5, 5.0\}\;\mathrm{s}$ shifts $\tau_{\mathrm{dead}}(2.4)$ by $<0.11\;\mathrm{s}$ and $\tau_{50}(4.8)$ by $0.245\;\mathrm{s}$ ($39.13\text{--}39.37\;\mathrm{s}$), while moving $Q_{\mathrm{base}} \in [0.60, 1.15]\;\mathrm{m}^3/\mathrm{s}$ keeps $\tau_{\mathrm{dead}}(4.8)$ inside a $0.68\;\mathrm{s}$ strip ($36.52\text{--}37.19\;\mathrm{s}$). Passing that $<0.7\;\mathrm{s}$ shift into Problem~3 moves full-blow $R^2$ by at most $0.0025$. Throw away variable-flow speed altogether, on the other hand, and $[15,150]\;\mathrm{s}$ step $\mathrm{CO}_2$ RMSE jumps $21.5\%$ ($1.411 \to 1.714\;\mathrm{m}^3/\mathrm{s}$; Table~\ref{tab:q3_alignment}A).
+
+\paragraph{Sobolev Width $\Lambda_c$, Live Streaming, and $48.7\%$ Packet Drops.}
+Moving $\Lambda_c$ across $\{45, 62, 85\}\;\mathrm{nm}$ in Table~\ref{tab:sec7_q3_sensitivity} nudges 10-heat $\overline{R}^2_{\mathrm{CO}}$ by $\le 0.0028$ ($0.8642$--$0.8670$) and $\overline{R}^2_{\mathrm{CO}_2}$ by $\le 0.0096$ ($0.7255$--$0.7351$). Look at the bottom three rows to see what really breaks under $48.7\%$ packet loss: integrating $0.5\,i$ cuts \texttt{Att05}'s apparent burn progress in half and crashes its $\mathrm{CO}$ $R^2$ to $0.0453$, whereas our $61$-feature clock-free optical state holds $R^2 = 0.9374$ directly on raw $0.5\;\mathrm{s}$ row steps with zero $V_{\mathrm{O}_2}$ input.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Sensitivity of Problem~3 live predictions} to frame-by-frame streaming causality, Sobolev continuum cutoff $\Lambda_c$, and packet-drop clock assumptions.}
+\label{tab:sec7_q3_sensitivity}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Model Variant} & \textbf{Timeline} & $\overline{R}^2_{\mathrm{CO}}$ & $\overline{R}^2_{\mathrm{CO}_2}$ & \texttt{Att06} $\mathrm{CO}_2\;R^2$ & \texttt{Att05} $\mathrm{CO}\;R^2$ \\
+\midrule
+Primary $73$-Feature \texttt{H-EB-MoE} ($\Lambda_c=62\;\mathrm{nm}$) & $t_{\mathrm{phys,seg}}$ & $0.8656$ & $0.7255$ & $0.8810$ & $0.9085$ \\
+Frame-by-Frame Causal Streaming Filter ($\le t_i$ ZOH + ungrouped shift) & $t_{\mathrm{phys,seg}}$ & $\mathbf{0.8794}$ & $0.7140$ & $0.8705$ & $0.9227$ \\
+Sobolev Cutoff Perturbation ($\Lambda_c=45\;\mathrm{nm}$) & $t_{\mathrm{phys,seg}}$ & $0.8670$ & $\mathbf{0.7351}$ & $0.8628$ & $0.9112$ \\
+Sobolev Cutoff Perturbation ($\Lambda_c=85\;\mathrm{nm}$) & $t_{\mathrm{phys,seg}}$ & $0.8642$ & $0.7326$ & $\mathbf{0.8925}$ & $0.9271$ \\
+Clock-Free $61$-Feature Optical State (Zero Burn-Integral) & $t_{\mathrm{phys,seg}}$ & $0.7146$ & $0.5303$ & $0.5777$ & $\mathbf{0.9552}$ \\
+Clock-Free $61$-Feature Optical State ($100\%$ $\mathrm{O}_2$/Packet-Free) & $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ & $0.7029$ & $0.5338$ & $0.5596$ & $0.9374$ \\
+Uncompensated $73$-Feature Model ($0.5\,i$ Integral on $48.7\%$ Drops) & $\Delta t_{\mathrm{nom}}=0.5\;\mathrm{s}$ & $0.7512$ & $0.5248$ & $0.7767$ & $0.0453$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection[Outlier Heats and Plant Limits]{Why Two Heats Stand Out, Practical Limits, and Plant Rollout}
+\label{subsec:strengths_weaknesses}
+
+\paragraph{What Happened Physically on \texttt{Att09} and \texttt{Att01}?}
+In Table~\ref{tab:q3_all10_loho}, the two lowest single-gas scores sit on \texttt{Att09} ($\mathrm{CO}_2$) and \texttt{Att01} ($\mathrm{CO}$). Neither is a random tree glitch—both come straight from where the two sensors sit on the hood:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Secondary Burning Above the Sightline (\texttt{Att09}, \texttt{6C02107}):} Pure-optical $\mathrm{CO}_2$ on \texttt{Att09} drops to $R^2_{\mathrm{CO}_2} = 0.3652$ ($74.7\%$ band coverage), yet $\mathrm{CO}$ hits $0.9026$ and total carbon reaches \textbf{$R^2_{C_{\mathrm{tot}}} = 0.9255$ ($-3.77\%$ volume error)}. That split tells the whole story: the fiber watches the \emph{furnace mouth} and reads bath carbon escape ($C_{\mathrm{tot}}$) accurately, whereas \texttt{Att09} pulled extra air through the skirt ($\overline{\mathrm{PCR}}=0.3115$, highest mouth-clock aligned $V_{\mathrm{CO}_2}=11072.9\;\mathrm{m}^3$ and $10989.3\;\mathrm{m}^3$ primary total) and burned $\mathrm{CO} + \frac{1}{2}\mathrm{O}_2 \to \mathrm{CO}_2$ \emph{higher up inside the hood where the mouth fiber cannot see}.
+    \item \textbf{Tighter Skirt Seal Corrected by Short Pulses (\texttt{Att01}, \texttt{6B03205}):} \texttt{Att01} combines the darkest viewport ($3.66\times 10^6$) with the lowest post-combustion on 6B ($\overline{\mathrm{PCR}}=0.1941$ vs.\ $0.260\text{--}0.271$ on \texttt{Att02}--\texttt{Att04}). Rocke--Durbin + Sobolev filtering takes out the soot dimming, but dimensionless flame light at $0\%$ probe duty cannot guess that tighter skirt seal ($R^2_{\mathrm{CO}}=0.6159$); letting in one $10\;\mathrm{s}$ Raman pulse every $150\;\mathrm{s}$ ($5.51\%$ duty) resets the volumetric scale ($R^2_{\mathrm{CO}} \to 0.7245$, Fig.~\ref{fig:q3_probe}b).
+\end{enumerate}
+
+\paragraph{Where Our Approach Shines, Where It Stops, and How to Deploy It.}
+Because each stage builds physical rules directly into the math—noise-whitened active-set peak recovery, pentadiagonal log-barrier volume calculus, integral plug-flow travel, and Empirical-Bayes shrinkage—every step is easy for plant engineers to read and check, and generalizes cleanly at $N_{\mathrm{eff}} \approx 38$ where heavy deep nets memorize individual heats. Three honest limits remain in the current dataset: skirt differential pressure ($\Delta P_{\mathrm{skirt}}$) is not logged, PAVA clock recovery carries an $8.52\;\mathrm{s}$ spread when hardware timestamps are missing, and Converter~6B has only $n_{\mathrm{6B}}=3$ training heats per fold. Rolling this system out on a steelmaking shop floor takes three straightforward upgrades:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Log Hardware Frame Clocks and Skirt Pressure:} Save native spectrometer millisecond ticks $\Delta t_{\mathrm{hw}}$, PLC lance-valve bits, and skirt draft pressure $\Delta P_{\mathrm{skirt}}$ so packet drops need zero reconstruction and upper-hood air combustion is measured directly.
+    \item \textbf{Hand Endpoint Control to Flame Light in the Last $40\;\mathrm{s}$:} Once elbow gas enters its pre-turndown transit lag zone, switch operators to pure-optical \texttt{H-EB-MoE} for $287.7\times$ faster dynamic tracking and a $36.73\;\mathrm{s}$ endpoint head start.
+    \item \textbf{Run the Raman Shutter on a $5.51\%$ Purge-and-Pulse Cycle:} Keep the elbow probe behind high-pressure $\mathrm{N}_2$ purge except for $10\;\mathrm{s}$ windows every $150\;\mathrm{s}$ after $t=210\;\mathrm{s}$, cutting dust erosion by $94.5\%$ ($18.2\times$ longer exposure life) while keeping cubic-meter gas totals locked in.
+\end{enumerate}
+
+\subsection{Conclusions}
+\label{subsec:overall_conclusions}
+
+Starting from ten raw dual-sensor BOF spreadsheets, we put timestamps, wavelengths, and reblow splits onto audited coordinates; recovered non-ringing $C^{1,2}$ 3D flame surfaces past the $65535$ ceiling (\texttt{WLR-PCHIP-FBS}); wiped out $12\;\mathrm{s}$ PLC oxygen beats in volume space while proving and inverting flow-dependent duct lag (\texttt{MPN} + volume-domain \texttt{FOPDT}); and predicted live $\mathrm{CO}$ and $\mathrm{CO}_2$ across unseen heats without future or off-gas leakage (\texttt{H-EB-MoE}). Furnace-mouth light gives zero-wait reaction speed and alkali line detail; short Raman pulses supply true cubic-meter gas scale. Paired together, they let operators catch blow endpoints over half a minute early while extending off-gas probe life more than eighteen-fold.
