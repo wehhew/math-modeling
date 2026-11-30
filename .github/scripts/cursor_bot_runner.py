@@ -143,10 +143,21 @@ def get_review_comment_ids(repo: str, pr_number: int) -> set[int]:
     return {int(c["id"]) for c in data if isinstance(c, dict) and "id" in c}
 
 
+# 仓库当前三位成员；与 .github/workflows/cursor-bot.yml 中的白名单保持一致。
+# 仓库公开后，只把成员评论放进 Agent 上下文，避免外部账号借评论内容做提示词注入。
+ALLOWED_LOGINS = frozenset({"wehhew", "s-z-h1122", "fazziskrabanek421-alt"})
+
+
 def fetch_recent_comments(repo: str, issue_number: int) -> str:
     data = gh_api_json(f"repos/{repo}/issues/{issue_number}/comments?per_page=100")
     if not isinstance(data, list) or not data:
         return "（暂无历史评论）"
+    data = [
+        c for c in data
+        if isinstance(c, dict) and str((c.get("user") or {}).get("login", "")).lower() in ALLOWED_LOGINS
+    ]
+    if not data:
+        return "（暂无成员历史评论）"
     recent = data[-MAX_HISTORY_COMMENTS:]
     lines: list[str] = []
     for item in recent:

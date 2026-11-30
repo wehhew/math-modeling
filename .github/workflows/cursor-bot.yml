@@ -30,25 +30,25 @@ permissions:
 jobs:
   cursor-bot:
     name: Cursor Agent 处理请求
+    # 仅响应仓库当前三位成员（登录名白名单）。公开仓库下任何外部账号的评论 / Issue / 标签操作一律忽略。
+    # 成员变动时，只需修改下方 fromJSON 数组。
     if: |
       github.event.sender.type != 'Bot' &&
       !endsWith(github.event.sender.login, '[bot]') &&
+      contains(fromJSON('["wehhew","s-z-h1122","fazziskrabanek421-alt"]'), github.event.sender.login) &&
       (
         github.event_name == 'workflow_dispatch' ||
         (
           github.event_name == 'issue_comment' &&
-          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
           contains(github.event.comment.body, '/bot')
         ) ||
         (
           github.event_name == 'pull_request_review_comment' &&
-          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
           contains(github.event.comment.body, '/bot')
         ) ||
         (
           github.event_name == 'issues' &&
           github.event.action == 'opened' &&
-          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) &&
           (
             contains(github.event.issue.body || '', '/bot') ||
             contains(github.event.issue.title || '', '/bot')
